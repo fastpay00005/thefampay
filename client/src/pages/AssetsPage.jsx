@@ -19,7 +19,7 @@ import { UserAvatar } from '../components/common/UserAvatar';
 import { useNavigate } from 'react-router-dom';
 
 export const AssetsPage = () => {
-  const { user, portfolio, isDark, showToast, refreshUserData } = useApp();
+  const { user, portfolio, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [showTgModal, setShowTgModal] = useState(false);
@@ -69,11 +69,7 @@ export const AssetsPage = () => {
       <div className="px-4 py-5 space-y-5 max-w-lg mx-auto">
 
         {/* 1. Header Profile & Asset Overview Card */}
-        <div className={`p-5 rounded-3xl border relative overflow-hidden ${
-          isDark 
-            ? 'bg-gradient-to-br from-[#121629] via-[#1B1736] to-[#0D101E] border-slate-800 shadow-xl' 
-            : 'bg-gradient-to-br from-purple-700 via-indigo-700 to-purple-900 text-white border-purple-400/30 shadow-lg shadow-purple-600/20'
-        }`}>
+        <div className={`p-5 rounded-3xl border relative overflow-hidden ${themeTokens.heroCard}`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div 
@@ -132,7 +128,7 @@ export const AssetsPage = () => {
 
         {/* Telegram Handle Row (PDF §2.9 Tg.No bind) */}
         <div className={`p-4 rounded-3xl border flex items-center justify-between ${
-          isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
+          isFamApp ? 'bg-[#1F1F21] border-[#303033]' : isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
@@ -164,10 +160,12 @@ export const AssetsPage = () => {
           <button
             onClick={() => navigate('/deposit')}
             className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-              isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
+              isFamApp ? 'bg-[#1F1F21] border-[#303033] hover:border-[#F5A623]/40 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
-            <div className="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center font-black">
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black ${
+              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : 'bg-purple-500/15 text-purple-600 dark:text-purple-400'
+            }`}>
               <ArrowDownLeft className="w-4 h-4" />
             </div>
             <span className="text-[11px] font-black">Deposit</span>
@@ -176,7 +174,7 @@ export const AssetsPage = () => {
           <button
             onClick={() => navigate('/withdraw')}
             className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-              isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
+              isFamApp ? 'bg-[#1F1F21] border-[#303033] hover:border-[#F5A623]/40 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
             <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 dark:text-amber-400 flex items-center justify-center font-black">
@@ -188,7 +186,7 @@ export const AssetsPage = () => {
           <button
             onClick={() => navigate('/token?tab=sell')}
             className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-              isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
+              isFamApp ? 'bg-[#1F1F21] border-[#303033] hover:border-[#F5A623]/40 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
             <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 flex items-center justify-center font-black">
@@ -200,7 +198,7 @@ export const AssetsPage = () => {
           <button
             onClick={() => navigate('/tool')}
             className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-              isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
+              isFamApp ? 'bg-[#1F1F21] border-[#303033] hover:border-[#F5A623]/40 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
             <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 dark:text-blue-400 flex items-center justify-center font-black">
@@ -217,7 +215,7 @@ export const AssetsPage = () => {
           </h3>
 
           <div className={`rounded-3xl border overflow-hidden divide-y ${
-            isDark ? 'bg-slate-900/60 border-slate-800 divide-slate-800' : 'bg-white border-slate-200 divide-slate-100 shadow-sm'
+            isFamApp ? 'bg-[#1F1F21] border-[#303033] divide-[#303033]' : isDark ? 'bg-slate-900/60 border-slate-800 divide-slate-800' : 'bg-white border-slate-200 divide-slate-100 shadow-sm'
           }`}>
             <div 
               onClick={() => navigate('/deposit')}

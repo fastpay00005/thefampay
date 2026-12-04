@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
+import { useApp } from '../../context/AppContext';
 import { useNavigate } from 'react-router-dom';
 import { X, ExternalLink, Sparkles } from 'lucide-react';
 
 export const BannerPopupModal = () => {
+  const { isFamApp } = useApp();
   const navigate = useNavigate();
   const [activeBanner, setActiveBanner] = useState(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -62,7 +64,9 @@ export const BannerPopupModal = () => {
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm rounded-3xl bg-[#0D1222] border border-purple-500/40 shadow-2xl overflow-hidden relative text-white"
+        className={`w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden relative text-white border ${
+          isFamApp ? 'bg-[#1F1F21] border-[#303033]' : 'bg-[#0D1222] border-purple-500/40'
+        }`}
       >
         
         {/* Close Button */}
@@ -88,8 +92,10 @@ export const BannerPopupModal = () => {
         {/* Content */}
         <div className="p-5 space-y-4">
           <div>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30 inline-flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-300" /> Platform Event
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1 border ${
+              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/30' : 'bg-purple-500/20 text-purple-300 border-purple-500/30'
+            }`}>
+              <Sparkles className={`w-3 h-3 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`} /> Platform Event
             </span>
             <h3 className="text-base font-black text-white mt-1 leading-snug">
               {activeBanner.title}
@@ -98,7 +104,11 @@ export const BannerPopupModal = () => {
 
           <button
             onClick={handleBannerClick}
-            className="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black text-xs shadow-xl shadow-purple-600/30 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+            className={`w-full py-3 font-black text-xs active:scale-95 transition-all flex items-center justify-center gap-1.5 ${
+              isFamApp
+                ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-none'
+                : 'rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-xl shadow-purple-600/30'
+            }`}
           >
             Check Offer Now <ExternalLink className="w-3.5 h-3.5" />
           </button>

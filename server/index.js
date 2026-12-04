@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import multer from 'multer';
+import crypto from 'crypto';
 import {
   supabase,
   initStorage,
@@ -75,7 +76,153 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-token', 'X-Admin-Token']
 }));
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
+
+// ========================================================
+// SECURITY HEADERS, RATE LIMITING, PASSWORD & HMAC TOKEN ENGINE
+// ========================================================
+const TOKEN_SECRET = process.env.JWT_SECRET || process.env.ADMIN_SECRET_TOKEN || 'FAMPAY_HMAC_SECRET_PROD_2026';
+const ADMIN_SECRET = process.env.ADMIN_SECRET_TOKEN || 'FAMPAY_SECURE_ADMIN_TOKEN_PROD_2026';
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  next();
+});
+
+const rateLimitStore = new Map();
+function createRateLimiter(windowMs, maxRequests, label) {
+  return (req, res, next) => {
+    const ip = req.ip || req.headers['x-forwarded-for'] || 'local';
+    const key = `${label}:${ip}`;
+    const now = Date.now();
+    const record = rateLimitStore.get(key);
+    if (!record || now > record.resetAt) {
+      rateLimitStore.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    if (record.count >= maxRequests) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many requests. Please wait a few minutes before trying again.'
+      });
+    }
+    record.count += 1;
+    return next();
+  };
+}
+
+const authRateLimiter = createRateLimiter(15 * 60 * 1000, 30, 'auth');
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+function verifyPassword(password, stored) {
+  if (!stored || !password) return false;
+  if (String(stored).startsWith('scrypt$')) {
+    const parts = String(stored).split('$');
+    if (parts.length !== 3) return false;
+    const [, salt, originalHex] = parts;
+    const derived = crypto.scryptSync(String(password), salt, 64);
+    const original = Buffer.from(originalHex, 'hex');
+    if (derived.length !== original.length) return false;
+    return crypto.timingSafeEqual(derived, original);
+  }
+  // Backward-compatible check for legacy plaintext rows
+  return String(stored) === String(password);
+}
+
+function issueAuthToken(user) {
+  const payload = {
+    sub: user.id,
+    uid: user.uid,
+    role: user.role || 'USER',
+    iat: Date.now(),
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(encoded).digest('base64url');
+  return `fp.${encoded}.${sig}`;
+}
+
+function verifyAuthToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'fp') return null;
+  const [, encoded, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', TOKEN_SECRET).update(encoded).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (!payload?.sub || !payload?.exp || Date.now() > payload.exp) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeUser(user) {
+  if (!user) return null;
+  const { password, transactionPin, securityPin, ...safe } = user;
+  return {
+    ...safe,
+    hasPin: Boolean(transactionPin || securityPin)
+  };
+}
+
+async function requireUserAuth(req, res, next) {
+  const authHeader = req.headers['authorization'] || '';
+  const adminHeader = req.headers['x-admin-token'] || '';
+  const rawToken = authHeader.replace(/^Bearer\s+/i, '').trim() || adminHeader.trim();
+
+  if (!rawToken) {
+    return res.status(401).json({ success: false, message: 'Authentication required. Please sign in again.' });
+  }
+
+  if (rawToken === ADMIN_SECRET) {
+    req.authUser = { id: 'USR-ADMIN', uid: 'FP-ADMIN', role: 'ADMIN' };
+    return next();
+  }
+
+  const payload = verifyAuthToken(rawToken);
+  if (!payload) {
+    return res.status(401).json({ success: false, message: 'Session expired or invalid. Please sign in again.' });
+  }
+
+  const user = await findUserById(payload.sub);
+  if (!user) {
+    return res.status(401).json({ success: false, message: 'Account not found. Please sign in again.' });
+  }
+  if (user.status === 'blocked' && user.role !== 'ADMIN') {
+    return res.status(403).json({ success: false, message: 'This account has been suspended by Admin.' });
+  }
+
+  req.authUser = user;
+  return next();
+}
+
+function assertSelfOrAdmin(req, res, targetUserId) {
+  if (!req.authUser) {
+    res.status(401).json({ success: false, message: 'Authentication required.' });
+    return false;
+  }
+  if (req.authUser.role === 'ADMIN') return true;
+  if (
+    targetUserId &&
+    (String(req.authUser.id) === String(targetUserId) || String(req.authUser.uid) === String(targetUserId))
+  ) {
+    return true;
+  }
+  res.status(403).json({ success: false, message: 'Forbidden: You cannot access or modify another user account.' });
+  return false;
+}
 
 // Initialize Supabase Storage and Check SQL Schema on startup
 initStorage().then(() => checkSqlTables());
@@ -377,7 +524,7 @@ app.get('/api/health', (req, res) => {
 // ========================================================
 
 // SEND OTP
-app.post('/api/auth/send-otp', async (req, res) => {
+app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
   const { email, fullName, type = 'REGISTRATION' } = req.body;
 
   if (!email || !email.includes('@')) {
@@ -427,7 +574,7 @@ app.post('/api/auth/send-otp', async (req, res) => {
 });
 
 // VERIFY OTP
-app.post('/api/auth/verify-otp', (req, res) => {
+app.post('/api/auth/verify-otp', authRateLimiter, (req, res) => {
   const { email, otp } = req.body;
 
   if (!email || !otp) {
@@ -452,11 +599,14 @@ app.post('/api/auth/verify-otp', (req, res) => {
 });
 
 // REGISTER USER -> SUPABASE
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', authRateLimiter, async (req, res) => {
   const { fullName, mobile, email, password, referralCode, otp } = req.body;
 
   if (!fullName || !email || !password || !mobile) {
     return res.status(400).json({ success: false, message: 'All required fields must be filled' });
+  }
+  if (String(password).length < 6) {
+    return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
   }
 
   const stored = otpStore.get(email.toLowerCase());
@@ -473,7 +623,7 @@ app.post('/api/auth/register', async (req, res) => {
     fullName,
     email,
     mobile,
-    password,
+    password: hashPassword(password),
     referralCode,
     inrBalance: 0,
     usdtBalance: 0
@@ -499,13 +649,13 @@ app.post('/api/auth/register', async (req, res) => {
   return res.json({
     success: true,
     message: 'Account registered successfully on Supabase!',
-    user: newUser,
-    token: `fampay_jwt_${Date.now()}`,
+    user: sanitizeUser(newUser),
+    token: issueAuthToken(newUser),
   });
 });
 
 // REAL LOGIN -> SUPABASE
-app.post('/api/auth/login', async (req, res) => {
+app.post('/api/auth/login', authRateLimiter, async (req, res) => {
   const { identifier, password } = req.body;
 
   if (!identifier || !password) {
@@ -514,8 +664,15 @@ app.post('/api/auth/login', async (req, res) => {
 
   const user = await findUserByEmailOrMobile(identifier);
 
-  if (!user || user.password !== password) {
+  if (!user || !verifyPassword(password, user.password)) {
     return res.status(401).json({ success: false, message: 'Invalid email/mobile or password' });
+  }
+
+  // Transparently upgrade legacy plaintext passwords to scrypt hashes on login
+  if (user.password && !String(user.password).startsWith('scrypt$')) {
+    try {
+      await updateUserRecord(user.id, { password: hashPassword(password) });
+    } catch {}
   }
 
   if (user.status === 'blocked') {
@@ -542,8 +699,8 @@ app.post('/api/auth/login', async (req, res) => {
   return res.json({
     success: true,
     message: 'Signed in successfully!',
-    user,
-    token: `fampay_jwt_${Date.now()}`,
+    user: sanitizeUser(user),
+    token: issueAuthToken(user),
   });
 });
 
@@ -593,8 +750,8 @@ app.post('/api/auth/google-sync', async (req, res) => {
         success: true,
         isNewUser: false,
         message: `Welcome back, ${user.fullName || 'User'}!`,
-        user,
-        token: `fampay_jwt_${Date.now()}`
+        user: sanitizeUser(user),
+        token: issueAuthToken(user)
       });
     }
 
@@ -604,7 +761,7 @@ app.post('/api/auth/google-sync', async (req, res) => {
       fullName: displayName,
       email: cleanEmail,
       mobile: '',
-      password: `google_oauth_${Date.now()}_${Math.random().toString(36).substring(7)}`,
+      password: hashPassword(`google_oauth_${Date.now()}_${Math.random().toString(36).substring(7)}`),
       avatar: avatar || '',
       referralCode: referralCode || null,
       inrBalance: 0,
@@ -630,8 +787,8 @@ app.post('/api/auth/google-sync', async (req, res) => {
       success: true,
       isNewUser: true,
       message: 'Account created and authenticated with Google!',
-      user: newUser,
-      token: `fampay_jwt_${Date.now()}`
+      user: sanitizeUser(newUser),
+      token: issueAuthToken(newUser)
     });
   } catch (err) {
     console.error('[Google Sync Error]:', err);
@@ -640,11 +797,14 @@ app.post('/api/auth/google-sync', async (req, res) => {
 });
 
 // RESET PASSWORD WITH OTP
-app.post('/api/auth/reset-password', async (req, res) => {
+app.post('/api/auth/reset-password', authRateLimiter, async (req, res) => {
   const { email, otp, newPassword } = req.body;
 
   if (!email || !otp || !newPassword) {
     return res.status(400).json({ success: false, message: 'Email, OTP, and new password are required' });
+  }
+  if (String(newPassword).length < 6) {
+    return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
   }
 
   const stored = otpStore.get(email.toLowerCase());
@@ -657,7 +817,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
     return res.status(404).json({ success: false, message: 'User not found' });
   }
 
-  await updateUserRecord(user.id, { password: newPassword });
+  await updateUserRecord(user.id, { password: hashPassword(newPassword) });
   otpStore.delete(email.toLowerCase());
 
   return res.json({
@@ -669,7 +829,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
 // ========================================================
 // 2. FILE UPLOAD TO SUPABASE STORAGE ('proofs' bucket)
 // ========================================================
-app.post('/api/upload', upload.single('file'), async (req, res) => {
+app.post('/api/upload', requireUserAuth, upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'No file uploaded' });
@@ -698,14 +858,16 @@ app.post('/api/upload', upload.single('file'), async (req, res) => {
 // ========================================================
 
 // Get User Profile
-app.get('/api/user/profile/:id', async (req, res) => {
+app.get('/api/user/profile/:id', requireUserAuth, async (req, res) => {
+  if (!assertSelfOrAdmin(req, res, req.params.id)) return;
   const user = await findUserById(req.params.id);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-  return res.json({ success: true, user });
+  return res.json({ success: true, user: sanitizeUser(user) });
 });
 
 // Get User Referral Downline & Multi-Tier Stats (Privacy-safe & Transparent)
-app.get('/api/user/referrals/:userId', async (req, res) => {
+app.get('/api/user/referrals/:userId', requireUserAuth, async (req, res) => {
+  if (!assertSelfOrAdmin(req, res, req.params.userId)) return;
   const user = await findUserById(req.params.userId);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
@@ -777,8 +939,9 @@ app.get('/api/user/referrals/:userId', async (req, res) => {
 });
 
 // Update User Profile (Name, Mobile, UPI ID, Avatar)
-app.post('/api/user/update-profile', async (req, res) => {
+app.post('/api/user/update-profile', requireUserAuth, async (req, res) => {
   const { userId, fullName, mobile, upiId, avatar } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
@@ -807,16 +970,17 @@ app.post('/api/user/update-profile', async (req, res) => {
   if (avatar !== undefined) updates.avatar = avatar;
 
   const updatedUser = await updateUserRecord(user.id, updates);
-  return res.json({ success: true, message: 'Profile updated successfully!', user: updatedUser });
+  return res.json({ success: true, message: 'Profile updated successfully!', user: sanitizeUser(updatedUser) });
 });
 
 // Change Password
-app.post('/api/user/change-password', async (req, res) => {
+app.post('/api/user/change-password', requireUserAuth, async (req, res) => {
   const { userId, currentPassword, newPassword } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-  if (user.password && user.password !== currentPassword) {
+  if (user.password && !verifyPassword(currentPassword, user.password)) {
     return res.status(400).json({ success: false, message: 'Current password does not match' });
   }
 
@@ -824,13 +988,14 @@ app.post('/api/user/change-password', async (req, res) => {
     return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
   }
 
-  await updateUserRecord(user.id, { password: newPassword });
+  await updateUserRecord(user.id, { password: hashPassword(newPassword) });
   return res.json({ success: true, message: 'Password changed successfully!' });
 });
 
 // Change 4-digit Security PIN
-app.post('/api/user/change-pin', async (req, res) => {
+app.post('/api/user/change-pin', requireUserAuth, async (req, res) => {
   const { userId, currentPin, newPin } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
@@ -851,8 +1016,9 @@ app.post('/api/user/change-pin', async (req, res) => {
 });
 
 // Revoke all other login sessions
-app.post('/api/user/revoke-sessions', async (req, res) => {
+app.post('/api/user/revoke-sessions', requireUserAuth, async (req, res) => {
   const { userId } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
@@ -861,8 +1027,9 @@ app.post('/api/user/revoke-sessions', async (req, res) => {
 });
 
 // Verify 4-digit Security PIN for Sell Only (Max 3 attempts, locks if failed)
-app.post('/api/user/verify-pin', async (req, res) => {
+app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
   const { userId, pin } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -899,8 +1066,9 @@ app.post('/api/user/verify-pin', async (req, res) => {
 });
 
 // Execute Token Buy or Sell Order
-app.post('/api/user/trade', async (req, res) => {
+app.post('/api/user/trade', requireUserAuth, async (req, res) => {
   const { userId, action, currency, amount, rate, bonusPercent = 2, chain } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -940,6 +1108,13 @@ app.post('/api/user/trade', async (req, res) => {
         success: false,
         pinLocked: true,
         message: 'Security PIN is locked. You cannot sell until reset by Admin.'
+      });
+    }
+    const appSettings = await getAppSettings();
+    if (appSettings?.rates?.globalSellEnabled === false) {
+      return res.status(403).json({
+        success: false,
+        message: 'Token selling is temporarily paused globally by Admin.'
       });
     }
   }
@@ -1063,8 +1238,9 @@ app.post('/api/user/trade', async (req, res) => {
 });
 
 // Submit Deposit Request (with screenshot uploaded to Supabase Storage)
-app.post('/api/user/deposit', async (req, res) => {
+app.post('/api/user/deposit', requireUserAuth, async (req, res) => {
   const { userId, amount, currency = 'INR', method = 'UPI', refNumber, proofUrl, channelLabel } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1104,8 +1280,9 @@ app.post('/api/user/deposit', async (req, res) => {
 });
 
 // Submit Withdrawal Request
-app.post('/api/user/withdraw', async (req, res) => {
-  const { userId, amount, currency = 'INR', method, destinationDetails } = req.body;
+app.post('/api/user/withdraw', requireUserAuth, async (req, res) => {
+  const { userId, amount, currency = 'INR', method, destinationDetails, pin } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1118,10 +1295,25 @@ app.post('/api/user/withdraw', async (req, res) => {
   if (user.fundLocked) {
     return res.status(403).json({ success: false, message: 'Fund Locked: Withdrawal not allowed.' });
   }
+  if (user.pinLocked) {
+    return res.status(403).json({ success: false, message: 'Security PIN is locked. Contact Admin to reset.' });
+  }
+
+  const userAccounts = await getUserUpiAccounts(user.id);
+  const hasApprovedPayout = userAccounts.some(a => a.status === 'APPROVED');
+  if (!hasApprovedPayout) {
+    return res.status(403).json({ success: false, message: 'Admin Approval Required: Please add and verify a payout account in the Tool tab first.' });
+  }
+
+  if (user.transactionPin && pin && user.transactionPin !== pin) {
+    return res.status(400).json({ success: false, message: 'Invalid 4-digit Security PIN' });
+  }
 
   const numAmount = Number(amount);
-  if (isNaN(numAmount) || numAmount <= 0 || !isFinite(numAmount)) {
-    return res.status(400).json({ success: false, message: 'Security Alert: Withdrawal amount must be a positive valid number.' });
+  const appSettings = await getAppSettings();
+  const minWithdraw = Number(appSettings?.general?.minWithdraw ?? 100);
+  if (isNaN(numAmount) || numAmount <= 0 || !isFinite(numAmount) || numAmount < minWithdraw) {
+    return res.status(400).json({ success: false, message: `Withdrawal amount must be at least ₹${minWithdraw}.` });
   }
 
   if (currency === 'INR') {
@@ -1153,8 +1345,9 @@ app.post('/api/user/withdraw', async (req, res) => {
 });
 
 // Dedicated Withdrawal Route (PDF §2.13)
-app.post('/api/withdrawals', async (req, res) => {
+app.post('/api/withdrawals', requireUserAuth, async (req, res) => {
   const { userId, amount, currency = 'INR', method = 'UPI', destinationDetails, pin } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1167,15 +1360,27 @@ app.post('/api/withdrawals', async (req, res) => {
   if (user.fundLocked) {
     return res.status(403).json({ success: false, message: 'Fund Locked: Withdrawal not allowed.' });
   }
+  if (user.pinLocked) {
+    return res.status(403).json({ success: false, message: 'Security PIN is locked. Contact Admin to reset.' });
+  }
 
-  // Validate Transaction PIN if user has configured one
-  if (pin && user.securityPin && user.securityPin !== pin) {
+  const userAccounts = await getUserUpiAccounts(user.id);
+  const hasApprovedPayout = userAccounts.some(a => a.status === 'APPROVED');
+  if (!hasApprovedPayout) {
+    return res.status(403).json({ success: false, message: 'Admin Approval Required: Please add and verify a payout account in the Tool tab first.' });
+  }
+
+  // Always validate 4-digit Transaction PIN
+  const expectedPin = user.transactionPin || user.securityPin;
+  if (expectedPin && (!pin || String(expectedPin) !== String(pin))) {
     return res.status(400).json({ success: false, message: 'Invalid 4-digit Security PIN' });
   }
 
   const numAmount = Number(amount);
-  if (isNaN(numAmount) || numAmount <= 0 || !isFinite(numAmount)) {
-    return res.status(400).json({ success: false, message: 'Withdrawal amount must be a positive valid number.' });
+  const appSettings = await getAppSettings();
+  const minWithdraw = Number(appSettings?.general?.minWithdraw ?? 100);
+  if (isNaN(numAmount) || numAmount <= 0 || !isFinite(numAmount) || numAmount < minWithdraw) {
+    return res.status(400).json({ success: false, message: `Withdrawal amount must be at least ₹${minWithdraw}.` });
   }
 
   if (currency === 'INR') {
@@ -1207,9 +1412,10 @@ app.post('/api/withdrawals', async (req, res) => {
 });
 
 // PDF §2.9: Bind/Edit Telegram Handle
-app.patch('/api/users/telegram', async (req, res) => {
+app.patch('/api/users/telegram', requireUserAuth, async (req, res) => {
   const { userId, telegramHandle } = req.body;
   if (!userId) return res.status(400).json({ success: false, message: 'userId is required' });
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const cleanHandle = telegramHandle ? telegramHandle.trim().replace(/^@/, '') : '';
   const updated = await updateUserRecord(userId, { telegramHandle: cleanHandle ? `@${cleanHandle}` : '' });
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1267,9 +1473,10 @@ app.get('/api/user/spin/config', async (req, res) => {
 });
 
 // 2. Buy Spins Using Wallet Balance (₹50 / spin)
-app.post('/api/user/spin/buy', async (req, res) => {
+app.post('/api/user/spin/buy', requireUserAuth, async (req, res) => {
   try {
     const { userId, count = 1 } = req.body;
+    if (!assertSelfOrAdmin(req, res, userId)) return;
     const user = await findUserById(userId);
 
     if (!user) return res.status(404).json({ success: false, message: 'User account not found' });
@@ -1342,9 +1549,10 @@ app.post('/api/user/spin/buy', async (req, res) => {
 });
 
 // 3. Play Lucky Spin (Verified Server-Side Odds & Deterministic Result)
-app.post('/api/user/spin', async (req, res) => {
+app.post('/api/user/spin', requireUserAuth, async (req, res) => {
   try {
     const { userId } = req.body;
+    if (!assertSelfOrAdmin(req, res, userId)) return;
     const user = await findUserById(userId);
 
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1455,7 +1663,8 @@ app.post('/api/user/spin', async (req, res) => {
 });
 
 // 4. Get User's Personal Spin History
-app.get('/api/user/spin/history/:userId', async (req, res) => {
+app.get('/api/user/spin/history/:userId', requireUserAuth, async (req, res) => {
+  if (!assertSelfOrAdmin(req, res, req.params.userId)) return;
   try {
     const history = await getSpinHistory(req.params.userId, 20);
     return res.json({ success: true, history });
@@ -1465,7 +1674,7 @@ app.get('/api/user/spin/history/:userId', async (req, res) => {
 });
 
 // 5. Admin: Get Spin Wheel Settings (With Full Prize Weights)
-app.get('/api/admin/spin/settings', async (req, res) => {
+app.get('/api/admin/spin/settings', requireAdminAuth, async (req, res) => {
   try {
     const settings = await getAppSettings();
     const spinSettings = settings?.spin || {};
@@ -1489,7 +1698,7 @@ app.get('/api/admin/spin/settings', async (req, res) => {
 });
 
 // 6. Admin: Update Spin Wheel Settings (Prizes, Price, Free Spins, etc.)
-app.put('/api/admin/spin/settings', async (req, res) => {
+app.put('/api/admin/spin/settings', requireAdminAuth, async (req, res) => {
   try {
     const { enabled, spinPrice, welcomeFreeSpins, minTradingVolumeForSpin, prizes } = req.body;
 
@@ -1527,7 +1736,7 @@ app.put('/api/admin/spin/settings', async (req, res) => {
 });
 
 // 7. Admin: Get Spin Wheel Statistics & Analytics
-app.get('/api/admin/spin/stats', async (req, res) => {
+app.get('/api/admin/spin/stats', requireAdminAuth, async (req, res) => {
   try {
     const stats = await getSpinStats();
     return res.json({ success: true, stats });
@@ -1537,7 +1746,7 @@ app.get('/api/admin/spin/stats', async (req, res) => {
 });
 
 // 8. Admin: Manually Gift / Adjust User Spin Chances
-app.post('/api/admin/spin/gift', async (req, res) => {
+app.post('/api/admin/spin/gift', requireAdminAuth, async (req, res) => {
   try {
     const { userId, chances = 1, note = 'Special Admin Reward' } = req.body;
     const user = await findUserById(userId);
@@ -1570,8 +1779,9 @@ app.post('/api/admin/spin/gift', async (req, res) => {
 });
 
 // Submit Task Verification Proof
-app.post('/api/user/submit-task', async (req, res) => {
+app.post('/api/user/submit-task', requireUserAuth, async (req, res) => {
   const { taskId, userId, proofUrl } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1593,7 +1803,8 @@ app.post('/api/user/submit-task', async (req, res) => {
 });
 
 // Get User's Transactions
-app.get('/api/user/transactions/:userId', async (req, res) => {
+app.get('/api/user/transactions/:userId', requireUserAuth, async (req, res) => {
+  if (!assertSelfOrAdmin(req, res, req.params.userId)) return;
   const allTxs = await getAllTransactions();
   const userTxs = allTxs.filter(t => t.userId === req.params.userId);
   return res.json({ success: true, transactions: userTxs });
@@ -1618,7 +1829,8 @@ app.get('/api/settings', async (req, res) => {
 });
 
 // Get User Notifications (Only relevant announcements or user-specific gifts/alerts)
-app.get('/api/user/notifications/:userId', async (req, res) => {
+app.get('/api/user/notifications/:userId', requireUserAuth, async (req, res) => {
+  if (!assertSelfOrAdmin(req, res, req.params.userId)) return;
   const allNotifs = await getAllNotifications();
   const userId = req.params.userId;
   const user = await findUserById(userId);
@@ -1641,16 +1853,18 @@ app.get('/api/user/notifications/:userId', async (req, res) => {
 });
 
 // Mark single notification as read
-app.post('/api/user/notifications/:id/read', async (req, res) => {
+app.post('/api/user/notifications/:id/read', requireUserAuth, async (req, res) => {
   const { id } = req.params;
   const { userId } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   await markNotificationAsRead(id, userId);
   return res.json({ success: true, message: 'Notification marked as read' });
 });
 
 // Mark all notifications as read
-app.post('/api/user/notifications/mark-all-read', async (req, res) => {
+app.post('/api/user/notifications/mark-all-read', requireUserAuth, async (req, res) => {
   const { userId } = req.body;
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   await markAllNotificationsAsRead(userId);
   return res.json({ success: true, message: 'All notifications marked as read' });
 });
@@ -1658,9 +1872,7 @@ app.post('/api/user/notifications/mark-all-read', async (req, res) => {
 // ========================================================
 // 4. ADMIN PANEL MANAGEMENT API (COMPLETE CONTROL & HIGH SECURITY)
 // ========================================================
-const ADMIN_SECRET = process.env.ADMIN_SECRET_TOKEN || 'FAMPAY_SECURE_ADMIN_TOKEN_PROD_2026';
-
-function requireAdminAuth(req, res, next) {
+async function requireAdminAuth(req, res, next) {
   const token = req.headers['x-admin-token'] || req.headers['authorization'];
   if (!token) {
     return res.status(401).json({
@@ -1669,18 +1881,24 @@ function requireAdminAuth(req, res, next) {
     });
   }
 
-  const cleanToken = token.replace('Bearer ', '').trim();
-  if (
-    cleanToken.startsWith('admin_token_') || 
-    cleanToken.startsWith('fampay_admin_') || 
-    cleanToken === ADMIN_SECRET
-  ) {
+  const cleanToken = token.replace(/^Bearer\s+/i, '').trim();
+  if (cleanToken === ADMIN_SECRET) {
+    req.authUser = { id: 'USR-ADMIN', uid: 'FP-ADMIN', role: 'ADMIN' };
     return next();
+  }
+
+  const payload = verifyAuthToken(cleanToken);
+  if (payload && payload.role === 'ADMIN') {
+    const adminUser = await findUserById(payload.sub);
+    if (adminUser && adminUser.role === 'ADMIN') {
+      req.authUser = adminUser;
+      return next();
+    }
   }
 
   return res.status(403).json({
     success: false,
-    message: 'Forbidden: Invalid administrative security credentials.'
+    message: 'Forbidden: Invalid or expired administrative security credentials.'
   });
 }
 
@@ -1718,7 +1936,7 @@ app.get('/api/admin/overview', async (req, res) => {
 // Admin: Get All Users
 app.get('/api/admin/users', async (req, res) => {
   const users = await getAllUsers();
-  return res.json({ success: true, users: users.filter(u => u.role !== 'ADMIN') });
+  return res.json({ success: true, users: users.filter(u => u.role !== 'ADMIN').map(sanitizeUser) });
 });
 
 // Admin: 1-Click Fund Lock / Unlock
@@ -2077,18 +2295,20 @@ app.delete('/api/admin/broadcast/:id', async (req, res) => {
 // ==========================================
 // 8. TOOL TAB: UPI & PROVIDER ACCOUNTS
 // ==========================================
-app.get('/api/tool/accounts', async (req, res) => {
+app.get('/api/tool/accounts', requireUserAuth, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ success: false, message: 'userId is required' });
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const accounts = await getUserUpiAccounts(userId);
   return res.json({ success: true, accounts });
 });
 
-app.post('/api/tool/accounts', async (req, res) => {
+app.post('/api/tool/accounts', requireUserAuth, async (req, res) => {
   const { userId, accountType, upiId, accountNumber, ifscCode, holderName, bankName } = req.body;
   if (!userId || !holderName) {
     return res.status(400).json({ success: false, message: 'userId and holderName are required' });
   }
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   if (accountType === 'BANK' && (!accountNumber || !ifscCode)) {
     return res.status(400).json({ success: false, message: 'Account Number and IFSC code are required for Bank accounts' });
   }
@@ -2100,11 +2320,12 @@ app.post('/api/tool/accounts', async (req, res) => {
   return res.json({ success: true, message: 'Provider account submitted for verification!', account });
 });
 
-app.post('/api/tool/verify-code', async (req, res) => {
+app.post('/api/tool/verify-code', requireUserAuth, async (req, res) => {
   const { accountId, code, userId } = req.body;
   if (!accountId || !code || !userId) {
     return res.status(400).json({ success: false, message: 'accountId, code and userId are required' });
   }
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const result = await verifyUpiAccountCode(accountId, code, userId);
   if (!result.success) {
     return res.status(400).json(result);
@@ -2112,11 +2333,12 @@ app.post('/api/tool/verify-code', async (req, res) => {
   return res.json(result);
 });
 
-app.post('/api/tool/set-primary', async (req, res) => {
+app.post('/api/tool/set-primary', requireUserAuth, async (req, res) => {
   const { accountId, userId } = req.body;
   if (!accountId || !userId) {
     return res.status(400).json({ success: false, message: 'accountId and userId are required' });
   }
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const acc = await setPrimaryUpiAccount(accountId, userId);
   if (!acc) return res.status(404).json({ success: false, message: 'Account not found' });
   return res.json({ success: true, message: 'Primary payout account updated!', account: acc });
@@ -2181,24 +2403,44 @@ app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
 // ==========================================
 // 9. CASH OUT & SELL REQUESTS
 // ==========================================
-app.get('/api/token/my-sell-requests', async (req, res) => {
+app.get('/api/token/my-sell-requests', requireUserAuth, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ success: false, message: 'userId required' });
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const requests = await getUserSellRequests(userId);
   return res.json({ success: true, requests });
 });
 
-app.post('/api/token/sell-request', async (req, res) => {
+app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
   try {
     const { userId, inrAmount, tokenRate = 1.0, payoutAccountId } = req.body;
-    if (!userId || !inrAmount || Number(inrAmount) <= 0) {
+    if (!userId || !inrAmount || Number(inrAmount) <= 0 || !isFinite(Number(inrAmount))) {
       return res.status(400).json({ success: false, message: 'Valid userId and positive inrAmount are required' });
     }
+    if (!assertSelfOrAdmin(req, res, userId)) return;
+
+    const user = await findUserById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    if (user.status === 'blocked') return res.status(403).json({ success: false, message: 'Account blocked by Admin.' });
+    if (user.accountPaused) return res.status(403).json({ success: false, message: 'Account paused by Admin.' });
+    if (user.fundLocked) return res.status(403).json({ success: false, message: 'Fund Locked: Cash out not permitted.' });
+    if (user.sellAllowed === false) return res.status(403).json({ success: false, message: 'Selling is disabled on your account by Admin.' });
+    if (user.pinLocked) return res.status(403).json({ success: false, message: 'Security PIN is locked. Contact Admin.' });
 
     const settings = await getAppSettings();
+    if (settings?.rates?.globalSellEnabled === false) {
+      return res.status(403).json({ success: false, message: 'Token cash out is paused globally by Admin.' });
+    }
+
+    const userAccounts = await getUserUpiAccounts(user.id);
+    const approvedAccount = userAccounts.find(a => a.status === 'APPROVED' && (!payoutAccountId || a.id === payoutAccountId));
+    if (!approvedAccount) {
+      return res.status(403).json({ success: false, message: 'Admin Approval Required: Select an approved payout account.' });
+    }
+
     const currentRate = settings?.rates?.tokenSellPrice || tokenRate || 1.0;
 
-    const newReq = await createSellRequest({ userId, inrAmount: Number(inrAmount), tokenRate: currentRate, payoutAccountId });
+    const newReq = await createSellRequest({ userId, inrAmount: Number(inrAmount), tokenRate: currentRate, payoutAccountId: approvedAccount.id });
 
     await addNotification({
       title: '📤 Cash Out Request Submitted',
@@ -2248,18 +2490,25 @@ app.get('/api/deposit/packages', async (req, res) => {
   return res.json({ success: true, packages: DEPOSIT_PACKAGES });
 });
 
-app.get('/api/deposit/active-order', async (req, res) => {
+app.get('/api/deposit/active-order', requireUserAuth, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ success: false, message: 'userId required' });
+  if (!assertSelfOrAdmin(req, res, userId)) return;
   const activeOrder = await getActiveDepositOrder(userId);
   return res.json({ success: true, order: activeOrder || null });
 });
 
-app.post('/api/deposit/reserve', async (req, res) => {
+app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {
   try {
     const { userId, packageAmount, bonusPercent, channelId } = req.body;
     if (!userId || !packageAmount) {
       return res.status(400).json({ success: false, message: 'userId and packageAmount required' });
+    }
+    if (!assertSelfOrAdmin(req, res, userId)) return;
+    const user = await findUserById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    if (user.status === 'blocked' || user.accountPaused || user.depositAllowed === false) {
+      return res.status(403).json({ success: false, message: 'Deposits are restricted on your account by Admin.' });
     }
     const order = await reserveDepositOrder({ userId, packageAmount, bonusPercent, channelId });
     return res.json({ success: true, message: 'Deposit package reserved for 15 minutes!', order });
@@ -2268,9 +2517,10 @@ app.post('/api/deposit/reserve', async (req, res) => {
   }
 });
 
-app.post('/api/deposit/submit-order', upload.single('receipt'), async (req, res) => {
+app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'), async (req, res) => {
   try {
     const { orderId, userId, utr } = req.body;
+    if (!assertSelfOrAdmin(req, res, userId)) return;
     let proofUrl = req.body.proofUrl || '';
 
     if (req.file) {
@@ -2356,10 +2606,31 @@ app.put('/api/admin/maintenance', async (req, res) => {
 });
 
 // START SERVER
-app.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, '0.0.0.0', async () => {
   console.log(`===================================================`);
   console.log(`🚀 [The FamPay Node/Express Backend] Running on port ${PORT}`);
   console.log(`🔥 Supabase Storage: proofs & data buckets ACTIVE`);
   console.log(`🔥 Brevo API: fastpay00005@gmail.com OTP Engine Ready`);
   console.log(`===================================================`);
+
+  try {
+    const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@thefampay.com').trim().toLowerCase();
+    const envAdminPass = process.env.ADMIN_PASSWORD || 'Admin@FamPay2026';
+    const adminUser = await findUserById('USR-ADMIN');
+    if (adminUser) {
+      const updates = {};
+      if (String(adminUser.email || '').toLowerCase() !== envAdminEmail) {
+        updates.email = envAdminEmail;
+      }
+      if (!verifyPassword(envAdminPass, adminUser.password)) {
+        updates.password = hashPassword(envAdminPass);
+      }
+      if (Object.keys(updates).length > 0) {
+        await updateUserRecord('USR-ADMIN', updates);
+        console.log(`✅ Synced SuperAdmin credentials from .env (${envAdminEmail})`);
+      }
+    }
+  } catch (err) {
+    console.warn('Admin env sync check skipped:', err.message);
+  }
 });

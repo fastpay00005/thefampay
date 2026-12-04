@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useApp } from '../../context/AppContext';
 
 export const SplashScreen = ({ onFinished }) => {
+  const { isFamApp: rawIsFamApp } = useApp();
+  const isFamApp = rawIsFamApp && (typeof window === 'undefined' || !window.location.pathname.startsWith('/admin'));
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
@@ -25,7 +28,7 @@ export const SplashScreen = ({ onFinished }) => {
         fading ? 'opacity-0 scale-110 pointer-events-none' : 'opacity-100 scale-100'
       }`}
       style={{
-        backgroundColor: '#0C081C',
+        backgroundColor: isFamApp ? '#080808' : '#0C081C',
         transition: 'opacity 350ms cubic-bezier(0.4, 0, 0.2, 1), transform 350ms cubic-bezier(0.4, 0, 0.2, 1)'
       }}
     >
@@ -34,7 +37,9 @@ export const SplashScreen = ({ onFinished }) => {
         
         {/* Expanding Electric Radar Shockwave */}
         <div 
-          className="absolute rounded-full border-2 border-purple-500/50 pointer-events-none"
+          className={`absolute rounded-full border-2 pointer-events-none ${
+            isFamApp ? 'border-[#F5A623]/50' : 'border-purple-500/50'
+          }`}
           style={{
             width: 'min(58vw, 255px)',
             height: 'min(58vw, 255px)',
@@ -49,7 +54,9 @@ export const SplashScreen = ({ onFinished }) => {
           style={{
             width: 'calc(min(58vw, 255px) * 1.15)',
             height: 'calc(min(58vw, 255px) * 1.15)',
-            background: 'radial-gradient(circle, rgba(168, 85, 247, 0.45) 0%, rgba(251, 191, 36, 0.25) 45%, transparent 70%)',
+            background: isFamApp
+              ? 'radial-gradient(circle, rgba(245, 166, 35, 0.42) 0%, rgba(247, 146, 35, 0.22) 45%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(168, 85, 247, 0.45) 0%, rgba(251, 191, 36, 0.25) 45%, transparent 70%)',
             animation: 'fampayAura 1.3s ease-in-out infinite alternate',
             willChange: 'transform, opacity'
           }}
@@ -82,25 +89,35 @@ export const SplashScreen = ({ onFinished }) => {
           }}
         >
           <h1 className="text-3xl font-black tracking-tight text-white drop-shadow-[0_2px_14px_rgba(168,85,247,0.5)]">
-            <span className="bg-gradient-to-r from-white via-purple-100 to-amber-200 bg-clip-text text-transparent">
+            <span className={`bg-clip-text text-transparent ${
+              isFamApp
+                ? 'bg-gradient-to-r from-white via-[#F5A623] to-[#F79223]'
+                : 'bg-gradient-to-r from-white via-purple-100 to-amber-200'
+            }`}>
               The FamPay
             </span>
           </h1>
 
-          <div className="mt-2 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/15">
+          <div className={`mt-2 inline-flex items-center gap-2 px-3.5 py-1 rounded-full border ${
+            isFamApp ? 'bg-[#1F1F21] border-[#303033]' : 'bg-white/10 border-white/15'
+          }`}>
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isFamApp ? 'bg-[#4FD6A8]' : 'bg-emerald-400'}`}></span>
+              <span className={`relative inline-flex rounded-full h-2 w-2 ${isFamApp ? 'bg-[#4FD6A8]' : 'bg-emerald-400'}`}></span>
             </span>
-            <span className="text-[11px] font-bold text-purple-100 tracking-wide">
-              Instant Digital Wallet & VIP Exchange
+            <span className={`text-[11px] font-bold tracking-wide ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100'}`}>
+              Instant Digital Wallet &amp; VIP Exchange
             </span>
           </div>
 
           {/* Sleek Laser Charging Indicator Line */}
           <div className="mt-5 w-44 h-1 bg-white/10 rounded-full overflow-hidden relative">
             <div 
-              className="h-full rounded-full bg-gradient-to-r from-amber-400 via-purple-400 to-indigo-400 shadow-[0_0_12px_rgba(251,191,36,0.9)]"
+              className={`h-full rounded-full ${
+                isFamApp
+                  ? 'bg-gradient-to-r from-[#EEA602] via-[#F5A623] to-[#F79223] shadow-[0_0_12px_rgba(245,166,35,0.9)]'
+                  : 'bg-gradient-to-r from-amber-400 via-purple-400 to-indigo-400 shadow-[0_0_12px_rgba(251,191,36,0.9)]'
+              }`}
               style={{
                 animation: 'fampayLaserCharge 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) forwards',
                 willChange: 'width'

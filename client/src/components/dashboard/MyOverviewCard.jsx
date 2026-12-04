@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { MoneyBag3D, ChartTrend3D } from '../common/Icons3D';
 
 export const MyOverviewCard = () => {
-  const { portfolio, isDark } = useApp();
+  const { portfolio, isDark, isFamApp, themeTokens } = useApp();
   const navigate = useNavigate();
 
   const totalDeposits = Number(portfolio?.totalDeposits || 0);
@@ -19,7 +19,9 @@ export const MyOverviewCard = () => {
         </h3>
         <button 
           onClick={() => navigate('/assets')}
-          className="text-xs font-black text-[#6D28D9] dark:text-purple-400 hover:underline active:scale-95 transition-all"
+          className={`text-xs font-black hover:underline active:scale-95 transition-all ${
+            isFamApp ? 'text-[#F5A623]' : 'text-[#6D28D9] dark:text-purple-400'
+          }`}
         >
           Stats
         </button>
@@ -30,23 +32,23 @@ export const MyOverviewCard = () => {
         {/* Card 1: Total Deposits with 3D Golden Money Pot */}
         <div 
           onClick={() => navigate('/deposit')}
-          className={`p-3.5 sm:p-4 rounded-3xl border cursor-pointer active:scale-98 transition-all duration-200 group flex flex-col justify-between overflow-hidden ${
-            isDark 
-              ? 'bg-[#121829] border-slate-800/80 shadow-md hover:border-slate-700' 
-              : 'bg-white border-[#F3F0FF] shadow-[0_8px_30px_rgba(109,40,217,0.05)] hover:border-purple-200'
-          }`}
+          className={`p-3.5 rounded-2xl border cursor-pointer transition-all duration-150 group flex flex-col justify-between overflow-hidden ${themeTokens.cardInteractive}`}
         >
-          <div className="w-11 h-11 flex items-center justify-start group-hover:scale-108 transition-transform duration-200">
-            <MoneyBag3D className="w-10 h-10 drop-shadow-sm" />
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+            isFamApp ? 'bg-[#121215] border border-[#2A2A30]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-[#F8F5FF] border border-purple-100/80'
+          }`}>
+            <MoneyBag3D className="w-8 h-8" />
           </div>
 
           <div className="mt-2.5">
-            <h4 className={`text-lg sm:text-xl font-black tracking-tight leading-tight truncate ${
+            <h4 className={`text-lg font-black tracking-tight tabular-nums leading-tight truncate ${
               isDark ? 'text-white' : 'text-slate-900'
             }`}>
               ₹{totalDeposits.toLocaleString('en-IN')}
             </h4>
-            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 block mt-0.5 truncate">
+            <span className={`text-xs font-medium block mt-0.5 truncate ${
+              isFamApp ? 'text-[#A1A1AA]' : 'text-slate-500 dark:text-slate-400'
+            }`}>
               Total Deposits
             </span>
           </div>
@@ -55,23 +57,23 @@ export const MyOverviewCard = () => {
         {/* Card 2: Total Earnings with 3D Glossy Trend Chart */}
         <div 
           onClick={() => navigate('/assets')}
-          className={`p-3.5 sm:p-4 rounded-3xl border cursor-pointer active:scale-98 transition-all duration-200 group flex flex-col justify-between overflow-hidden ${
-            isDark 
-              ? 'bg-[#121829] border-slate-800/80 shadow-md hover:border-slate-700' 
-              : 'bg-white border-[#F3F0FF] shadow-[0_8px_30px_rgba(109,40,217,0.05)] hover:border-purple-200'
-          }`}
+          className={`p-3.5 rounded-2xl border cursor-pointer transition-all duration-150 group flex flex-col justify-between overflow-hidden ${themeTokens.cardInteractive}`}
         >
-          <div className="w-11 h-11 flex items-center justify-start group-hover:scale-108 transition-transform duration-200">
-            <ChartTrend3D className="w-10 h-10 drop-shadow-sm" />
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+            isFamApp ? 'bg-[#121215] border border-[#2A2A30]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-emerald-50/80 border border-emerald-100/80'
+          }`}>
+            <ChartTrend3D className="w-8 h-8" />
           </div>
 
           <div className="mt-2.5">
-            <h4 className={`text-lg sm:text-xl font-black tracking-tight leading-tight truncate ${
-              isDark ? 'text-white' : 'text-slate-900'
+            <h4 className={`text-lg font-black tracking-tight tabular-nums leading-tight truncate ${
+              isFamApp ? 'text-[#4FD6A8]' : isDark ? 'text-white' : 'text-slate-900'
             }`}>
               ₹{totalEarnings.toLocaleString('en-IN')}
             </h4>
-            <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 block mt-0.5 truncate">
+            <span className={`text-xs font-medium block mt-0.5 truncate ${
+              isFamApp ? 'text-[#A1A1AA]' : 'text-slate-500 dark:text-slate-400'
+            }`}>
               Total Earnings
             </span>
           </div>

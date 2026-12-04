@@ -7,7 +7,7 @@ import { Loader2, AlertCircle } from 'lucide-react';
 
 export const AuthCallbackPage = () => {
   const navigate = useNavigate();
-  const { loginUser, showToast, appName } = useApp();
+  const { loginUser, showToast, appName, isFamApp } = useApp();
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -137,13 +137,19 @@ export const AuthCallbackPage = () => {
   }, [navigate, loginUser, showToast, appName]);
 
   return (
-    <div className="h-[100dvh] w-full flex items-center justify-center bg-slate-900 text-white p-4">
-      <div className="w-full max-w-sm bg-slate-800/80 backdrop-blur-md rounded-3xl p-6 text-center border border-purple-500/20 shadow-2xl space-y-4">
+    <div className={`h-[100dvh] w-full flex items-center justify-center text-white p-4 ${
+      isFamApp ? 'bg-[#080808]' : 'bg-slate-900'
+    }`}>
+      <div className={`w-full max-w-sm backdrop-blur-md rounded-3xl p-6 text-center border shadow-2xl space-y-4 ${
+        isFamApp ? 'bg-[#1F1F21] border-[#303033]' : 'bg-slate-800/80 border-purple-500/20'
+      }`}>
         <img 
           src="/favicon.svg" 
           onError={(e) => { e.currentTarget.src = '/apple-touch-icon.png'; }}
           alt="The FamPay Logo" 
-          className="w-16 h-16 rounded-2xl shadow-hero mx-auto object-contain border border-white/20 p-1 bg-purple-900/40" 
+          className={`w-16 h-16 rounded-2xl shadow-hero mx-auto object-contain border border-white/20 p-1 ${
+            isFamApp ? 'bg-[#141416]' : 'bg-purple-900/40'
+          }`}
         />
 
         <div>
@@ -157,7 +163,9 @@ export const AuthCallbackPage = () => {
             <span>{errorMsg}</span>
           </div>
         ) : (
-          <div className="flex items-center justify-center gap-2 py-4 text-purple-400 text-sm font-semibold">
+          <div className={`flex items-center justify-center gap-2 py-4 text-sm font-semibold ${
+            isFamApp ? 'text-[#F5A623]' : 'text-purple-400'
+          }`}>
             <Loader2 className="w-5 h-5 animate-spin" />
             <span>Verifying credentials...</span>
           </div>

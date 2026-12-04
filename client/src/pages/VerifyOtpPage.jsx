@@ -7,7 +7,7 @@ import { ShieldCheck, ArrowRight, RotateCw, Loader2, Mail, Sparkles, ArrowLeft, 
 export const VerifyOtpPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { loginUser, showToast, appName } = useApp();
+  const { loginUser, showToast, appName, isFamApp } = useApp();
 
   const email = searchParams.get('email') || '';
   const type = searchParams.get('type') || 'REGISTRATION';
@@ -171,44 +171,60 @@ export const VerifyOtpPage = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FAF9FE] sm:bg-[#060812] flex justify-center items-center p-0 sm:py-6 sm:px-4 select-none">
+    <div className={`min-h-screen w-full flex justify-center items-center p-0 sm:py-6 sm:px-4 select-none ${
+      isFamApp ? 'bg-[#080808]' : 'bg-[#FAF9FE] sm:bg-[#060812]'
+    }`}>
       {/* Centered Mobile Device Frame (Edge-to-edge on mobile, sleek frame on desktop) */}
-      <div className="w-full sm:max-w-[430px] min-h-screen sm:min-h-0 sm:max-h-[92vh] bg-[#FAF9FE] flex flex-col justify-between relative sm:rounded-[36px] sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_12px_#1E1638] sm:border-2 sm:border-purple-500/20 overflow-y-auto no-scrollbar">
+      <div className={`w-full sm:max-w-[430px] min-h-screen sm:min-h-0 sm:max-h-[92vh] flex flex-col justify-between relative sm:rounded-[36px] overflow-y-auto no-scrollbar ${
+        isFamApp
+          ? 'famapp-scope bg-[#0B0B0C] text-white sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_0_12px_#1A1A1C] sm:border-2 sm:border-[#F5A623]/25'
+          : 'bg-[#FAF9FE] sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_12px_#1E1638] sm:border-2 sm:border-purple-500/20'
+      }`}>
         
         {/* Top Hero Branded Header (Separated from top edge with rounded corners) */}
         <div className="pt-3.5 sm:pt-4 px-3.5 sm:px-4 shrink-0">
-          <div className="relative bg-gradient-to-br from-[#4C1D95] via-[#6D28D9] to-[#2E0854] text-white pt-6 pb-5 px-5 rounded-[28px] sm:rounded-[32px] shadow-xl shadow-purple-950/25 overflow-hidden border border-purple-400/25">
+          <div className={`relative text-white pt-6 pb-5 px-5 rounded-[28px] sm:rounded-[32px] shadow-xl overflow-hidden border ${
+            isFamApp
+              ? 'bg-gradient-to-br from-[#1F1F21] via-[#141416] to-[#080808] border-[#303033] shadow-black/50'
+              : 'bg-gradient-to-br from-[#4C1D95] via-[#6D28D9] to-[#2E0854] shadow-purple-950/25 border-purple-400/25'
+          }`}>
             {/* Ambient Lighting Orbs */}
-            <div className="absolute -top-10 -right-10 w-36 h-36 bg-purple-400/25 rounded-full blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-amber-400/15 rounded-full blur-xl pointer-events-none" />
+            <div className={`absolute -top-10 -right-10 w-36 h-36 rounded-full blur-2xl pointer-events-none ${isFamApp ? 'bg-[#F5A623]/20' : 'bg-purple-400/25'}`} />
+            <div className={`absolute -bottom-10 -left-10 w-32 h-32 rounded-full blur-xl pointer-events-none ${isFamApp ? 'bg-[#F79223]/15' : 'bg-amber-400/15'}`} />
 
             <div className="relative z-10 flex flex-col items-center text-center">
               {/* 3D Animated Floating Brand Emblem */}
               <div className="relative mb-2 flex items-center justify-center">
-                <div className="absolute w-16 h-16 bg-amber-400/20 rounded-full blur-xl animate-pulse pointer-events-none" />
+                <div className={`absolute w-16 h-16 rounded-full blur-xl animate-pulse pointer-events-none ${isFamApp ? 'bg-[#F5A623]/25' : 'bg-amber-400/20'}`} />
                 
                 <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 via-amber-300 to-yellow-500 p-0.5 shadow-[0_8px_20px_rgba(245,158,11,0.35)] border border-amber-200/50 hover:scale-105 transition-transform duration-300 flex items-center justify-center">
-                  <div className="w-full h-full rounded-[14px] bg-gradient-to-br from-purple-950 via-[#5B1EB7] to-[#2E0854] flex items-center justify-center relative overflow-hidden">
+                  <div className={`w-full h-full rounded-[14px] flex items-center justify-center relative overflow-hidden ${
+                    isFamApp ? 'bg-[#121212]' : 'bg-gradient-to-br from-purple-950 via-[#5B1EB7] to-[#2E0854]'
+                  }`}>
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/35 via-transparent to-transparent pointer-events-none" />
-                    <ShieldCheck className="w-6 h-6 text-amber-300 drop-shadow-[0_2px_8px_rgba(251,191,36,0.9)] animate-pulse" />
+                    <ShieldCheck className={`w-6 h-6 animate-pulse ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300 drop-shadow-[0_2px_8px_rgba(251,191,36,0.9)]'}`} />
                   </div>
 
-                  <div className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-amber-400 border-2 border-purple-900 flex items-center justify-center shadow-xs">
-                    <Sparkles className="w-2.5 h-2.5 text-purple-950 animate-spin" />
+                  <div className={`absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shadow-xs ${
+                    isFamApp ? 'bg-[#F5A623] border-[#121212]' : 'bg-amber-400 border-purple-900'
+                  }`}>
+                    <Sparkles className={`w-2.5 h-2.5 animate-spin ${isFamApp ? 'text-black' : 'text-purple-950'}`} />
                   </div>
                 </div>
               </div>
 
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight">
+              <h1 className={`text-xl sm:text-2xl font-black tracking-tight leading-tight ${isFamApp ? 'fam-metallic-text' : 'text-white'}`}>
                 Verify Security Code
               </h1>
               
-              <div className="mt-1.5 inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-full shadow-inner">
+              <div className={`mt-1.5 inline-flex items-center gap-2 backdrop-blur-md border px-3 py-0.5 rounded-full shadow-inner ${
+                isFamApp ? 'bg-[#1F1F21] border-[#303033]' : 'bg-white/10 border-white/20'
+              }`}>
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                  <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isFamApp ? 'bg-[#4FD6A8]' : 'bg-emerald-400'}`}></span>
+                  <span className={`relative inline-flex rounded-full h-2 w-2 ${isFamApp ? 'bg-[#4FD6A8]' : 'bg-emerald-400'}`}></span>
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-purple-100 tracking-wide">
+                <span className={`text-[10px] sm:text-[11px] font-bold tracking-wide ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100'}`}>
                   256-Bit SSL Secured Verification
                 </span>
               </div>
@@ -220,8 +236,8 @@ export const VerifyOtpPage = () => {
         <div className="px-5 sm:px-6 py-4 flex-1 flex flex-col justify-center space-y-4">
           
           <div className="text-center">
-            <p className="text-xs text-slate-500">
-              Code sent to <strong className="text-slate-800 break-all">{email || 'your email'}</strong>
+            <p className={`text-xs ${isFamApp ? 'text-[#A6A6A6]' : 'text-slate-500'}`}>
+              Code sent to <strong className={`break-all ${isFamApp ? 'text-white' : 'text-slate-800'}`}>{email || 'your email'}</strong>
             </p>
           </div>
 
@@ -240,16 +256,22 @@ export const VerifyOtpPage = () => {
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => handleChange(e, idx)}
                   onKeyDown={(e) => handleKeyDown(e, idx)}
-                  className="w-11 h-14 sm:w-12 sm:h-14 text-center text-xl font-black bg-white border border-slate-200 rounded-2xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent transition-all shadow-xs"
+                  className={`w-11 h-14 sm:w-12 sm:h-14 text-center text-xl font-black border rounded-2xl focus:outline-none focus:ring-2 focus:border-transparent transition-all shadow-xs ${
+                    isFamApp
+                      ? 'bg-[#1F1F21] border-[#303033] text-white focus:ring-[#F5A623]'
+                      : 'bg-white border-slate-200 text-slate-900 focus:ring-[#6D28D9]'
+                  }`}
                 />
               ))}
             </div>
 
             {/* Spam Folder Advisory Note */}
-            <div className="bg-amber-50/80 border border-amber-200/70 rounded-2xl p-3 text-left text-[11px] text-amber-900 flex items-start gap-2.5">
-              <Mail className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className={`border rounded-2xl p-3 text-left text-[11px] flex items-start gap-2.5 ${
+              isFamApp ? 'bg-[#1F1F21] border-[#F5A623]/30 text-[#CECECE]' : 'bg-amber-50/80 border-amber-200/70 text-amber-900'
+            }`}>
+              <Mail className={`w-4 h-4 shrink-0 mt-0.5 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-600'}`} />
               <div className="leading-snug">
-                <strong>Not in Primary inbox?</strong> Check your <strong>Spam</strong> or <strong>Promotions</strong> folder and mark as <em>"Not Spam"</em>.
+                <strong>Not in Primary inbox?</strong> Check your <strong>Spam</strong> or <strong>Promotions</strong> folder and mark as <em>&quot;Not Spam&quot;</em>.
               </div>
             </div>
 
@@ -263,7 +285,7 @@ export const VerifyOtpPage = () => {
                 onClick={handleResend}
                 disabled={!canResend}
                 className={`font-bold flex items-center gap-1.5 transition-colors ${
-                  canResend ? 'text-[#6D28D9] hover:underline cursor-pointer' : 'text-slate-300 cursor-not-allowed'
+                  canResend ? (isFamApp ? 'text-[#F5A623] hover:underline cursor-pointer' : 'text-[#6D28D9] hover:underline cursor-pointer') : 'text-slate-500 cursor-not-allowed'
                 }`}
               >
                 <RotateCw className={`w-3.5 h-3.5 ${!canResend ? '' : 'hover:rotate-180 transition-transform'}`} />
@@ -275,7 +297,11 @@ export const VerifyOtpPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-[#6D28D9] via-[#7C3AED] to-indigo-700 hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-purple-900/25 active:scale-98 transition-all flex items-center justify-center gap-2 text-xs disabled:opacity-70 cursor-pointer"
+              className={`w-full font-extrabold py-3.5 active:scale-98 transition-all flex items-center justify-center gap-2 text-xs disabled:opacity-70 cursor-pointer ${
+                isFamApp
+                  ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-none'
+                  : 'rounded-2xl bg-gradient-to-r from-[#6D28D9] via-[#7C3AED] to-indigo-700 hover:opacity-95 text-white shadow-lg shadow-purple-900/25'
+              }`}
             >
               {loading ? (
                 <>
@@ -284,7 +310,7 @@ export const VerifyOtpPage = () => {
                 </>
               ) : (
                 <>
-                  <span>Verify Code & Proceed</span>
+                  <span>Verify Code &amp; Proceed</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -295,7 +321,9 @@ export const VerifyOtpPage = () => {
           <div className="pt-2 text-center">
             <Link
               to="/register"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-purple-700 transition-colors"
+              className={`inline-flex items-center gap-1.5 text-xs font-bold transition-colors ${
+                isFamApp ? 'text-[#A6A6A6] hover:text-[#F5A623]' : 'text-slate-500 hover:text-purple-700'
+              }`}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Registration</span>

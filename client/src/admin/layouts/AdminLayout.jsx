@@ -7,14 +7,14 @@ import {
   ArrowDownLeft, ArrowUpRight, Bell, FileText, 
   Settings, ChevronLeft, ChevronRight, LogOut, 
   Zap, RefreshCw, Menu, X, Shield, CheckCircle2,
-  ChevronDown, Layers, CreditCard, ShieldCheck, Image, AlertTriangle, RotateCw
+  ChevronDown, CreditCard, ShieldCheck, Image, AlertTriangle, RotateCw, ExternalLink
 } from 'lucide-react';
 
 export const AdminLayout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isDark } = useAdminTheme();
-  const { allUsers, transactions, loadAdminData, appName } = useApp();
+  const { allUsers, transactions, loadAdminData, appName, isFamApp } = useApp();
   const currentAppName = appName || 'The FamPay';
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -548,6 +548,25 @@ export const AdminLayout = ({ children }) => {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Live User App Theme Indicator & Quick Open */}
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className={`px-3 py-2 rounded-xl border flex items-center gap-2 text-xs font-bold transition-all active:scale-95 ${
+                isFamApp
+                  ? 'bg-[#F5A623]/15 border-[#F5A623]/40 text-[#F5A623] hover:bg-[#F5A623]/25'
+                  : isDark
+                  ? 'bg-purple-500/15 border-purple-500/30 text-purple-300 hover:bg-purple-500/25'
+                  : 'bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100'
+              }`}
+              title="Open User App in new tab"
+            >
+              <span className={`w-2 h-2 rounded-full ${isFamApp ? 'bg-[#F5A623]' : 'bg-purple-500'}`} />
+              <span>{isFamApp ? 'FamApp Theme' : 'Classic Theme'}</span>
+              <ExternalLink className="w-3 h-3 opacity-80" />
+            </a>
+
             {/* Real-time Refresh Button */}
             <button
               type="button"

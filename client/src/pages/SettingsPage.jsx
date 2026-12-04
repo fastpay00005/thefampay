@@ -8,11 +8,11 @@ import { apiService } from '../services/apiService';
 import { 
   Sun, Moon, Smartphone, ShieldCheck, FileText, ChevronRight,
   LogOut, Check, Send, MessageCircle, AlertCircle, Laptop,
-  HelpCircle, ExternalLink, X
+  HelpCircle, ExternalLink, X, Flame, Sparkles
 } from 'lucide-react';
 
 export const SettingsPage = () => {
-  const { user, showToast, supportLinks, logoutUser, theme, setTheme, isDark } = useApp();
+  const { user, showToast, supportLinks, logoutUser, theme, setTheme, isDark, isFamApp, themeTokens } = useApp();
   const navigate = useNavigate();
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -81,28 +81,19 @@ export const SettingsPage = () => {
     }
   };
 
-  const cardStyle = isDark
-    ? 'bg-[#121829] border-slate-800 text-white shadow-md'
-    : 'bg-white border-[#F3F0FF] text-slate-800 shadow-[0_4px_25px_rgba(109,40,217,0.05)]';
-
-  const subBoxStyle = isDark
-    ? 'bg-slate-900/60 border-slate-800'
-    : 'bg-[#F9F7FE] border-purple-100/80';
+  const cardStyle = themeTokens.card;
+  const subBoxStyle = themeTokens.subBox;
 
   return (
     <AppShell title="App Settings">
       <div className="p-4 space-y-4">
         
         {/* SEGMENTED TAB SWITCHER (Profile vs Settings) */}
-        <div className={`p-1 rounded-2xl border flex items-center gap-1 ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200/80'
-        }`}>
+        <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
           <button
             onClick={() => navigate('/profile')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              location.pathname === '/profile'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              location.pathname === '/profile' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
             <span>👤 My Profile</span>
@@ -111,9 +102,7 @@ export const SettingsPage = () => {
           <button
             onClick={() => navigate('/settings')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-              location.pathname === '/settings'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              location.pathname === '/settings' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
             <span>⚙️ App Settings</span>
@@ -125,66 +114,88 @@ export const SettingsPage = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                isDark ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-[#6D28D9]'
+                isFamApp
+                  ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30'
+                  : isDark
+                  ? 'bg-purple-500/20 text-purple-400'
+                  : 'bg-purple-100 text-[#6D28D9]'
               }`}>
-                {isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                {isFamApp ? <Flame className="w-4 h-4" /> : isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </div>
               <div>
-                <h4 className="text-xs font-black">Appearance & Theme</h4>
-                <p className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Customize your visual experience
+                <h4 className="text-xs font-black">Appearance &amp; Theme</h4>
+                <p className={`text-[10px] ${isFamApp ? 'text-[#A6A6A6]' : isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  {isFamApp ? 'Platform theme configured by Administrator' : 'Customize your visual experience'}
                 </p>
               </div>
             </div>
 
             <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${
-              isDark ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30' : 'bg-purple-50 text-purple-700 border border-purple-200'
+              isFamApp
+                ? 'bg-[#F5A623] text-black'
+                : isDark
+                ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                : 'bg-purple-50 text-purple-700 border border-purple-200'
             }`}>
-              {isDark ? 'Dark Mode' : 'Light Mode'}
+              {isFamApp ? 'FamApp Official' : isDark ? 'Dark Mode' : 'Light Mode'}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            {/* Light Mode Button */}
-            <button
-              type="button"
-              onClick={() => setTheme('light')}
-              className={`p-3 rounded-2xl border flex items-center gap-2.5 transition-all ${
-                !isDark 
-                  ? 'border-[#6D28D9] bg-purple-500/10 shadow-sm font-black text-[#6D28D9]' 
-                  : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:text-white'
-              }`}
-            >
-              <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                <Sun className="w-4 h-4" />
-              </div>
-              <div className="text-left">
-                <span className="text-xs block font-black">Light Mode</span>
-                <span className="text-[9px] block opacity-70">Day Theme</span>
-              </div>
-              {!isDark && <Check className="w-4 h-4 ml-auto text-[#6D28D9]" />}
-            </button>
+          {!isFamApp ? (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {/* Light Mode Button */}
+              <button
+                type="button"
+                onClick={() => setTheme('light')}
+                className={`p-3 rounded-2xl border flex items-center gap-2.5 transition-all ${
+                  !isDark
+                    ? 'border-[#6D28D9] bg-purple-500/10 shadow-sm font-black text-[#6D28D9]' 
+                    : 'border-slate-800 bg-slate-900/40 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                  <Sun className="w-4 h-4" />
+                </div>
+                <div className="text-left">
+                  <span className="text-xs block font-black">Light Mode</span>
+                  <span className="text-[9px] block opacity-70">Day Theme</span>
+                </div>
+                {!isDark && <Check className="w-4 h-4 ml-auto text-[#6D28D9]" />}
+              </button>
 
-            {/* Dark Mode Button */}
-            <button
-              type="button"
-              onClick={() => setTheme('dark')}
-              className={`p-3 rounded-2xl border flex items-center gap-2.5 transition-all ${
-                isDark 
-                  ? 'border-purple-500 bg-purple-500/20 shadow-sm font-black text-purple-300' 
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <div className="w-7 h-7 rounded-lg bg-indigo-950 text-indigo-400 flex items-center justify-center shrink-0">
-                <Moon className="w-4 h-4" />
+              {/* Dark Mode Button */}
+              <button
+                type="button"
+                onClick={() => setTheme('dark')}
+                className={`p-3 rounded-2xl border flex items-center gap-2.5 transition-all ${
+                  isDark
+                    ? 'border-purple-500 bg-purple-500/20 shadow-sm font-black text-purple-300' 
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <div className="w-7 h-7 rounded-lg bg-indigo-950 text-indigo-400 flex items-center justify-center shrink-0">
+                  <Moon className="w-4 h-4" />
+                </div>
+                <div className="text-left">
+                  <span className="text-xs block font-black">Dark Mode</span>
+                  <span className="text-[9px] block opacity-70">Night Fintech</span>
+                </div>
+                {isDark && <Check className="w-4 h-4 ml-auto text-purple-400" />}
+              </button>
+            </div>
+          ) : (
+            <div className={`p-3 rounded-2xl border flex items-center gap-3 ${subBoxStyle}`}>
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-b from-[#EEA602] via-[#F79223] to-[#C56D09] text-black flex items-center justify-center shrink-0 font-black text-sm">
+                f
               </div>
-              <div className="text-left">
-                <span className="text-xs block font-black">Dark Mode</span>
-                <span className="text-[9px] block opacity-70">Night Fintech</span>
+              <div className="min-w-0">
+                <span className="text-xs font-black text-white block">FamApp Official Theme Active</span>
+                <span className="text-[10px] text-[#A6A6A6] block">
+                  Obsidian &amp; Amber-Gold interface enabled globally by platform admin.
+                </span>
               </div>
-              {isDark && <Check className="w-4 h-4 ml-auto text-purple-400" />}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {/* 2. ACTIVE DEVICE SESSIONS ("Kaha Kaha Login Hai") */}
@@ -215,7 +226,9 @@ export const SettingsPage = () => {
               return (
                 <div key={sess.id} className={`p-3 rounded-2xl border flex items-center justify-between gap-3 ${subBoxStyle}`}>
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-purple-500/15 text-[#6D28D9] dark:text-purple-400 flex items-center justify-center shrink-0">
+                    <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                      isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : 'bg-purple-500/15 text-[#6D28D9] dark:text-purple-400'
+                    }`}>
                       <DeviceIcon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -282,7 +295,7 @@ export const SettingsPage = () => {
               className={`w-full p-3 rounded-2xl border flex items-center justify-between text-xs font-bold transition-all active:scale-98 ${subBoxStyle}`}
             >
               <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <ShieldCheck className={`w-4 h-4 ${isFamApp ? 'text-[#F5A623]' : 'text-purple-600 dark:text-purple-400'}`} />
                 <span>Terms & Conditions</span>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />

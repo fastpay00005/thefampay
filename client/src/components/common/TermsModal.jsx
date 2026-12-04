@@ -3,7 +3,7 @@ import { FileText, X, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export const TermsModal = ({ isOpen, onClose, onAgree }) => {
-  const { isDark, appName } = useApp();
+  const { isDark, isFamApp, appName } = useApp();
   const currentAppName = appName || 'The FamPay';
 
   if (!isOpen) return null;
@@ -16,13 +16,15 @@ export const TermsModal = ({ isOpen, onClose, onAgree }) => {
       <div 
         onClick={(e) => e.stopPropagation()}
         className={`w-full max-w-md max-h-[85vh] rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col border ${
-          isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-purple-100 text-slate-900'
+          isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-purple-100 text-slate-900'
         }`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div className={`flex items-center justify-between pb-3 border-b ${isFamApp ? 'border-[#303033]' : 'border-slate-200 dark:border-slate-800'}`}>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/60 flex items-center justify-center text-purple-600 dark:text-purple-400">
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : 'bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400'
+            }`}>
               <FileText className="w-4 h-4" />
             </div>
             <div>
@@ -41,8 +43,12 @@ export const TermsModal = ({ isOpen, onClose, onAgree }) => {
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto no-scrollbar py-4 space-y-3.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          <div className="p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/40 text-purple-900 dark:text-purple-200 flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
+          <div className={`p-3 rounded-2xl border flex items-start gap-2 ${
+            isFamApp
+              ? 'bg-[#141416] border-[#F5A623]/30 text-[#CECECE]'
+              : 'bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800/40 text-purple-900 dark:text-purple-200'
+          }`}>
+            <ShieldCheck className={`w-4 h-4 shrink-0 mt-0.5 ${isFamApp ? 'text-[#F5A623]' : 'text-purple-600 dark:text-purple-400'}`} />
             <div>
               <strong>Zero-KYC Policy:</strong> {currentAppName} operates on a digital token exchange ledger. No identity documents (Aadhaar/PAN) are collected or stored on our servers.
             </div>
@@ -91,9 +97,13 @@ export const TermsModal = ({ isOpen, onClose, onAgree }) => {
             if (onAgree) onAgree();
             onClose();
           }}
-          className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#6D28D9] to-indigo-700 text-white font-black text-xs hover:opacity-95 shadow-lg shadow-purple-900/25 active:scale-98 transition-all mt-2"
+          className={`w-full py-3 font-black text-xs hover:opacity-95 active:scale-98 transition-all mt-2 ${
+            isFamApp
+              ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-none'
+              : 'rounded-2xl bg-gradient-to-r from-[#6D28D9] to-indigo-700 text-white shadow-lg shadow-purple-900/25'
+          }`}
         >
-          I Understand & Agree
+          I Understand &amp; Agree
         </button>
       </div>
     </div>

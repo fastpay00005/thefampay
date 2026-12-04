@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 
 export const TeamsPage = () => {
-  const { user, isDark, showToast } = useApp();
+  const { user, isDark, isFamApp, themeTokens, showToast } = useApp();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -74,13 +74,8 @@ export const TeamsPage = () => {
     window.open(`https://t.me/share/url?url=${encodeURIComponent(referralUrl)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  const cardStyle = isDark
-    ? 'bg-[#121829] border-slate-800 text-white shadow-md'
-    : 'bg-white border-[#F3F0FF] text-slate-800 shadow-[0_4px_25px_rgba(109,40,217,0.05)]';
-
-  const subBoxStyle = isDark
-    ? 'bg-slate-900/60 border-slate-800'
-    : 'bg-[#F9F7FE] border-purple-100/80';
+  const cardStyle = themeTokens.card;
+  const subBoxStyle = themeTokens.subBox;
 
   const filteredMembers = selectedTier === 'ALL' 
     ? refData.members 
@@ -91,11 +86,7 @@ export const TeamsPage = () => {
       <div className="p-4 space-y-4 max-w-lg mx-auto">
 
         {/* 1. Hero Referral Header Card */}
-        <div className={`rounded-3xl p-5 text-white shadow-xl relative overflow-hidden transition-all duration-200 ${
-          isDark 
-            ? 'bg-gradient-to-r from-[#20123D] via-[#2F155E] to-[#180E2F] border border-purple-800/40 shadow-purple-950/40' 
-            : 'bg-gradient-to-r from-[#5B1EB7] via-[#6D28D9] to-[#4C1D95] shadow-purple-900/20'
-        }`}>
+        <div className={`rounded-3xl p-5 text-white shadow-xl relative overflow-hidden transition-all duration-200 ${themeTokens.heroCard}`}>
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-purple-100 uppercase tracking-wider flex items-center gap-1.5 border border-white/20">
@@ -153,9 +144,13 @@ export const TeamsPage = () => {
             <button
               type="button"
               onClick={copyCodeOnly}
-              className="bg-[#6D28D9] hover:bg-purple-700 text-white font-black px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-colors shadow-sm active:scale-95 cursor-pointer"
+              className={`font-black px-4 py-2 text-xs flex items-center gap-1.5 transition-colors shadow-sm active:scale-95 cursor-pointer ${
+                isFamApp
+                  ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black'
+                  : 'rounded-xl bg-[#6D28D9] hover:bg-purple-700 text-white'
+              }`}
             >
-              {copiedCode ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
+              {copiedCode ? <Check className={`w-4 h-4 ${isFamApp ? 'text-black' : 'text-emerald-300'}`} /> : <Copy className="w-4 h-4" />}
               <span>{copiedCode ? 'Copied!' : 'Copy Code'}</span>
             </button>
           </div>
@@ -255,8 +250,12 @@ export const TeamsPage = () => {
                 onClick={() => setSelectedTier(tab.id)}
                 className={`px-3 py-1.5 rounded-xl border text-[11px] font-black transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
                   selectedTier === tab.id
-                    ? 'bg-[#6D28D9] text-white border-[#6D28D9] shadow-sm'
-                    : isDark ? 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white' : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+                    ? isFamApp
+                      ? 'bg-[#F5A623] text-black border-[#F5A623] shadow-sm'
+                      : 'bg-[#6D28D9] text-white border-[#6D28D9] shadow-sm'
+                    : isFamApp
+                      ? 'bg-[#141416] border-[#303033] text-[#A6A6A6] hover:text-white'
+                      : isDark ? 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white' : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {tab.label}

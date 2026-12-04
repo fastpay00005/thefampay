@@ -29,7 +29,7 @@ const GoogleIcon = () => (
 export const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { appName, loginUser, showToast } = useApp();
+  const { appName, loginUser, showToast, isFamApp } = useApp();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -75,50 +75,80 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FAF9FE] sm:bg-[#060812] flex justify-center items-center p-0 sm:py-6 sm:px-4 select-none">
+    <div className={`min-h-screen w-full flex justify-center items-center p-0 sm:py-6 sm:px-4 select-none ${
+      isFamApp ? 'bg-[#080808]' : 'bg-[#FAF9FE] sm:bg-[#060812]'
+    }`}>
       {/* Centered Mobile Device Frame (Edge-to-edge on mobile, sleek frame on desktop) */}
-      <div className="w-full sm:max-w-[430px] min-h-screen sm:min-h-0 sm:max-h-[92vh] bg-[#FAF9FE] flex flex-col justify-between relative sm:rounded-[36px] sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_12px_#1E1638] sm:border-2 sm:border-purple-500/20 overflow-y-auto no-scrollbar">
+      <div className={`w-full sm:max-w-[430px] min-h-screen sm:min-h-0 sm:max-h-[92vh] flex flex-col justify-between relative sm:rounded-[36px] overflow-y-auto no-scrollbar ${
+        isFamApp
+          ? 'famapp-scope bg-[#0B0B0C] text-white sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_0_12px_#1A1A1C] sm:border-2 sm:border-[#F5A623]/25'
+          : 'bg-[#FAF9FE] sm:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_12px_#1E1638] sm:border-2 sm:border-purple-500/20'
+      }`}>
         
         {/* Top Hero Branded Header (Separated from top edge with rounded corners) */}
         <div className="pt-3.5 sm:pt-4 px-3.5 sm:px-4 shrink-0">
-          <div className="relative bg-gradient-to-br from-[#4C1D95] via-[#6D28D9] to-[#2E0854] text-white pt-6 pb-5 px-5 rounded-[28px] sm:rounded-[32px] shadow-xl shadow-purple-950/25 overflow-hidden border border-purple-400/25">
+          <div className={`relative text-white pt-6 pb-5 px-5 rounded-[28px] sm:rounded-[32px] shadow-xl overflow-hidden border ${
+            isFamApp
+              ? 'bg-gradient-to-br from-[#1F1F21] via-[#141416] to-[#080808] border-[#303033] shadow-black/50'
+              : 'bg-gradient-to-br from-[#4C1D95] via-[#6D28D9] to-[#2E0854] shadow-purple-950/25 border-purple-400/25'
+          }`}>
             {/* Ambient Lighting Orbs */}
-            <div className="absolute -top-10 -right-10 w-36 h-36 bg-purple-400/25 rounded-full blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-amber-400/15 rounded-full blur-xl pointer-events-none" />
+            <div className={`absolute -top-10 -right-10 w-36 h-36 rounded-full blur-2xl pointer-events-none ${
+              isFamApp ? 'bg-[#F5A623]/20' : 'bg-purple-400/25'
+            }`} />
+            <div className={`absolute -bottom-10 -left-10 w-32 h-32 rounded-full blur-xl pointer-events-none ${
+              isFamApp ? 'bg-[#F79223]/15' : 'bg-amber-400/15'
+            }`} />
 
             <div className="relative z-10 flex flex-col items-center text-center">
               {/* 3D Animated Floating Brand Emblem */}
               <div className="relative mb-2 flex items-center justify-center">
                 {/* Soft Ambient Pulsing Aura */}
-                <div className="absolute w-16 h-16 bg-amber-400/20 rounded-full blur-xl animate-pulse pointer-events-none" />
+                <div className={`absolute w-16 h-16 rounded-full blur-xl animate-pulse pointer-events-none ${
+                  isFamApp ? 'bg-[#F5A623]/25' : 'bg-amber-400/20'
+                }`} />
                 
                 <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-400 via-amber-300 to-yellow-500 p-0.5 shadow-[0_8px_20px_rgba(245,158,11,0.35)] border border-amber-200/50 hover:scale-105 transition-transform duration-300 flex items-center justify-center">
-                  <div className="w-full h-full rounded-[14px] bg-gradient-to-br from-purple-950 via-[#5B1EB7] to-[#2E0854] flex items-center justify-center relative overflow-hidden">
+                  <div className={`w-full h-full rounded-[14px] flex items-center justify-center relative overflow-hidden ${
+                    isFamApp
+                      ? 'bg-[#121212]'
+                      : 'bg-gradient-to-br from-purple-950 via-[#5B1EB7] to-[#2E0854]'
+                  }`}>
                     {/* Specular Diagonal Reflection */}
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/35 via-transparent to-transparent pointer-events-none" />
                     {/* Animated Golden Lightning Bolt */}
-                    <Zap className="w-6 h-6 text-amber-300 fill-amber-400 drop-shadow-[0_2px_8px_rgba(251,191,36,0.9)] animate-pulse" />
+                    <Zap className={`w-6 h-6 animate-pulse ${
+                      isFamApp ? 'text-[#F5A623] fill-[#F5A623]' : 'text-amber-300 fill-amber-400 drop-shadow-[0_2px_8px_rgba(251,191,36,0.9)]'
+                    }`} />
                   </div>
 
                   {/* Floating Sparkle Pin */}
-                  <div className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-amber-400 border-2 border-purple-900 flex items-center justify-center shadow-xs">
-                    <Sparkles className="w-2.5 h-2.5 text-purple-950 animate-spin" />
+                  <div className={`absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shadow-xs ${
+                    isFamApp ? 'bg-[#F5A623] border-[#121212]' : 'bg-amber-400 border-purple-900'
+                  }`}>
+                    <Sparkles className={`w-2.5 h-2.5 animate-spin ${isFamApp ? 'text-black' : 'text-purple-950'}`} />
                   </div>
                 </div>
               </div>
 
-              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight">
+              <h1 className={`text-xl sm:text-2xl font-black tracking-tight leading-tight ${
+                isFamApp ? 'fam-metallic-text' : 'text-white'
+              }`}>
                 {appName}
               </h1>
               
               {/* Live Platform Status Pill */}
-              <div className="mt-1.5 inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3 py-0.5 rounded-full shadow-inner">
+              <div className={`mt-1.5 inline-flex items-center gap-2 backdrop-blur-md border px-3 py-0.5 rounded-full shadow-inner ${
+                isFamApp ? 'bg-[#1F1F21] border-[#303033]' : 'bg-white/10 border-white/20'
+              }`}>
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                  <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isFamApp ? 'bg-[#4FD6A8]' : 'bg-emerald-400'}`}></span>
+                  <span className={`relative inline-flex rounded-full h-2 w-2 ${isFamApp ? 'bg-[#4FD6A8]' : 'bg-emerald-400'}`}></span>
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-bold text-purple-100 tracking-wide">
-                  Instant Digital Wallet & VIP Exchange
+                <span className={`text-[10px] sm:text-[11px] font-bold tracking-wide ${
+                  isFamApp ? 'text-[#CECECE]' : 'text-purple-100'
+                }`}>
+                  Instant Digital Wallet &amp; VIP Exchange
                 </span>
               </div>
             </div>
@@ -129,24 +159,28 @@ export const LoginPage = () => {
         <div className="px-5 sm:px-6 py-4 flex-1 flex flex-col justify-center space-y-3.5">
           
           {/* Segmented Switcher (Sign In vs Register) */}
-          <div className="flex bg-slate-200/80 p-1 rounded-2xl">
+          <div className={`flex p-1 rounded-2xl ${isFamApp ? 'bg-[#1F1F21] border border-[#303033]' : 'bg-slate-200/80'}`}>
             <button
               type="button"
-              className="flex-1 py-2 rounded-xl text-xs font-black bg-white text-slate-900 shadow-xs transition-all"
+              className={`flex-1 py-2 rounded-xl text-xs font-black shadow-xs transition-all ${
+                isFamApp ? 'bg-[#F5A623] text-black' : 'bg-white text-slate-900'
+              }`}
             >
               Sign In
             </button>
             <Link
               to="/register"
-              className="flex-1 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-purple-700 transition-all text-center"
+              className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all text-center ${
+                isFamApp ? 'text-[#A6A6A6] hover:text-white' : 'text-slate-500 hover:text-purple-700'
+              }`}
             >
               Register
             </Link>
           </div>
 
           <div className="text-left pt-0.5">
-            <h2 className="text-base font-extrabold text-slate-900">Welcome Back</h2>
-            <p className="text-xs text-slate-500">Sign in to access your wallet & trading dashboard</p>
+            <h2 className={`text-base font-extrabold ${isFamApp ? 'text-white' : 'text-slate-900'}`}>Welcome Back</h2>
+            <p className={`text-xs ${isFamApp ? 'text-[#A6A6A6]' : 'text-slate-500'}`}>Sign in to access your wallet &amp; trading dashboard</p>
           </div>
 
           {/* 1-Click Sign In with Google */}
@@ -154,12 +188,16 @@ export const LoginPage = () => {
             type="button"
             onClick={handleGoogleSignIn}
             disabled={googleLoading || loading}
-            className="w-full bg-white hover:bg-slate-50 active:scale-98 border border-slate-200 text-slate-700 font-bold py-3 px-4 rounded-2xl shadow-xs transition-all flex items-center justify-center gap-2.5 text-xs disabled:opacity-60 cursor-pointer"
+            className={`w-full active:scale-98 border font-bold py-3 px-4 rounded-2xl shadow-xs transition-all flex items-center justify-center gap-2.5 text-xs disabled:opacity-60 cursor-pointer ${
+              isFamApp
+                ? 'bg-[#1F1F21] hover:bg-[#2A2A2D] border-[#303033] text-white'
+                : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+            }`}
           >
             {googleLoading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin text-[#6D28D9]" />
-                <span className="text-slate-600 font-semibold">Connecting to Google...</span>
+                <Loader2 className={`w-4 h-4 animate-spin ${isFamApp ? 'text-[#F5A623]' : 'text-[#6D28D9]'}`} />
+                <span className={isFamApp ? 'text-[#CECECE] font-semibold' : 'text-slate-600 font-semibold'}>Connecting to Google...</span>
               </>
             ) : (
               <>
@@ -171,14 +209,14 @@ export const LoginPage = () => {
 
           {/* Divider */}
           <div className="flex items-center gap-3 py-0.5">
-            <div className="flex-1 h-px bg-slate-200" />
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">or sign in with email</span>
-            <div className="flex-1 h-px bg-slate-200" />
+            <div className={`flex-1 h-px ${isFamApp ? 'bg-[#303033]' : 'bg-slate-200'}`} />
+            <span className={`text-[10px] font-bold uppercase tracking-wider ${isFamApp ? 'text-[#A6A6A6]' : 'text-slate-400'}`}>or sign in with email</span>
+            <div className={`flex-1 h-px ${isFamApp ? 'bg-[#303033]' : 'bg-slate-200'}`} />
           </div>
 
           <form onSubmit={handleLogin} className="space-y-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">Email or Mobile Number</label>
+              <label className={`text-[11px] font-bold block mb-1 ${isFamApp ? 'text-[#CECECE]' : 'text-slate-700'}`}>Email or Mobile Number</label>
               <div className="relative">
                 <input
                   type="text"
@@ -186,7 +224,11 @@ export const LoginPage = () => {
                   placeholder="name@thefampay.com"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 sm:py-3 text-xs font-semibold text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent transition-all"
+                  className={`w-full border rounded-2xl pl-10 pr-4 py-2.5 sm:py-3 text-xs font-semibold shadow-xs focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                    isFamApp
+                      ? 'bg-[#1F1F21] border-[#303033] text-white placeholder-[#7A7A80] focus:ring-[#F5A623]'
+                      : 'bg-white border-slate-200 text-slate-900 focus:ring-[#6D28D9]'
+                  }`}
                 />
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 sm:top-3.5" />
               </div>
@@ -194,8 +236,8 @@ export const LoginPage = () => {
 
             <div>
               <div className="flex justify-between items-center mb-1">
-                <label className="text-[11px] font-bold text-slate-700">Password</label>
-                <Link to="/forgot-password" className="text-[11px] font-bold text-[#6D28D9] hover:underline">
+                <label className={`text-[11px] font-bold ${isFamApp ? 'text-[#CECECE]' : 'text-slate-700'}`}>Password</label>
+                <Link to="/forgot-password" className={`text-[11px] font-bold hover:underline ${isFamApp ? 'text-[#F5A623]' : 'text-[#6D28D9]'}`}>
                   Forgot Password?
                 </Link>
               </div>
@@ -206,7 +248,11 @@ export const LoginPage = () => {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-10 py-2.5 sm:py-3 text-xs font-semibold text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:border-transparent transition-all"
+                  className={`w-full border rounded-2xl pl-10 pr-10 py-2.5 sm:py-3 text-xs font-semibold shadow-xs focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                    isFamApp
+                      ? 'bg-[#1F1F21] border-[#303033] text-white placeholder-[#7A7A80] focus:ring-[#F5A623]'
+                      : 'bg-white border-slate-200 text-slate-900 focus:ring-[#6D28D9]'
+                  }`}
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 sm:top-3.5" />
                 <button
@@ -222,7 +268,11 @@ export const LoginPage = () => {
             <button
               type="submit"
               disabled={loading || googleLoading}
-              className="w-full bg-gradient-to-r from-[#6D28D9] via-[#7C3AED] to-indigo-700 hover:opacity-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-purple-900/25 active:scale-98 transition-all flex items-center justify-center gap-2 text-xs disabled:opacity-70 cursor-pointer mt-1"
+              className={`w-full font-extrabold py-3.5 active:scale-98 transition-all flex items-center justify-center gap-2 text-xs disabled:opacity-70 cursor-pointer mt-1 ${
+                isFamApp
+                  ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-none'
+                  : 'rounded-2xl bg-gradient-to-r from-[#6D28D9] via-[#7C3AED] to-indigo-700 hover:opacity-95 text-white shadow-lg shadow-purple-900/25'
+              }`}
             >
               {loading ? (
                 <>
@@ -240,9 +290,9 @@ export const LoginPage = () => {
 
           {/* Quick Register Link */}
           <div className="pt-1 text-center">
-            <p className="text-xs text-slate-500 font-medium">
+            <p className={`text-xs font-medium ${isFamApp ? 'text-[#A6A6A6]' : 'text-slate-500'}`}>
               Don't have an account?{' '}
-              <Link to="/register" className="font-black text-[#6D28D9] hover:underline">
+              <Link to="/register" className={`font-black hover:underline ${isFamApp ? 'text-[#F5A623]' : 'text-[#6D28D9]'}`}>
                 Create Account &rarr;
               </Link>
             </p>

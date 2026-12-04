@@ -4,7 +4,7 @@ import { apiService } from '../../services/apiService';
 import { Smartphone, User, ShieldCheck, ArrowRight, Loader2, Clock, X } from 'lucide-react';
 
 export const ProfileCompletionModal = () => {
-  const { user, loginUser, showToast, appName } = useApp();
+  const { user, loginUser, showToast, appName, isFamApp } = useApp();
 
   const [isOpen, setIsOpen] = useState(false);
   const [fullName, setFullName] = useState('');
@@ -95,13 +95,17 @@ export const ProfileCompletionModal = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-[400px] bg-white rounded-3xl p-6 shadow-2xl border border-purple-100 relative space-y-4">
+      <div className={`w-full max-w-[400px] rounded-3xl p-6 shadow-2xl border relative space-y-4 ${
+        isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : 'bg-white border-purple-100'
+      }`}>
         
         {/* Top Dismiss / Snooze */}
         <button
           type="button"
           onClick={handleSnooze}
-          className="absolute right-4 top-4 p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition-colors"
+          className={`absolute right-4 top-4 p-1.5 rounded-full transition-colors ${
+            isFamApp ? 'text-[#A6A6A6] hover:text-white hover:bg-[#2A2A2D]' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+          }`}
           title="Remind me later"
         >
           <X className="w-4 h-4" />
@@ -109,15 +113,19 @@ export const ProfileCompletionModal = () => {
 
         {/* Header Icon */}
         <div className="text-center space-y-1.5 pt-1">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#6D28D9] to-indigo-600 mx-auto flex items-center justify-center text-white shadow-hero border border-white/20">
+          <div className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center border border-white/20 ${
+            isFamApp ? 'bg-[#F5A623] text-black shadow-none' : 'bg-gradient-to-tr from-[#6D28D9] to-indigo-600 text-white shadow-hero'
+          }`}>
             <Smartphone className="w-7 h-7" />
           </div>
-          <h2 className="text-lg font-black text-slate-900 tracking-tight">Complete Your Profile</h2>
-          <div className="inline-flex items-center gap-1 bg-amber-50 text-amber-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-amber-200">
-            <Clock className="w-3 h-3 text-amber-600" />
+          <h2 className={`text-lg font-black tracking-tight ${isFamApp ? 'text-white' : 'text-slate-900'}`}>Complete Your Profile</h2>
+          <div className={`inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+            isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/30' : 'bg-amber-50 text-amber-800 border-amber-200'
+          }`}>
+            <Clock className={`w-3 h-3 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-600'}`} />
             <span>24-Hour Account Verification</span>
           </div>
-          <p className="text-xs text-slate-500 max-w-[90%] mx-auto font-medium pt-1">
+          <p className={`text-xs max-w-[90%] mx-auto font-medium pt-1 ${isFamApp ? 'text-[#A6A6A6]' : 'text-slate-500'}`}>
             Welcome to {appName}! Please update your contact details to protect your digital wallet and unlock instant withdrawals.
           </p>
         </div>
@@ -125,7 +133,7 @@ export const ProfileCompletionModal = () => {
         {/* Input Form */}
         <form onSubmit={handleSubmit} className="space-y-3 pt-1">
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">Full Legal Name</label>
+            <label className={`text-[11px] font-bold block mb-1 ${isFamApp ? 'text-[#CECECE]' : 'text-slate-700'}`}>Full Legal Name</label>
             <div className="relative">
               <input
                 type="text"
@@ -133,14 +141,18 @@ export const ProfileCompletionModal = () => {
                 placeholder="e.g. Rahul Sharma"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:bg-white transition-all"
+                className={`w-full border rounded-2xl pl-10 pr-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 transition-all ${
+                  isFamApp
+                    ? 'bg-[#141416] border-[#303033] text-white placeholder-[#7A7A80] focus:ring-[#F5A623]'
+                    : 'bg-slate-50 border-slate-200 text-slate-900 focus:ring-[#6D28D9] focus:bg-white'
+                }`}
               />
               <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">Mobile Number</label>
+            <label className={`text-[11px] font-bold block mb-1 ${isFamApp ? 'text-[#CECECE]' : 'text-slate-700'}`}>Mobile Number</label>
             <div className="relative flex items-center">
               <span className="absolute left-3.5 text-xs font-bold text-slate-500 select-none">
                 +91
@@ -152,18 +164,26 @@ export const ProfileCompletionModal = () => {
                 placeholder="98765 43210"
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-13 pr-4 py-2.5 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#6D28D9] focus:bg-white transition-all font-mono"
+                className={`w-full border rounded-2xl pl-13 pr-4 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 transition-all font-mono ${
+                  isFamApp
+                    ? 'bg-[#141416] border-[#303033] text-white placeholder-[#7A7A80] focus:ring-[#F5A623]'
+                    : 'bg-slate-50 border-slate-200 text-slate-900 focus:ring-[#6D28D9] focus:bg-white'
+                }`}
               />
               <Smartphone className="w-4 h-4 text-slate-400 absolute right-3.5 top-3 pointer-events-none" />
             </div>
-            <p className="text-[10px] text-slate-400 mt-1 pl-1">Used for payment confirmations & security</p>
+            <p className="text-[10px] text-slate-400 mt-1 pl-1">Used for payment confirmations &amp; security</p>
           </div>
 
           {/* Submit CTA */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-[#6D28D9] to-indigo-700 hover:opacity-95 text-white font-extrabold py-3 rounded-2xl shadow-lg shadow-purple-900/25 active:scale-98 transition-all flex items-center justify-center gap-2 text-xs disabled:opacity-70 cursor-pointer mt-2"
+            className={`w-full font-extrabold py-3 active:scale-98 transition-all flex items-center justify-center gap-2 text-xs disabled:opacity-70 cursor-pointer mt-2 ${
+              isFamApp
+                ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-none'
+                : 'rounded-2xl bg-gradient-to-r from-[#6D28D9] to-indigo-700 hover:opacity-95 text-white shadow-lg shadow-purple-900/25'
+            }`}
           >
             {loading ? (
               <>

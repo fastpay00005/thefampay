@@ -9,17 +9,23 @@ export const WalletPage = () => {
   const initialTab = searchParams.get('action') || 'overview';
   const [activeTab, setActiveTab] = useState(initialTab); // 'overview', 'deposit', 'withdraw'
 
-  const { portfolio, marketSettings, paymentChannels, transactions, handleDeposit, handleWithdraw, showToast, isDark } = useApp();
+  const { portfolio, marketSettings, paymentChannels, transactions, handleDeposit, handleWithdraw, showToast, isDark, isFamApp, themeTokens } = useApp();
 
-  const cardStyle = isDark
+  const cardStyle = isFamApp
+    ? themeTokens.card
+    : isDark
     ? 'bg-[#121829] border-slate-800 text-white shadow-md'
     : 'bg-white border-purple-100 text-slate-800 shadow-[0_4px_20px_rgba(109,40,217,0.05)]';
 
-  const subBoxStyle = isDark
+  const subBoxStyle = isFamApp
+    ? themeTokens.subBox
+    : isDark
     ? 'bg-slate-900/60 border-slate-800 text-slate-100'
     : 'bg-slate-50 border-slate-200 text-slate-900';
 
-  const inputStyle = isDark
+  const inputStyle = isFamApp
+    ? themeTokens.input
+    : isDark
     ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-400 focus:ring-2 focus:ring-purple-500'
     : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-[#6D28D9]';
 

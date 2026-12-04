@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { Clock, Flame } from 'lucide-react';
 
 export const DailyLadderCard = () => {
-  const { portfolio, isDark } = useApp();
+  const { portfolio, isDark, isFamApp, themeTokens } = useApp();
   const [secondsUntilMidnight, setSecondsUntilMidnight] = useState(0);
 
   // Calculate seconds to midnight
@@ -70,37 +70,33 @@ export const DailyLadderCard = () => {
   ];
 
   return (
-    <div className="px-4 py-2">
-      <div className={`p-4 sm:p-5 rounded-3xl border relative overflow-hidden transition-all duration-200 ${
-        isDark 
-          ? 'bg-[#121829] border-slate-800 text-white shadow-md' 
-          : 'bg-white border-[#F3F0FF] shadow-[0_8px_30px_rgba(109,40,217,0.05)] text-slate-900'
-      }`}>
+    <div className="px-4 py-1.5">
+      <div className={`p-4 rounded-2xl border relative overflow-hidden transition-all duration-150 ${themeTokens.card}`}>
         
         {/* Header with Live Midnight Countdown */}
-        <div className="flex items-center justify-between mb-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-              isDark ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-100 text-amber-600'
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : isDark ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-100 text-amber-600'
             }`}>
-              <Flame className="w-4 h-4 text-amber-500 fill-amber-500" />
+              <Flame className={`w-4 h-4 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-500'}`} />
             </div>
-            <div>
-              <h3 className={`text-xs font-black uppercase tracking-wider ${
-                isDark ? 'text-slate-200' : 'text-slate-800'
-              }`}>
-                Daily Reward Ladder
-              </h3>
-            </div>
+            <h3 className={`text-sm font-black tracking-tight ${
+              isDark ? 'text-white' : 'text-slate-900'
+            }`}>
+              Daily Reward Ladder
+            </h3>
           </div>
 
           {/* Midnight Countdown Pill */}
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-xl border text-[11px] font-black ${
-            isDark 
+            isFamApp
+              ? 'bg-[#141416] border-[#F5A623]/30 text-[#F5A623]'
+              : isDark 
               ? 'bg-purple-950/60 border-purple-800/50 text-purple-300' 
               : 'bg-purple-100/90 border-purple-200/90 text-[#6D28D9]'
           }`}>
-            <Clock className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 stroke-[2.5]" />
+            <Clock className={`w-3.5 h-3.5 stroke-[2.5] ${isFamApp ? 'text-[#F5A623]' : 'text-purple-600 dark:text-purple-400'}`} />
             <span className="font-mono">{formatCountdown(secondsUntilMidnight)}</span>
           </div>
         </div>
@@ -108,36 +104,48 @@ export const DailyLadderCard = () => {
         {/* Progress Bar */}
         <div className="space-y-1.5 mb-3.5">
           <div className="flex justify-between text-xs font-bold">
-            <span className={isDark ? 'text-slate-400' : 'text-slate-500'}>Daily Deposit Progress</span>
+            <span className={isFamApp ? 'text-[#A6A6A6]' : isDark ? 'text-slate-400' : 'text-slate-500'}>Daily Deposit Progress</span>
             <span className={`font-black font-mono ${isDark ? 'text-white' : 'text-slate-900'}`}>
               ₹{todayDeposits.toLocaleString('en-IN')} / ₹{targetNextTier.toLocaleString('en-IN')}
             </span>
           </div>
           <div className={`w-full h-2.5 rounded-full overflow-hidden border ${
-            isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200/80'
+            isFamApp ? 'bg-[#141416] border-[#303033]' : isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200/80'
           }`}>
             <div 
-              className="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400 rounded-full transition-all duration-500 shadow-xs"
+              className={`h-full rounded-full transition-all duration-500 shadow-xs ${
+                isFamApp
+                  ? 'bg-gradient-to-r from-[#EEA602] via-[#F5A623] to-[#F79223]'
+                  : 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-400'
+              }`}
               style={{ width: `${Math.max(6, progressPercent)}%` }}
             />
           </div>
         </div>
 
-        {/* Tiers Ladder Visual - Clean, High Contrast, Fixed Colors (Zero Muddy Grey!) */}
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center">
-          {tiers.map((t) => (
+        {/* Tiers Ladder Visual */}
+        <div className={`grid grid-cols-4 gap-1.5 sm:gap-2 pt-3 border-t text-center ${isFamApp ? 'border-[#303033]' : 'border-slate-100 dark:border-slate-800'}`}>
+          {tiers.map((t, idx) => (
             <div 
               key={t.name}
-              className={`py-2 px-1 sm:p-2.5 rounded-2xl border transition-all overflow-hidden ${isDark ? t.darkBg : t.lightBg}`}
+              className={`py-2 px-1 sm:p-2.5 rounded-2xl border transition-all overflow-hidden ${
+                isFamApp
+                  ? idx === 3
+                    ? 'bg-gradient-to-b from-[#2A200E] to-[#17130A] border-[#F5A623]/50'
+                    : 'bg-[#141416] border-[#303033]'
+                  : isDark ? t.darkBg : t.lightBg
+              }`}
             >
-              <span className={`text-[9px] block font-bold leading-tight ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              <span className={`text-[9px] block font-bold leading-tight ${isFamApp ? 'text-[#A6A6A6]' : isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {t.name}
               </span>
-              <span className={`text-[11px] sm:text-xs font-black block mt-0.5 font-mono whitespace-nowrap leading-tight ${t.textColor}`}>
+              <span className={`text-[11px] sm:text-xs font-black block mt-0.5 font-mono whitespace-nowrap leading-tight ${
+                isFamApp ? (idx === 3 ? 'text-[#F5A623]' : 'text-white') : t.textColor
+              }`}>
                 {t.target}
               </span>
               <span className={`text-[9.5px] sm:text-[10px] font-black block mt-0.5 font-mono whitespace-nowrap leading-tight ${
-                isDark ? 'text-emerald-400' : 'text-emerald-700'
+                isFamApp ? 'text-[#4FD6A8]' : isDark ? 'text-emerald-400' : 'text-emerald-700'
               }`}>
                 {t.reward}
               </span>

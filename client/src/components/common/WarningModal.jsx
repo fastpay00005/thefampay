@@ -4,7 +4,7 @@ import { AlertTriangle, X, ExternalLink, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const WarningModal = () => {
-  const { warningModal, closeWarningModal, supportLinks, isDark } = useApp();
+  const { warningModal, closeWarningModal, supportLinks, isDark, isFamApp } = useApp();
   const navigate = useNavigate();
 
   if (!warningModal.isOpen) return null;
@@ -21,7 +21,7 @@ export const WarningModal = () => {
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
       <div className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl border text-center relative overflow-hidden transition-all ${
-        isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-rose-100 text-slate-900'
+        isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-rose-100 text-slate-900'
       }`}>
         {/* Ambient Top Glow */}
         <div className="absolute -top-10 -right-10 w-28 h-28 bg-rose-500/15 rounded-full blur-xl pointer-events-none" />

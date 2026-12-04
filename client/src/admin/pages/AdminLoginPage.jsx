@@ -25,10 +25,9 @@ export const AdminLoginPage = () => {
       const res = await authService.login(email.trim(), password);
       setLoading(false);
 
-      if (res.success && res.user && res.user.role === 'ADMIN') {
-        const token = res.token || `admin_token_${Date.now()}`;
-        localStorage.setItem('fampay_admin_token', token);
-        localStorage.setItem('fampay_token', token);
+      if (res.success && res.user && res.user.role === 'ADMIN' && res.token && res.token.startsWith('fp.')) {
+        localStorage.setItem('fampay_admin_token', res.token);
+        localStorage.setItem('fampay_token', res.token);
         localStorage.setItem('fampay_admin_user', JSON.stringify(res.user));
         navigate('/admin');
       } else if (res.success && res.user && res.user.role !== 'ADMIN') {
@@ -62,14 +61,15 @@ export const AdminLoginPage = () => {
           </div>
         )}
 
-        <form onSubmit={handleAdminLogin} className="space-y-4 text-left">
+        <form onSubmit={handleAdminLogin} autoComplete="off" className="space-y-4 text-left">
           <div>
             <label className="text-xs font-bold text-slate-300 block mb-1">Admin Email</label>
             <div className="relative">
               <input
                 type="email"
                 required
-                placeholder="admin@thefampay.com"
+                autoComplete="off"
+                placeholder="Enter admin email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-slate-900/90 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -84,6 +84,7 @@ export const AdminLoginPage = () => {
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="new-password"
                 placeholder="Enter password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

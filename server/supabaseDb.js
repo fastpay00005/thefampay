@@ -1,10 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const LOCAL_STATE_PATH = path.join(__dirname, '.local_db_state.json');
 dotenv.config({ path: path.join(__dirname, '.env') });
 dotenv.config();
 
@@ -159,6 +161,13 @@ let dbState = {
   ],
   taskSubmissions: [],
   settings: {
+    general: {
+      appName: 'The FamPay',
+      appTagline: 'Instant Token Exchange & Secure Digital Wallet',
+      appTheme: 'classic',
+      minDeposit: 500,
+      minWithdraw: 100
+    },
     rates: {
       marketRate: 98.50,
       appRate: 100.00,
@@ -319,16 +328,33 @@ export async function initStorage() {
 
     // Only load JSON state from Storage if SQL tables are NOT available
     if (!sqlTablesAvailable) {
-      const { data: fileData, error } = await supabase.storage
-        .from(DATA_BUCKET)
-        .download(STATE_FILE);
+      let loadedFromSupabase = false;
+      try {
+        const { data: fileData, error } = await supabase.storage
+          .from(DATA_BUCKET)
+          .download(STATE_FILE);
 
-      if (!error && fileData) {
-        const text = await fileData.text();
-        const parsed = JSON.parse(text);
-        if (parsed && parsed.users) {
-          dbState = parsed;
-          console.log(`✅ Loaded fallback database state from Supabase Storage (${dbState.users.length} users, ${dbState.transactions.length} txs)`);
+        if (!error && fileData) {
+          const text = await fileData.text();
+          const parsed = JSON.parse(text);
+          if (parsed && parsed.users) {
+            dbState = parsed;
+            loadedFromSupabase = true;
+            console.log(`✅ Loaded fallback database state from Supabase Storage (${dbState.users.length} users, ${dbState.transactions.length} txs)`);
+          }
+        }
+      } catch {}
+
+      if (!loadedFromSupabase && fs.existsSync(LOCAL_STATE_PATH)) {
+        try {
+          const localText = fs.readFileSync(LOCAL_STATE_PATH, 'utf-8');
+          const parsedLocal = JSON.parse(localText);
+          if (parsedLocal && parsedLocal.users) {
+            dbState = parsedLocal;
+            console.log(`✅ Loaded local disk fallback state (${dbState.users.length} users, ${dbState.transactions.length} txs)`);
+          }
+        } catch (localErr) {
+          console.warn('[Local State Load Error]:', localErr.message);
         }
       }
     } else {
@@ -337,17 +363,31 @@ export async function initStorage() {
     }
   } catch (err) {
     console.warn('[Storage Init Error]:', err.message);
+    if (!sqlTablesAvailable && fs.existsSync(LOCAL_STATE_PATH)) {
+      try {
+        const parsedLocal = JSON.parse(fs.readFileSync(LOCAL_STATE_PATH, 'utf-8'));
+        if (parsedLocal && parsedLocal.users) {
+          dbState = parsedLocal;
+          console.log(`✅ Loaded local disk fallback state (${dbState.users.length} users)`);
+        }
+      } catch {}
+    }
   }
 }
 
-// Persist entire dbState to Supabase Storage bucket 'data' (Only used as fallback when SQL is unavailable)
+// Persist entire dbState to local disk & Supabase Storage bucket 'data' (Only used as fallback when SQL is unavailable)
 export async function persistStateToSupabase() {
   if (sqlTablesAvailable) {
     // PostgreSQL tables are the active source of truth. Do not burn Storage egress.
     return;
   }
+  const jsonStr = JSON.stringify(dbState, null, 2);
   try {
-    const jsonStr = JSON.stringify(dbState, null, 2);
+    fs.writeFileSync(LOCAL_STATE_PATH, jsonStr, 'utf-8');
+  } catch (localWriteErr) {
+    console.warn('[Local Persist Error]:', localWriteErr.message);
+  }
+  try {
     const buffer = Buffer.from(jsonStr, 'utf-8');
     await supabase.storage
       .from(DATA_BUCKET)
@@ -1319,11 +1359,17 @@ export async function updateAppSetting(key, value) {
   }
 
   try {
-    await supabase.from('settings').upsert({
-      key,
-      value: dbState.settings[key],
-      updated_at: new Date().toISOString()
-    });
+    const { error } = await supabase.from('settings').upsert(
+      {
+        key,
+        value: dbState.settings[key],
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: 'key' }
+    );
+    if (error) {
+      console.warn('SQL upsert settings error:', error.message);
+    }
   } catch (err) {
     console.warn('SQL upsert settings error:', err.message);
   }

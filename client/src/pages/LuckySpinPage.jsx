@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 export const LuckySpinPage = () => {
-  const { user, isDark, showToast, refreshUserData } = useApp();
+  const { user, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
   const navigate = useNavigate();
 
   // Spin Configuration State
@@ -270,7 +270,9 @@ export const LuckySpinPage = () => {
     }
   };
 
-  const cardStyle = isDark
+  const cardStyle = isFamApp
+    ? themeTokens.card
+    : isDark
     ? 'bg-[#121829] border-slate-800 text-white shadow-xl'
     : 'bg-white border-purple-100 text-slate-800 shadow-[0_10px_30px_rgba(109,40,217,0.06)]';
 
@@ -284,11 +286,15 @@ export const LuckySpinPage = () => {
       <div className="p-4 space-y-4 max-w-lg mx-auto pb-24">
 
         {/* 1. HERO HEADER WITH LIVE SOUND & STATS */}
-        <div className="bg-gradient-to-br from-[#4C1D95] via-[#6D28D9] to-[#31104B] rounded-3xl p-5 text-white shadow-2xl relative overflow-hidden border border-purple-400/20">
+        <div className={`rounded-3xl p-5 text-white shadow-2xl relative overflow-hidden border ${
+          isFamApp
+            ? themeTokens.heroCard
+            : 'bg-gradient-to-br from-[#4C1D95] via-[#6D28D9] to-[#31104B] border-purple-400/20'
+        }`}>
           
           {/* Background glowing orb accents */}
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-purple-500/30 rounded-full blur-2xl pointer-events-none" />
-          <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-amber-500/20 rounded-full blur-2xl pointer-events-none" />
+          <div className={`absolute -top-10 -right-10 w-40 h-40 rounded-full blur-2xl pointer-events-none ${isFamApp ? 'bg-[#F5A623]/20' : 'bg-purple-500/30'}`} />
+          <div className={`absolute -bottom-10 -left-10 w-40 h-40 rounded-full blur-2xl pointer-events-none ${isFamApp ? 'bg-[#F79223]/15' : 'bg-amber-500/20'}`} />
 
           <div className="relative z-10 flex items-start justify-between">
             <div>
@@ -362,14 +368,14 @@ export const LuckySpinPage = () => {
 
         {/* 2. SUB NAVIGATION TABS (Wheel vs History) */}
         <div className={`p-1 rounded-2xl border flex items-center gap-1 ${
-          isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-purple-50/80 border-purple-100'
+          isFamApp ? themeTokens.tabTrack : isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-purple-50/80 border-purple-100'
         }`}>
           <button
             onClick={() => setActiveTab('wheel')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'wheel'
-                ? 'bg-[#6D28D9] text-white shadow-sm'
-                : isDark ? 'text-slate-400 hover:text-white' : 'text-purple-900 hover:text-purple-950'
+                ? isFamApp ? themeTokens.tabActive : 'bg-[#6D28D9] text-white shadow-sm'
+                : isFamApp ? themeTokens.tabInactive : isDark ? 'text-slate-400 hover:text-white' : 'text-purple-900 hover:text-purple-950'
             }`}
           >
             <RotateCw className="w-3.5 h-3.5" />
@@ -380,8 +386,8 @@ export const LuckySpinPage = () => {
             onClick={() => { setActiveTab('history'); loadHistory(); }}
             className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'history'
-                ? 'bg-[#6D28D9] text-white shadow-sm'
-                : isDark ? 'text-slate-400 hover:text-white' : 'text-purple-900 hover:text-purple-950'
+                ? isFamApp ? themeTokens.tabActive : 'bg-[#6D28D9] text-white shadow-sm'
+                : isFamApp ? themeTokens.tabInactive : isDark ? 'text-slate-400 hover:text-white' : 'text-purple-900 hover:text-purple-950'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -550,7 +556,11 @@ export const LuckySpinPage = () => {
                 ) : (
                   <button
                     onClick={() => setShowBuyModal(true)}
-                    className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#6D28D9] to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black text-sm shadow-lg shadow-purple-900/25 active:scale-98 transition-all flex items-center justify-center gap-2"
+                    className={`w-full py-4 rounded-2xl font-black text-sm active:scale-98 transition-all flex items-center justify-center gap-2 ${
+                      isFamApp
+                        ? themeTokens.primaryBtnGradient
+                        : 'bg-gradient-to-r from-[#6D28D9] to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-lg shadow-purple-900/25'
+                    }`}
                   >
                     <ShoppingCart className="w-4 h-4" />
                     <span>Get Spins (₹{spinPrice} each)</span>
@@ -894,7 +904,9 @@ export const LuckySpinPage = () => {
                       setWinModalData(null);
                       setShowBuyModal(true);
                     }}
-                    className="w-full py-3.5 rounded-2xl bg-[#6D28D9] text-white font-black text-xs shadow-md active:scale-98 transition-all flex items-center justify-center gap-2"
+                    className={`w-full py-3.5 rounded-2xl font-black text-xs shadow-md active:scale-98 transition-all flex items-center justify-center gap-2 ${
+                      isFamApp ? themeTokens.primaryBtn : 'bg-[#6D28D9] text-white'
+                    }`}
                   >
                     <ShoppingCart className="w-4 h-4" />
                     <span>Buy More Spins (₹{spinPrice})</span>

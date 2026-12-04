@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
-import { Settings, Save, Sun, Moon, MessageCircle, Check, Loader2, Palette } from 'lucide-react';
+import { Settings, Save, Sun, Moon, MessageCircle, Check, Loader2, Palette, Sparkles, Smartphone, ExternalLink } from 'lucide-react';
 
 export const AdminSettingsPage = () => {
   const { isDark, setTheme } = useAdminTheme();
@@ -14,14 +14,18 @@ export const AdminSettingsPage = () => {
     setSupportLinks,
     appName,
     setAppName,
+    appTheme,
+    setAppTheme,
     showToast,
     refreshSettings
   } = useApp();
 
   const [appNameInput, setAppNameInput] = useState(appName || 'The FamPay');
   const [appTagline, setAppTagline] = useState('Instant Token Exchange & Secure Digital Wallet');
+  const [appThemeInput, setAppThemeInput] = useState(appTheme || 'classic');
   const [minDeposit, setMinDeposit] = useState(500);
   const [minWithdraw, setMinWithdraw] = useState(100);
+  const [savingTheme, setSavingTheme] = useState(false);
 
   const [marketRate, setMarketRate] = useState(marketSettings.marketRate || 98.5);
   const [appRate, setAppRate] = useState(marketSettings.appRate || 100);
@@ -39,6 +43,11 @@ export const AdminSettingsPage = () => {
         if (res.settings.general) {
           if (res.settings.general.appName) setAppNameInput(res.settings.general.appName);
           if (res.settings.general.appTagline) setAppTagline(res.settings.general.appTagline);
+          if (res.settings.general.appTheme) {
+            const resolvedTheme = res.settings.general.appTheme === 'famapp' ? 'famapp' : 'classic';
+            setAppThemeInput(resolvedTheme);
+            setAppTheme(resolvedTheme);
+          }
           if (res.settings.general.minDeposit !== undefined) setMinDeposit(res.settings.general.minDeposit);
           if (res.settings.general.minWithdraw !== undefined) setMinWithdraw(res.settings.general.minWithdraw);
         }
@@ -59,6 +68,40 @@ export const AdminSettingsPage = () => {
     });
   }, []);
 
+  const handleSwitchUserAppTheme = async (nextAppTheme) => {
+    const normalized = nextAppTheme === 'famapp' ? 'famapp' : 'classic';
+    setAppThemeInput(normalized);
+    setAppTheme(normalized);
+    localStorage.setItem('fampay_app_theme', normalized);
+    setSavingTheme(true);
+    try {
+      const res = await apiService.adminUpdateSettings({
+        general: {
+          appName: appNameInput.trim() || 'The FamPay',
+          appTagline: appTagline.trim(),
+          appTheme: normalized,
+          minDeposit: Number(minDeposit),
+          minWithdraw: Number(minWithdraw),
+        }
+      });
+      if (res.success) {
+        if (refreshSettings) refreshSettings();
+        showToast(
+          normalized === 'famapp'
+            ? 'FamApp Official Theme enabled globally for all users!'
+            : 'Classic Royal Purple Theme restored for all users!',
+          'success'
+        );
+      } else {
+        showToast(res.message || 'Theme updated locally', 'info');
+      }
+    } catch {
+      showToast('Theme updated locally (check server connection to persist)', 'info');
+    } finally {
+      setSavingTheme(false);
+    }
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     setIsSaving(true);
@@ -66,6 +109,7 @@ export const AdminSettingsPage = () => {
       const updatedGeneral = {
         appName: appNameInput.trim() || 'The FamPay',
         appTagline: appTagline.trim(),
+        appTheme: appThemeInput,
         minDeposit: Number(minDeposit),
         minWithdraw: Number(minWithdraw),
       };
@@ -103,7 +147,9 @@ export const AdminSettingsPage = () => {
       setIsSaving(false);
       if (res.success) {
         setAppName(updatedGeneral.appName);
+        setAppTheme(updatedGeneral.appTheme);
         localStorage.setItem('fampay_app_name', updatedGeneral.appName);
+        localStorage.setItem('fampay_app_theme', updatedGeneral.appTheme);
         document.title = updatedGeneral.appName;
         if (refreshSettings) refreshSettings();
         showToast('Platform settings saved successfully to Supabase!', 'success');
@@ -200,7 +246,125 @@ export const AdminSettingsPage = () => {
         </div>
 
         {/* ======================================================== */}
-        {/* 2. APPEARANCE & THEME PREFERENCE (DARK / LIGHT MODE)     */}
+        {/* 2. USER APP BRAND THEME (ADMIN-ONLY GLOBAL CONTROL)      */}
+        {/* ======================================================== */}
+        <div className={`p-4 sm:p-6 rounded-2xl border space-y-4 ${cardStyle}`}>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-black flex items-center gap-2">
+                <Smartphone className="w-4 h-4 text-amber-500" />
+                <span>User App Brand Theme (Global)</span>
+              </h3>
+              <p className={`text-[11px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                Controls the live visual theme for all end users (Login, Home, Wallet &amp; Pages). Users cannot override this.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+                className={`text-[10px] font-bold px-2.5 py-1 rounded-full border flex items-center gap-1 transition-all ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700'
+                    : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <span>Open App</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <span className={`text-[10px] font-black px-2.5 py-1 rounded-full shrink-0 ${
+                appThemeInput === 'famapp'
+                  ? 'bg-[#F5A623] text-black'
+                  : 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
+              }`}>
+                {savingTheme ? 'Saving...' : appThemeInput === 'famapp' ? 'FamApp Live' : 'Classic Live'}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Classic Royal Purple Theme */}
+            <button
+              type="button"
+              disabled={savingTheme}
+              onClick={() => handleSwitchUserAppTheme('classic')}
+              className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all active:scale-98 ${
+                appThemeInput === 'classic'
+                  ? isDark
+                    ? 'border-purple-500 bg-purple-600/15 ring-2 ring-purple-500/30 text-white'
+                    : 'border-purple-600 bg-purple-50 ring-2 ring-purple-500/25 text-slate-900'
+                  : isDark
+                  ? 'border-slate-800 hover:bg-slate-800/50 text-slate-300'
+                  : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#6D28D9] to-[#4C1D95] text-white flex items-center justify-center shrink-0 shadow-sm font-black">
+                F
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black">Classic Theme</span>
+                  {appThemeInput === 'classic' && (
+                    <span className="text-[10px] font-black text-purple-400 flex items-center gap-1">
+                      <Check className="w-3 h-3" /> Active
+                    </span>
+                  )}
+                </div>
+                <p className={`text-[10px] mt-1 leading-snug ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  Existing Royal Purple &amp; Day/Night user theme (preserved as-is).
+                </p>
+                <div className="flex items-center gap-1.5 mt-2">
+                  <span className="w-3 h-3 rounded-full bg-[#FAF9FE] border border-slate-400" />
+                  <span className="w-3 h-3 rounded-full bg-[#6D28D9]" />
+                  <span className="w-3 h-3 rounded-full bg-[#0B0F19] border border-slate-600" />
+                </div>
+              </div>
+            </button>
+
+            {/* FamApp Official Theme (famapp.in) */}
+            <button
+              type="button"
+              disabled={savingTheme}
+              onClick={() => handleSwitchUserAppTheme('famapp')}
+              className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all active:scale-98 ${
+                appThemeInput === 'famapp'
+                  ? 'border-[#F5A623] bg-[#1F1F21] ring-2 ring-[#F5A623]/40 text-white'
+                  : isDark
+                  ? 'border-slate-800 bg-[#141416]/70 hover:border-[#F5A623]/50 text-slate-200'
+                  : 'border-slate-300 bg-[#121212] hover:border-[#F5A623] text-white'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-b from-[#EEA602] via-[#F79223] to-[#C56D09] text-black flex items-center justify-center shrink-0 shadow-sm font-black text-base">
+                f
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-white flex items-center gap-1">
+                    FamApp Official
+                    <Sparkles className="w-3 h-3 text-[#F5A623]" />
+                  </span>
+                  {appThemeInput === 'famapp' && (
+                    <span className="text-[10px] font-black text-[#F5A623] flex items-center gap-1">
+                      <Check className="w-3 h-3" /> Active
+                    </span>
+                  )}
+                </div>
+                <p className="text-[10px] text-[#CECECE] mt-1 leading-snug">
+                  famapp.in obsidian black (#080808), charcoal cards (#1F1F21) &amp; amber (#F5A623).
+                </p>
+                <div className="flex items-center gap-1.5 mt-2">
+                  <span className="w-3 h-3 rounded-full bg-[#080808] border border-white/30" />
+                  <span className="w-3 h-3 rounded-full bg-[#1F1F21] border border-white/30" />
+                  <span className="w-3 h-3 rounded-full bg-[#F5A623]" />
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* ======================================================== */}
+        {/* 3. ADMIN PORTAL APPEARANCE (DARK / LIGHT MODE)           */}
         {/* ======================================================== */}
         <div className={`p-4 sm:p-6 rounded-2xl border space-y-4 ${cardStyle}`}>
           <div className="flex items-center justify-between">

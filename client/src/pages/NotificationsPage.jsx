@@ -5,7 +5,7 @@ import { Bell, ArrowDownLeft, Zap, CheckCheck, ShieldAlert, Sparkles, X, Check, 
 import { GiftBox3D, SecurityShield3D, MoneyBag3D } from '../components/common/Icons3D';
 
 export const NotificationsPage = () => {
-  const { notifications, markAllNotificationsAsRead, markNotificationAsRead, isDark } = useApp();
+  const { notifications, markAllNotificationsAsRead, markNotificationAsRead, isDark, isFamApp } = useApp();
   const [selectedNotification, setSelectedNotification] = useState(null);
 
   const getNotificationIcon = (item) => {
@@ -53,7 +53,9 @@ export const NotificationsPage = () => {
           <button
             type="button"
             onClick={markAllNotificationsAsRead}
-            className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:opacity-80 flex items-center gap-1 active:scale-95 transition-all cursor-pointer px-2 py-1 rounded-lg hover:bg-purple-500/10"
+            className={`text-xs font-bold hover:opacity-80 flex items-center gap-1 active:scale-95 transition-all cursor-pointer px-2 py-1 rounded-lg ${
+              isFamApp ? 'text-[#F5A623] hover:bg-[#F5A623]/10' : 'text-purple-600 dark:text-purple-400 hover:bg-purple-500/10'
+            }`}
           >
             <CheckCheck className="w-3.5 h-3.5" />
             <span>Mark all read</span>
@@ -63,9 +65,11 @@ export const NotificationsPage = () => {
         <div className="space-y-3">
           {notifications.length === 0 ? (
             <div className={`rounded-3xl p-8 text-center border shadow-xs ${
-              isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'
+              isFamApp ? 'bg-[#1F1F21] border-[#303033]' : isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'
             }`}>
-              <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-purple-500/10 text-purple-500 flex items-center justify-center">
+              <div className={`w-12 h-12 mx-auto mb-3 rounded-2xl flex items-center justify-center ${
+                isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : 'bg-purple-500/10 text-purple-500'
+              }`}>
                 <Bell className="w-6 h-6" />
               </div>
               <h4 className={`text-xs font-black ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>
@@ -85,7 +89,13 @@ export const NotificationsPage = () => {
                   key={item.id}
                   onClick={() => handleOpenNotification(item)}
                   className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3.5 relative overflow-hidden cursor-pointer active:scale-[0.99] hover:shadow-md ${
-                    isDark
+                    isFamApp
+                      ? isGift
+                        ? 'bg-[#261D0D] border-[#F5A623]/40 text-white shadow-sm'
+                        : isWarning
+                        ? 'bg-rose-500/10 border-rose-500/30 text-white shadow-sm'
+                        : 'bg-[#1F1F21] border-[#303033] text-white shadow-xs'
+                      : isDark
                       ? isGift 
                         ? 'bg-amber-500/10 border-amber-500/30 text-white shadow-sm'
                         : isWarning
@@ -138,7 +148,7 @@ export const NotificationsPage = () => {
       {selectedNotification && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
           <div className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl relative ${
-            isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
           }`}>
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">

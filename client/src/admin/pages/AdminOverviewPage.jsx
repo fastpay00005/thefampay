@@ -4,9 +4,9 @@ import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { 
   Users, UserCheck, Ban, ShoppingCart, ArrowLeftRight, 
-  ArrowDownLeft, ArrowUpRight, Database, TrendingUp, TrendingDown,
+  ArrowDownLeft, ArrowUpRight, Database, TrendingUp,
   UserPlus, RefreshCw, Bell, Settings, ArrowRight, X, Check, Loader2, Gift,
-  Layers, Activity, ShieldCheck, Wallet, Sparkles
+  Activity
 } from 'lucide-react';
 import { apiService } from '../../services/apiService';
 

@@ -2,16 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { NavHome3D, NavDeposit3D, NavTools3D, NavTeams3D, NavAssets3D } from '../common/PremiumIcons3D';
-import { UserAvatar } from '../common/UserAvatar';
 import { WarningModal } from '../common/WarningModal';
 import { 
-  AlertCircle, CheckCircle, Info, Bell, ArrowLeft, 
-  Coins, Headphones, Send, MessageCircle, X, ExternalLink,
-  User, ChevronRight, Sparkles, Crown
+  Bell, ArrowLeft, Coins, Headphones, Send, MessageCircle, X, ExternalLink,
+  ChevronRight, Crown
 } from 'lucide-react';
 
 export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, title }) => {
-  const { user, notifications, isDark, appName, supportLinks } = useApp();
+  const { user, notifications, isDark, isFamApp, themeTokens, appName, supportLinks } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const [showSupportModal, setShowSupportModal] = useState(false);
@@ -44,119 +42,177 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
   ];
 
   return (
-    <div className="min-h-screen bg-[#060812] flex justify-center selection:bg-purple-500 selection:text-white transition-colors duration-200">
+    <div className={`min-h-screen flex justify-center transition-colors duration-200 ${themeTokens.outerBg}`}>
       {/* Centered Mobile Native App Container */}
       <div className={`w-full max-w-[430px] min-h-screen flex flex-col relative shadow-[0_0_60px_rgba(0,0,0,0.7)] transition-colors duration-200 ${
-        isDark ? 'bg-[#0B0F19] text-slate-100' : 'bg-[#FAF9FE] text-slate-900'
-      }`}>
+        isFamApp ? 'famapp-scope' : ''
+      } ${themeTokens.shellBg}`}>
         
-        {/* Top Header - Ultra Clean Native App Style with Safe Area Padding */}
+        {/* Top Navbar - Sleek, Tactile Fintech Header */}
         {!hideHeader && (
           <header 
-            style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 0.5rem, 2.75rem)' }}
-            className={`px-4 sm:px-5 pb-4 sm:pb-5 rounded-b-[30px] sm:rounded-b-[34px] relative z-40 border-b transition-all duration-200 overflow-hidden ${
-              isDark 
-                ? 'bg-gradient-to-r from-[#1A1230] via-[#2A1654] to-[#160D2D] text-white border-purple-900/50 shadow-xl shadow-purple-950/40' 
-                : 'bg-gradient-to-r from-[#5B1EB7] via-[#6D28D9] to-[#4C1D95] text-white border-purple-400/20 shadow-xl shadow-purple-900/25'
+            style={{ paddingTop: 'max(env(safe-area-inset-top, 0px) + 0.8rem, 0.9rem)' }}
+            className={`sticky top-0 px-4 pb-3 relative z-40 border-b backdrop-blur-xl transition-all duration-200 ${
+              isFamApp
+                ? 'bg-[#0E0E10]/95 text-white border-[#2A2A2E] shadow-[0_8px_24px_rgba(0,0,0,0.5)]'
+                : isDark 
+                ? 'bg-[#0E1424]/95 text-white border-slate-800/90 shadow-[0_8px_24px_rgba(0,0,0,0.45)]' 
+                : 'bg-white/95 text-slate-900 border-purple-100 shadow-[0_4px_20px_rgba(109,40,217,0.08)]'
             }`}
           >
-            {/* Top Status Bar Ambient Shadow Line (Creates clean separation from system clock/battery) */}
-            <div className="absolute top-0 inset-x-0 h-6 bg-gradient-to-b from-black/25 via-black/10 to-transparent pointer-events-none" />
-
-            <div className="relative z-10 flex items-center justify-between gap-2.5 sm:gap-3">
-              {/* Home Page: Unified VIP Account & Profile Capsule | Inner Pages: Back Button + Title */}
+            <div className="flex items-center justify-between gap-2.5">
+              {/* Left: Profile Greeting (Home) OR Back + Page Title (Inner Pages) */}
               {location.pathname === '/' || !title ? (
-                <div 
+                <button
+                  type="button"
                   onClick={() => navigate('/profile')}
-                  className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 cursor-pointer active:scale-95 transition-all group bg-white/15 hover:bg-white/20 border border-white/20 backdrop-blur-md rounded-2xl py-1.5 px-2.5 sm:px-3 shadow-sm max-w-[220px]"
-                  title="My VIP Profile & Account"
+                  className="flex items-center gap-2.5 min-w-0 flex-1 text-left group active:scale-[0.98] transition-transform cursor-pointer"
+                  title="My Profile & Account"
                 >
-                  {/* Luxury Unified Avatar with Gradient Ring & Live Pulse */}
                   <div className="relative shrink-0">
-                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-400 via-purple-500 to-indigo-600 p-[1.5px] shadow-sm">
-                      <div className="w-full h-full rounded-[9px] bg-gradient-to-br from-[#2E0854] via-[#5B1EB7] to-[#1E0836] flex items-center justify-center font-black text-amber-200 text-sm sm:text-base relative overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-b from-white/30 via-transparent to-transparent pointer-events-none" />
-                        {user.role === 'ADMIN' ? (
-                          <Crown className="w-4.5 h-4.5 text-amber-300 drop-shadow" />
-                        ) : (
-                          <span className="font-black drop-shadow tracking-tight">
-                            {userInitials}
-                          </span>
-                        )}
-                      </div>
+                    <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-sm shadow-md transition-transform group-hover:scale-105 overflow-hidden ${
+                      isFamApp
+                        ? 'bg-gradient-to-br from-[#FBAF03] via-[#F5A623] to-[#D97706] text-black shadow-[#F5A623]/25'
+                        : isDark
+                        ? 'bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4C1D95] text-white shadow-purple-900/40 border border-purple-400/20'
+                        : 'bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#5B21B6] text-white shadow-purple-600/25'
+                    }`}>
+                      {user.role === 'ADMIN' ? (
+                        <Crown className={`w-4.5 h-4.5 ${isFamApp ? 'text-black' : 'text-amber-300'}`} />
+                      ) : (
+                        <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" aria-hidden="true">
+                          <circle
+                            cx="18"
+                            cy="12.5"
+                            r="5.5"
+                            fill={isFamApp ? '#121214' : '#FFFFFF'}
+                            fillOpacity={isFamApp ? '0.92' : '0.96'}
+                          />
+                          <path
+                            d="M7.5 30.5C7.5 24.4249 12.201 19.5 18 19.5C23.799 19.5 28.5 24.4249 28.5 30.5"
+                            fill={isFamApp ? '#121214' : '#FFFFFF'}
+                            fillOpacity={isFamApp ? '0.92' : '0.96'}
+                          />
+                          <circle
+                            cx="16.3"
+                            cy="10.8"
+                            r="1.4"
+                            fill={isFamApp ? '#FBAF03' : '#C4B5FD'}
+                            fillOpacity="0.45"
+                          />
+                        </svg>
+                      )}
                     </div>
-                    {/* Live Online Pulse Beacon */}
-                    <span className="absolute -bottom-0.5 -right-0.5 flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 border-[1.5px] border-[#5B1EB7]"></span>
-                    </span>
+                    <span className={`absolute -bottom-0.5 -right-0.5 block h-3 w-3 rounded-full border-2 ${
+                      isFamApp
+                        ? 'bg-[#4FD6A8] border-[#0E0E10]'
+                        : isDark
+                        ? 'bg-emerald-400 border-[#0E1424]'
+                        : 'bg-emerald-500 border-white'
+                    }`} />
                   </div>
 
-                  {/* Account Identity Details */}
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1 leading-none">
-                      <span className="text-[9px] sm:text-[10px] font-black text-amber-300 uppercase tracking-wider flex items-center gap-0.5">
-                        <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                        <span className="truncate">{user.role === 'ADMIN' ? 'Super Admin' : 'VIP Account'}</span>
-                      </span>
+                    <div className="flex items-center gap-1">
+                      {isFamApp ? (
+                        <span className="text-[11px] font-black tracking-tight leading-none text-white">
+                          <span className="text-[#F5A623]">fam</span>app
+                        </span>
+                      ) : (
+                        <span className={`text-[10px] font-black uppercase tracking-wider leading-none ${
+                          isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+                        }`}>
+                          {user.role === 'ADMIN' ? 'Super Admin' : currentAppName}
+                        </span>
+                      )}
                     </div>
-                    <div className="flex items-center gap-1 mt-0.5">
-                      <h2 className="text-xs sm:text-sm font-black text-white tracking-tight leading-tight truncate">
+                    <div className="flex items-center gap-0.5 mt-0.5">
+                      <h2 className={`text-sm font-black tracking-tight leading-tight truncate ${
+                        isDark ? 'text-white' : 'text-slate-900'
+                      }`}>
                         {displayName}
                       </h2>
-                      <ChevronRight className="w-3.5 h-3.5 text-purple-200/80 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 opacity-60 group-hover:translate-x-0.5 transition-transform ${
+                        isDark ? 'text-slate-400' : 'text-[#6D28D9]'
+                      }`} />
                     </div>
                   </div>
-                </div>
+                </button>
               ) : (
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <button
                     onClick={() => navigate(-1)}
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white active:scale-95 transition-all hover:bg-white/25 shadow-xs shrink-0"
+                    className={`w-9 h-9 rounded-2xl border flex items-center justify-center active:scale-95 transition-all shrink-0 ${
+                      isFamApp
+                        ? 'bg-[#1F1F21] border-[#303033] text-white hover:bg-[#2A2A2D]'
+                        : isDark
+                        ? 'bg-slate-800/80 border-slate-700 text-white hover:bg-slate-800'
+                        : 'bg-purple-50 border-purple-200/80 text-[#6D28D9] hover:bg-purple-100'
+                    }`}
                     title="Go Back"
                   >
-                    <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
+                    <ArrowLeft className="w-4 h-4 stroke-[2.5]" />
                   </button>
                   <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold text-purple-200 uppercase tracking-wider block leading-tight">{currentAppName}</span>
-                    <h2 className="text-sm sm:text-base font-black text-white tracking-tight leading-tight truncate">
+                    <span className={`text-[10px] font-bold uppercase tracking-wider block leading-tight ${
+                      isFamApp ? 'text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+                    }`}>{currentAppName}</span>
+                    <h2 className={`text-sm font-black tracking-tight leading-tight truncate ${
+                      isDark ? 'text-white' : 'text-slate-900'
+                    }`}>
                       {title}
                     </h2>
                   </div>
                 </div>
               )}
 
-              {/* Action Buttons: Token Shortcut (PDF §1.2), Support Popup (PDF §2.19), Bell Notification */}
-              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                {/* 1. Token Quick Hub Shortcut (PDF §1.2) */}
+              {/* Right: Vibrant Token Pill + Crisp Squircle Action Buttons */}
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => navigate('/token')}
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-amber-400 via-yellow-500 to-amber-600 border border-amber-200/40 flex items-center justify-center shadow-md active:scale-95 transition-all hover:brightness-110"
+                  className={`h-9 px-3 rounded-2xl flex items-center gap-1.5 text-[11px] font-black active:scale-95 transition-all shadow-sm ${
+                    isFamApp
+                      ? 'bg-gradient-to-r from-[#F5A623] to-[#F79223] text-black hover:brightness-105 shadow-[#F5A623]/20'
+                      : isDark
+                      ? 'bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white hover:brightness-110 shadow-purple-900/30'
+                      : 'bg-gradient-to-r from-[#6D28D9] to-[#5B21B6] text-white hover:brightness-110 shadow-purple-600/20'
+                  }`}
                   title="Token & Cash Out"
                 >
-                  <Coins className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-white drop-shadow-xs" />
+                  <Coins className="w-3.5 h-3.5" />
+                  <span>Token</span>
                 </button>
 
-                {/* 2. 24/7 VIP Support Popup Button (PDF §1.2 & §2.19) */}
                 <button
                   onClick={() => setShowSupportModal(true)}
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-md active:scale-95 transition-all hover:bg-white/25 text-purple-200"
+                  className={`w-9 h-9 rounded-2xl border flex items-center justify-center active:scale-95 transition-all ${
+                    isFamApp
+                      ? 'bg-[#1F1F21] border-[#303033] text-[#CECECE] hover:text-white hover:bg-[#2A2A2D]'
+                      : isDark
+                      ? 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:text-white'
+                      : 'bg-[#F5F3FF] border-purple-200/70 text-[#6D28D9] hover:bg-purple-100'
+                  }`}
                   title="24/7 Customer Support"
                 >
-                  <Headphones className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                  <Headphones className="w-4 h-4" />
                 </button>
 
-                {/* 3. Notification Bell with Badge */}
                 <button 
                   onClick={() => navigate('/notifications')}
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shadow-md relative active:scale-95 transition-all hover:bg-white/25 text-amber-300 fill-amber-300"
+                  className={`w-9 h-9 rounded-2xl border flex items-center justify-center relative active:scale-95 transition-all ${
+                    isFamApp
+                      ? 'bg-[#1F1F21] border-[#303033] text-[#F5A623] hover:bg-[#2A2A2D]'
+                      : isDark
+                      ? 'bg-slate-800/80 border-slate-700/80 text-amber-400 hover:bg-slate-800'
+                      : 'bg-amber-50 border-amber-200/80 text-amber-600 hover:bg-amber-100'
+                  }`}
                   title="Notifications"
                 >
-                  <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5 fill-current" />
+                  <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
                     <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500 border border-white"></span>
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                     </span>
                   )}
                 </button>
@@ -167,10 +223,8 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
 
         {/* Support Modal Popup (PDF §2.19) */}
         {showSupportModal && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-            <div className={`w-full max-w-sm rounded-3xl p-6 shadow-2xl border space-y-5 text-center relative ${
-              isDark ? 'bg-[#0E1528] border-purple-900/50 text-white' : 'bg-white border-purple-100 text-slate-900'
-            }`}>
+          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
+            <div className={`w-full max-w-sm rounded-3xl p-6 shadow-2xl border space-y-5 text-center relative ${themeTokens.modalBg}`}>
               <button
                 onClick={() => setShowSupportModal(false)}
                 className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800/40 hover:bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
@@ -178,7 +232,11 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white mx-auto shadow-lg shadow-purple-600/30">
+              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto shadow-lg ${
+                isFamApp
+                  ? 'bg-[#F5A623] text-black shadow-[#F5A623]/20'
+                  : 'bg-gradient-to-tr from-purple-600 to-indigo-600 text-white shadow-purple-600/30'
+              }`}>
                 <Headphones className="w-7 h-7" />
               </div>
 
@@ -236,10 +294,12 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
         {/* Global Warning Pop-up Modal */}
         <WarningModal />
 
-        {/* FIXED BOTTOM NAVIGATION DOCK (App Style) */}
+        {/* FIXED BOTTOM NAVIGATION DOCK (Original 3D App Style) */}
         {!hideBottomNav && (
           <nav className={`fixed bottom-0 w-full max-w-[430px] backdrop-blur-xl border-t h-16 px-2 flex items-center justify-around z-40 transition-colors duration-200 ${
-            isDark 
+            isFamApp
+              ? 'bg-[#101012]/95 border-[#2A2A2D] shadow-[0_-8px_30px_rgba(0,0,0,0.65)]'
+              : isDark 
               ? 'bg-[#0D1322]/95 border-slate-800/80 shadow-[0_-4px_30px_rgba(0,0,0,0.5)]' 
               : 'bg-white/95 border-purple-100/90 shadow-[0_-4px_25px_rgba(109,40,217,0.09)]'
           }`}>
@@ -251,7 +311,11 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   key={item.label}
                   to={item.to}
                   className={`flex flex-col items-center justify-center py-1 px-3 rounded-2xl transition-all duration-200 ${
-                    isActive ? 'scale-105' : 'opacity-70 hover:opacity-100'
+                    isActive
+                      ? isFamApp
+                        ? 'scale-105 bg-[#F5A623]/10'
+                        : 'scale-105'
+                      : 'opacity-70 hover:opacity-100'
                   }`}
                 >
                   <div className="mb-0.5">
@@ -259,8 +323,12 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   </div>
                   <span className={`text-[10.5px] tracking-tight leading-none ${
                     isActive 
-                      ? isDark ? 'text-purple-400 font-black' : 'text-[#6D28D9] font-black' 
-                      : isDark ? 'text-slate-400 font-bold' : 'text-slate-500 font-bold'
+                      ? isFamApp
+                        ? 'text-[#F5A623] font-black'
+                        : isDark ? 'text-purple-400 font-black' : 'text-[#6D28D9] font-black' 
+                      : isFamApp
+                        ? 'text-[#8E8E93] font-bold'
+                        : isDark ? 'text-slate-400 font-bold' : 'text-slate-500 font-bold'
                   }`}>
                     {item.label}
                   </span>

@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { authService } from '../services/authService';
 import { apiService } from '../services/apiService';
+import { getThemeTokens } from '../utils/themeStyles';
 
 const AppContext = createContext();
 
@@ -8,23 +9,40 @@ export const AppProvider = ({ children }) => {
   // Localization: 'en' | 'hi'
   const [language, setLanguage] = useState('en');
 
-  // Main User App Theme (Light / Dark)
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('fastpay_theme') || 'light';
+  // User Light/Dark preference (used when Admin platform appTheme === 'classic')
+  const [userTheme, setUserTheme] = useState(() => {
+    const saved = localStorage.getItem('fastpay_theme');
+    return saved === 'dark' ? 'dark' : 'light';
   });
 
-  const isDark = theme === 'dark';
+  // Global App Brand Theme controlled ONLY by Admin ('classic' | 'famapp')
+  const [appTheme, setAppTheme] = useState(() => {
+    const saved = localStorage.getItem('fampay_app_theme');
+    return saved === 'famapp' ? 'famapp' : 'classic';
+  });
+
+  const isFamApp = appTheme === 'famapp';
+  const theme = isFamApp ? 'famapp' : userTheme;
+  const isDark = theme === 'dark' || isFamApp;
+  const themeTokens = useMemo(() => getThemeTokens(theme), [theme]);
 
   useEffect(() => {
-    localStorage.setItem('fastpay_theme', theme);
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [theme]);
+    localStorage.setItem('fastpay_theme', userTheme);
+  }, [userTheme]);
 
-  const toggleTheme = () => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  useEffect(() => {
+    localStorage.setItem('fampay_app_theme', appTheme);
+  }, [appTheme]);
+
+  const setTheme = useCallback((next) => {
+    if (next === 'dark' || next === 'light') {
+      setUserTheme(next);
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setUserTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   // Load existing session from localStorage (if any)
   const storedUser = authService.getStoredUser();
@@ -253,6 +271,11 @@ export const AppProvider = ({ children }) => {
             localStorage.setItem('fampay_app_name', s.general.appName);
             document.title = s.general.appName;
           }
+          if (s.general.appTheme) {
+            const resolvedAppTheme = s.general.appTheme === 'famapp' ? 'famapp' : 'classic';
+            setAppTheme(resolvedAppTheme);
+            localStorage.setItem('fampay_app_theme', resolvedAppTheme);
+          }
         }
       }
 
@@ -283,7 +306,8 @@ export const AppProvider = ({ children }) => {
   // 2. Synchronize Live Dynamic User Data (Profile, Transactions, Notifications)
   const refreshUserData = useCallback(async (userId = user?.id) => {
     try {
-      if (!userId) return;
+      const token = authService.getStoredToken();
+      if (!userId || !token || !token.startsWith('fp.')) return;
       const [profileRes, txRes, notifRes] = await Promise.allSettled([
         apiService.getUserProfile(userId),
         apiService.getUserTransactions(userId),
@@ -375,13 +399,25 @@ export const AppProvider = ({ children }) => {
       }
     };
 
+    const handleStorage = (e) => {
+      if (e.key === 'fampay_app_theme' && (e.newValue === 'famapp' || e.newValue === 'classic')) {
+        setAppTheme(e.newValue);
+      }
+      if (e.key === 'fampay_app_name' && e.newValue) {
+        setAppName(e.newValue);
+        document.title = e.newValue;
+      }
+    };
+
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('focus', handleFocus);
+    window.addEventListener('storage', handleStorage);
 
     return () => {
       clearInterval(syncInterval);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('storage', handleStorage);
     };
   }, [fetchGlobalConfig, refreshUserData, user?.id]);
 
@@ -780,7 +816,7 @@ export const AppProvider = ({ children }) => {
   // ==========================================
   // ADMIN ACTIONS (CONTROL WEBSITE & USERS VIA SUPABASE)
   // ==========================================
-  const loadAdminData = async () => {
+  const loadAdminData = useCallback(async () => {
     try {
       const [usersRes, txRes, tasksRes] = await Promise.allSettled([
         apiService.adminGetUsers(),
@@ -799,7 +835,7 @@ export const AppProvider = ({ children }) => {
     } catch (err) {
       console.warn('Admin fetch error:', err);
     }
-  };
+  }, []);
 
   const adminResetPin = async (userId, newPin = '1234') => {
     try {
@@ -1066,7 +1102,11 @@ export const AppProvider = ({ children }) => {
         setLanguage,
         theme,
         setTheme,
+        appTheme,
+        setAppTheme,
         isDark,
+        isFamApp,
+        themeTokens,
         toggleTheme,
         user,
         setUser,
@@ -1077,6 +1117,7 @@ export const AppProvider = ({ children }) => {
         marketSettings,
         setMarketSettings,
         supportLinks,
+        setSupportLinks,
         paymentChannels,
         setPaymentChannels,
         tasks,

@@ -20,7 +20,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 export const ToolPage = () => {
-  const { user, isDark, showToast } = useApp();
+  const { user, isDark, isFamApp, themeTokens, showToast } = useApp();
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -142,30 +142,30 @@ export const ToolPage = () => {
       <div className="px-4 py-5 space-y-5">
         
         {/* Header Hero Banner */}
-        <div className={`p-5 rounded-3xl relative overflow-hidden border ${
-          isDark 
-            ? 'bg-gradient-to-br from-indigo-950/70 via-purple-950/50 to-slate-900 border-purple-800/40 shadow-xl shadow-purple-950/30' 
-            : 'bg-gradient-to-br from-purple-600 via-indigo-600 to-purple-800 text-white border-purple-400/30 shadow-lg shadow-purple-500/20'
-        }`}>
+        <div className={`p-5 rounded-3xl relative overflow-hidden border ${themeTokens.heroCard}`}>
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-tight bg-white/20 backdrop-blur-md text-white border border-white/30 flex items-center gap-1.5 shrink-0">
+              <span className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-tight flex items-center gap-1.5 shrink-0 ${
+                isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30' : 'bg-white/20 backdrop-blur-md text-white border border-white/30'
+              }`}>
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Zero-KYC Verified
               </span>
               <button 
                 onClick={() => setShowAddModal(true)}
-                className="px-3 py-1.5 rounded-2xl bg-white text-purple-900 font-extrabold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5 shrink-0"
+                className={`px-3 py-1.5 font-extrabold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5 shrink-0 ${
+                  isFamApp ? 'rounded-full bg-[#F5A623] text-black shadow-none' : 'rounded-2xl bg-white text-purple-900'
+                }`}
               >
-                <PlusCircle className="w-4 h-4 text-purple-700" />
+                <PlusCircle className={`w-4 h-4 ${isFamApp ? 'text-black' : 'text-purple-700'}`} />
                 Add Account
               </button>
             </div>
 
-            <h1 className="text-xl font-black text-white tracking-tight mt-3">
-              Payout & Provider Tool
+            <h1 className={`text-xl font-black tracking-tight mt-3 ${isFamApp ? 'fam-metallic-text' : 'text-white'}`}>
+              Payout &amp; Provider Tool
             </h1>
-            <p className="text-xs text-purple-100/90 mt-1 leading-relaxed">
+            <p className={`text-xs mt-1 leading-relaxed ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100/90'}`}>
               Link your UPI ID or Bank account for fast 24/7 withdrawals and token cash-outs. Verified securely without requiring identity documents.
             </p>
           </div>
@@ -173,9 +173,9 @@ export const ToolPage = () => {
 
         {/* Security / Notice Card */}
         <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
-          isDark ? 'bg-purple-950/20 border-purple-800/30 text-purple-200' : 'bg-purple-50 border-purple-200/80 text-purple-900'
+          isFamApp ? 'bg-[#1F1F21] border-[#303033] text-[#CECECE]' : isDark ? 'bg-purple-950/20 border-purple-800/30 text-purple-200' : 'bg-purple-50 border-purple-200/80 text-purple-900'
         }`}>
-          <Info className="w-5 h-5 shrink-0 text-purple-500 mt-0.5" />
+          <Info className={`w-5 h-5 shrink-0 mt-0.5 ${isFamApp ? 'text-[#F5A623]' : 'text-purple-500'}`} />
           <div className="text-xs space-y-1">
             <p className="font-bold">Fast Approval Security Protocol:</p>
             <p className="opacity-90 leading-relaxed">
@@ -213,7 +213,11 @@ export const ToolPage = () => {
               </p>
               <button
                 onClick={() => setShowAddModal(true)}
-                className="mt-4 px-5 py-2 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black text-xs shadow-lg shadow-purple-600/30 active:scale-95 transition-all"
+                className={`mt-4 px-5 py-2.5 rounded-2xl font-black text-xs active:scale-95 transition-all ${
+                  isFamApp
+                    ? 'bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-[0_6px_18px_rgba(245,166,35,0.22)]'
+                    : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30'
+                }`}
               >
                 + Add Payout Account
               </button>
@@ -377,14 +381,16 @@ export const ToolPage = () => {
             <form onSubmit={handleAddAccount} className="space-y-4 mt-4">
               {/* Account Type Toggle */}
               <div className={`grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border transition-all ${
-                isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
+                isFamApp ? 'bg-[#121214] border-[#2D2D32]' : isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
               }`}>
                 <button
                   type="button"
                   onClick={() => setAccountType('UPI')}
                   className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
                     accountType === 'UPI' 
-                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30' 
+                      ? isFamApp
+                        ? 'bg-[#F5A623] text-black shadow-sm'
+                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30' 
                       : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-900' : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
                   }`}
                 >
@@ -395,7 +401,9 @@ export const ToolPage = () => {
                   onClick={() => setAccountType('BANK')}
                   className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
                     accountType === 'BANK' 
-                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30' 
+                      ? isFamApp
+                        ? 'bg-[#F5A623] text-black shadow-sm'
+                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30' 
                       : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-900' : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
                   }`}
                 >

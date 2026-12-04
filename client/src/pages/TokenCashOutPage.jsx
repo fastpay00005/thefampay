@@ -21,7 +21,7 @@ import {
 import { useNavigate, useLocation } from 'react-router-dom';
 
 export const TokenCashOutPage = () => {
-  const { user, isDark, showToast, marketSettings, refreshUserData } = useApp();
+  const { user, isDark, isFamApp, themeTokens, showToast, marketSettings, refreshUserData, appName } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -148,20 +148,18 @@ export const TokenCashOutPage = () => {
       <div className="px-4 py-5 space-y-5">
 
         {/* 1. Live Token Rate Ticker & My Token Card */}
-        <div className={`p-5 rounded-3xl border relative overflow-hidden ${
-          isDark 
-            ? 'bg-gradient-to-br from-[#131127] via-[#211540] to-[#0D0B18] border-purple-900/50 shadow-xl' 
-            : 'bg-gradient-to-br from-purple-700 via-indigo-700 to-purple-900 text-white border-purple-400/30 shadow-lg shadow-purple-600/20'
-        }`}>
+        <div className={`p-5 rounded-3xl border relative overflow-hidden ${themeTokens.heroCard}`}>
           <div className="flex items-center justify-between gap-2">
-            <span className="px-2.5 py-1 rounded-full text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight bg-white/15 backdrop-blur-md text-white border border-white/20 flex items-center gap-1.5 shrink-0">
-              <Coins className="w-3.5 h-3.5 text-amber-300" /> Live Rate
+            <span className={`px-2.5 py-1 rounded-full text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight flex items-center gap-1.5 shrink-0 ${
+              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30' : 'bg-white/15 backdrop-blur-md text-white border border-white/20'
+            }`}>
+              <Coins className={`w-3.5 h-3.5 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`} /> Live Rate
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[11px] font-bold text-purple-200">Auto Sell:</span>
+              <span className={`text-[11px] font-bold ${isFamApp ? 'text-[#CECECE]' : 'text-purple-200'}`}>Auto Sell:</span>
               <button
                 onClick={() => setAutoSell(!autoSell)}
-                className={`w-10 h-5 sm:w-11 sm:h-6 rounded-full transition-colors relative p-0.5 ${autoSell ? 'bg-emerald-400' : 'bg-slate-700'}`}
+                className={`w-10 h-5 sm:w-11 sm:h-6 rounded-full transition-colors relative p-0.5 ${autoSell ? (isFamApp ? 'bg-[#4FD6A8]' : 'bg-emerald-400') : 'bg-slate-700'}`}
               >
                 <div className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-md transform transition-transform ${autoSell ? 'translate-x-5' : 'translate-x-0'}`} />
               </button>
@@ -170,33 +168,37 @@ export const TokenCashOutPage = () => {
 
           <div className="mt-4 grid grid-cols-2 gap-4">
             <div>
-              <span className="text-[11px] font-semibold text-purple-200 block">Token Payout Rate</span>
+              <span className={`text-[11px] font-semibold block ${isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}`}>Token Payout Rate</span>
               <span className="text-2xl font-black text-white tracking-tight mt-0.5 block">
                 ₹{tokenRate.toFixed(2)}
               </span>
             </div>
             <div>
-              <span className="text-[11px] font-semibold text-purple-200 block">Derived My Token</span>
-              <span className="text-2xl font-black text-amber-300 tracking-tight mt-0.5 block">
+              <span className={`text-[11px] font-semibold block ${isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}`}>Derived My Token</span>
+              <span className={`text-2xl font-black tracking-tight mt-0.5 block ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`}>
                 {myTokenDerived} <span className="text-xs text-white">TKN</span>
               </span>
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-purple-100">
+          <div className={`mt-4 pt-3 border-t flex items-center justify-between text-xs ${
+            isFamApp ? 'border-[#303033] text-[#CECECE]' : 'border-white/15 text-purple-100'
+          }`}>
             <span>Available INR Balance:</span>
             <span className="font-black text-white">₹{availableBal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
           </div>
         </div>
 
         {/* 2. TAB SWITCHER: Buy Token vs Sell Token (Cash Out) (PDF §2.10) */}
-        <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-900/60 border border-slate-800">
+        <div className={`grid grid-cols-2 p-1.5 rounded-2xl border ${themeTokens.tabTrack}`}>
           <button
             type="button"
             onClick={() => setActiveTab('buy')}
             className={`py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
               activeTab === 'buy'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30'
+                ? isFamApp
+                  ? 'bg-[#4FD6A8] text-black shadow-none'
+                  : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -209,7 +211,9 @@ export const TokenCashOutPage = () => {
             onClick={() => setActiveTab('sell')}
             className={`py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 ${
               activeTab === 'sell'
-                ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30'
+                ? isFamApp
+                  ? 'bg-[#F5A623] text-black shadow-none'
+                  : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30'
                 : 'text-slate-400 hover:text-white'
             }`}
           >

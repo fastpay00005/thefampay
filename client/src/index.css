@@ -12,6 +12,152 @@
     -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
   }
+
+  html.theme-famapp {
+    color-scheme: dark;
+  }
+
+  html.theme-famapp body {
+    font-family: 'Metropolis', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #080808;
+    color: #FFFFFF;
+  }
+}
+
+/* FamApp Official (famapp.in) Signature Design Utilities */
+.fam-metallic-text {
+  background: linear-gradient(92deg, #ffffff -1.74%, #b8b8b8 28.16%, #ffffff 44.97%, #b8b8b8 65.11%, #ffffff 87.22%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.fam-halftone-amber {
+  background-color: #F59E0B;
+  background-image:
+    radial-gradient(rgba(180, 83, 9, 0.35) 1.5px, transparent 1.5px),
+    linear-gradient(135deg, #F5A623 0%, #F79223 55%, #C56D09 100%);
+  background-size: 10px 10px, 100% 100%;
+}
+
+.fam-speckle-surface {
+  background-color: #FFFFFF;
+  background-image: radial-gradient(#E5E5E7 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* Scoped FamApp theme surface & accent harmony ONLY when html.theme-famapp is active */
+html.theme-famapp .famapp-scope .bg-\[\#121829\],
+html.theme-famapp .famapp-scope .bg-\[\#0E1322\],
+html.theme-famapp .famapp-scope .bg-\[\#0D1527\],
+html.theme-famapp .famapp-scope .bg-\[\#0F172A\],
+html.theme-famapp .famapp-scope .bg-slate-900\/80,
+html.theme-famapp .famapp-scope .bg-slate-900 {
+  background-color: #1A1A1D;
+}
+
+html.theme-famapp .famapp-scope .bg-\[\#0B0F19\],
+html.theme-famapp .famapp-scope .bg-slate-900\/60,
+html.theme-famapp .famapp-scope .bg-slate-900\/40,
+html.theme-famapp .famapp-scope .bg-slate-950,
+html.theme-famapp .famapp-scope .bg-slate-950\/80 {
+  background-color: #121214;
+}
+
+html.theme-famapp .famapp-scope .border-slate-800,
+html.theme-famapp .famapp-scope .border-slate-800\/80,
+html.theme-famapp .famapp-scope .border-slate-700,
+html.theme-famapp .famapp-scope .border-purple-800\/40,
+html.theme-famapp .famapp-scope .border-purple-800\/50,
+html.theme-famapp .famapp-scope .border-purple-900\/50,
+html.theme-famapp .famapp-scope .border-purple-500\/20,
+html.theme-famapp .famapp-scope .border-purple-500\/30,
+html.theme-famapp .famapp-scope .border-purple-400\/20,
+html.theme-famapp .famapp-scope .border-purple-400\/30,
+html.theme-famapp .famapp-scope .border-purple-200,
+html.theme-famapp .famapp-scope .border-purple-300 {
+  border-color: #2D2D32;
+}
+
+html.theme-famapp .famapp-scope .bg-\[\#6D28D9\],
+html.theme-famapp .famapp-scope .bg-\[\#7C3AED\],
+html.theme-famapp .famapp-scope .bg-purple-600 {
+  background-color: #F5A623;
+  color: #000000;
+}
+
+html.theme-famapp .famapp-scope .bg-\[\#6D28D9\]:hover,
+html.theme-famapp .famapp-scope .bg-\[\#7C3AED\]:hover,
+html.theme-famapp .famapp-scope .bg-purple-600:hover,
+html.theme-famapp .famapp-scope .hover\:bg-purple-700:hover {
+  background-color: #FBAF03;
+  color: #000000;
+}
+
+html.theme-famapp .famapp-scope .file\:bg-\[\#6D28D9\]::file-selector-button {
+  background-color: #F5A623;
+  color: #000000;
+}
+
+html.theme-famapp .famapp-scope .hover\:file\:bg-purple-700:hover::file-selector-button {
+  background-color: #FBAF03;
+}
+
+html.theme-famapp .famapp-scope .from-purple-600,
+html.theme-famapp .famapp-scope .from-\[\#6D28D9\] {
+  --tw-gradient-from: #F5A623 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(245 166 35 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+html.theme-famapp .famapp-scope .to-indigo-600,
+html.theme-famapp .famapp-scope .to-indigo-700,
+html.theme-famapp .famapp-scope .to-purple-700 {
+  --tw-gradient-to: #D9820B var(--tw-gradient-to-position);
+}
+
+html.theme-famapp .famapp-scope .text-purple-400,
+html.theme-famapp .famapp-scope .text-purple-500,
+html.theme-famapp .famapp-scope .text-purple-600,
+html.theme-famapp .famapp-scope .text-\[\#6D28D9\],
+html.theme-famapp .famapp-scope .text-\[\#5B1EB7\],
+html.theme-famapp .famapp-scope .text-indigo-400,
+html.theme-famapp .famapp-scope .text-indigo-600 {
+  color: #F5A623;
+}
+
+html.theme-famapp .famapp-scope .text-purple-100,
+html.theme-famapp .famapp-scope .text-purple-200,
+html.theme-famapp .famapp-scope .text-purple-300 {
+  color: #D4D4D8;
+}
+
+html.theme-famapp .famapp-scope .bg-purple-50,
+html.theme-famapp .famapp-scope .bg-purple-100,
+html.theme-famapp .famapp-scope .bg-purple-500\/10,
+html.theme-famapp .famapp-scope .bg-purple-500\/15,
+html.theme-famapp .famapp-scope .bg-purple-500\/20,
+html.theme-famapp .famapp-scope .bg-purple-900\/30,
+html.theme-famapp .famapp-scope .bg-purple-950\/20,
+html.theme-famapp .famapp-scope .bg-purple-950\/40 {
+  background-color: rgba(245, 166, 35, 0.14);
+}
+
+html.theme-famapp .famapp-scope .border-\[\#6D28D9\] {
+  border-color: #F5A623;
+}
+
+html.theme-famapp .famapp-scope .focus\:ring-\[\#6D28D9\]:focus,
+html.theme-famapp .famapp-scope .focus\:ring-purple-500:focus {
+  --tw-ring-color: #F5A623;
+}
+
+html.theme-famapp .famapp-scope .shadow-purple-600\/20,
+html.theme-famapp .famapp-scope .shadow-purple-600\/30,
+html.theme-famapp .famapp-scope .shadow-purple-900\/25,
+html.theme-famapp .famapp-scope .shadow-purple-950\/30,
+html.theme-famapp .famapp-scope .shadow-purple-950\/40 {
+  --tw-shadow-color: rgba(245, 166, 35, 0.18);
 }
 
 /* Custom Hide Scrollbar for Native App Feel */

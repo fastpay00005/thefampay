@@ -15,12 +15,12 @@ import { Sparkles, Trophy, ShieldCheck, ArrowRight, RotateCw } from 'lucide-reac
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
-  const { user, tasks, isDark } = useApp();
+  const { user, tasks, isDark, isFamApp } = useApp();
   const activeTask = tasks.find(t => t.status === 'AVAILABLE' || t.status === 'ACTIVE');
 
   return (
     <AppShell>
-      <div className="space-y-1">
+      <div className="space-y-1.5 pt-1">
         {/* Mandatory Home Announcement Popup Modal (If Active) */}
         <BannerPopupModal />
 
@@ -49,29 +49,41 @@ export const DashboardPage = () => {
         <div className="px-4 py-1.5">
           <div 
             onClick={() => navigate('/lucky-spin')}
-            className={`rounded-2xl p-3 text-white shadow-md flex items-center justify-between cursor-pointer active:scale-98 transition-all ${
-              isDark 
-                ? 'bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 border border-amber-500/30' 
-                : 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600'
+            className={`rounded-2xl p-3.5 border flex items-center justify-between cursor-pointer active:scale-[0.985] transition-all ${
+              isFamApp
+                ? 'bg-[#18181B] border-[#27272A] hover:border-[#F5A623]/45 text-white'
+                : isDark 
+                ? 'bg-[#121829] border-amber-500/30 text-white' 
+                : 'bg-gradient-to-r from-amber-50 to-orange-50/70 border-amber-200/80 text-slate-900'
             }`}
           >
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white shrink-0">
-                <Trophy className="w-5 h-5 text-amber-100" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : isDark ? 'bg-amber-500/15 text-amber-400' : 'bg-amber-100 text-amber-600'
+              }`}>
+                <Trophy className="w-5 h-5" />
               </div>
-              <div>
-                <span className="text-[10px] font-black uppercase text-amber-100 block leading-tight">LUCKY SPIN WHEEL</span>
-                <h4 className="text-xs font-black text-white leading-tight">
-                  {user.spinChances > 0 
-                    ? `You have ${user.spinChances} Spin Chance${user.spinChances > 1 ? 's' : ''} Ready!` 
-                    : 'Spin & Win Cash Rewards (Win up to ₹500)'}
+              <div className="min-w-0">
+                <h4 className="text-xs font-black leading-tight truncate">
+                  Lucky Spin Wheel
                 </h4>
+                <span className={`text-[11px] font-medium block mt-0.5 truncate ${
+                  isFamApp ? 'text-[#A1A1AA]' : isDark ? 'text-slate-400' : 'text-slate-600'
+                }`}>
+                  {user.spinChances > 0 
+                    ? `${user.spinChances} Spin${user.spinChances > 1 ? 's' : ''} ready to play` 
+                    : 'Win instant rewards up to ₹500'}
+                </span>
               </div>
             </div>
 
-            <button className="bg-white text-amber-800 font-black text-[11px] px-3.5 py-1.5 rounded-xl shadow-xs active:scale-95 shrink-0 flex items-center gap-1">
+            <button className={`font-bold text-xs px-3.5 py-1.5 active:scale-95 shrink-0 flex items-center gap-1 ${
+              isFamApp
+                ? 'rounded-full bg-[#F5A623] text-black'
+                : 'rounded-xl bg-amber-500 hover:bg-amber-600 text-white'
+            }`}>
               <RotateCw className="w-3 h-3" />
-              <span>{user.spinChances > 0 ? 'Play Now' : 'Spin Now'}</span>
+              <span>{user.spinChances > 0 ? 'Play' : 'Spin'}</span>
             </button>
           </div>
         </div>
@@ -81,26 +93,36 @@ export const DashboardPage = () => {
           <div className="px-4 py-1">
             <div 
               onClick={() => navigate('/tasks')}
-              className={`rounded-2xl p-3 shadow-xs flex items-center justify-between cursor-pointer active:scale-98 transition-all border ${
-                isDark 
-                  ? 'bg-purple-950/40 border-purple-800/50 text-purple-200' 
-                  : 'bg-purple-50 border-purple-200 rounded-2xl text-purple-900'
+              className={`rounded-2xl p-3.5 flex items-center justify-between cursor-pointer active:scale-[0.985] transition-all border ${
+                isFamApp
+                  ? 'bg-[#18181B] border-[#27272A] text-white hover:border-[#F5A623]/40'
+                  : isDark 
+                  ? 'bg-[#121829] border-purple-800/40 text-white' 
+                  : 'bg-purple-50/70 border-purple-200/80 text-slate-900'
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : isDark ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-[#6D28D9]'
+                }`}>
                   <ShieldCheck className="w-5 h-5" />
                 </div>
-                <div>
-                  <span className="text-[9px] font-black uppercase text-purple-400 block leading-tight">REWARD TASK</span>
-                  <h5 className={`text-[11px] font-black leading-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {activeTask.title} (+₹{activeTask.rewardInr || activeTask.reward || 100})
+                <div className="min-w-0">
+                  <h5 className={`text-xs font-black leading-tight truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    {activeTask.title}
                   </h5>
+                  <span className={`text-[11px] font-semibold block mt-0.5 ${
+                    isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400'
+                  }`}>
+                    Reward +₹{activeTask.rewardInr || activeTask.reward || 100}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 text-[11px] font-black text-purple-400 shrink-0">
-                <span>Submit Proof</span>
+              <div className={`flex items-center gap-1 text-xs font-bold shrink-0 ${
+                isFamApp ? 'text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+              }`}>
+                <span>Submit</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </div>

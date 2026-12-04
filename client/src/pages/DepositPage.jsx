@@ -27,7 +27,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 export const DepositPage = () => {
-  const { user, isDark, showToast, refreshUserData } = useApp();
+  const { user, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
   const navigate = useNavigate();
 
   // Rail Switcher: 'INR' | 'USDT' (per PDF Spec 2.12)
@@ -221,13 +221,8 @@ export const DepositPage = () => {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const cardStyle = isDark
-    ? 'bg-[#121829] border-slate-800 text-white shadow-md'
-    : 'bg-white border-[#F3F0FF] text-slate-800 shadow-[0_4px_25px_rgba(109,40,217,0.05)]';
-
-  const subBoxStyle = isDark
-    ? 'bg-slate-900/60 border-slate-800'
-    : 'bg-[#F9F7FE] border-purple-100/80';
+  const cardStyle = themeTokens.card;
+  const subBoxStyle = themeTokens.subBox;
 
   // Filter channels based on selected rail
   const inrChannels = channels.filter(c => c.type !== 'CRYPTO');
@@ -239,73 +234,67 @@ export const DepositPage = () => {
       <div className="px-4 py-4 space-y-4">
 
         {/* Dedicated Dual-Page Segmented Tab Switcher (Deposit vs Withdraw) */}
-        <div className={`p-1 rounded-2xl border flex items-center gap-1 ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200/80'
-        }`}>
+        <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
           <button
             onClick={() => navigate('/deposit')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-              location.pathname === '/deposit'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              location.pathname === '/deposit' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
-            <ArrowDownLeft className="w-3.5 h-3.5 stroke-[2.5] text-[#5B1EB7] dark:text-purple-400" />
+            <ArrowDownLeft className={`w-3.5 h-3.5 stroke-[2.5] ${
+              isFamApp ? (location.pathname === '/deposit' ? 'text-black' : 'text-[#F5A623]') : 'text-[#5B1EB7] dark:text-purple-400'
+            }`} />
             <span>Deposit Funds</span>
           </button>
 
           <button
             onClick={() => navigate('/withdraw')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              location.pathname === '/withdraw'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              location.pathname === '/withdraw' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
-            <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5] text-emerald-600 dark:text-emerald-400" />
+            <ArrowUpRight className={`w-3.5 h-3.5 stroke-[2.5] ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400'}`} />
             <span>Withdraw Funds</span>
           </button>
         </div>
 
         {/* 1. Header Banner */}
-        <div className={`p-4 sm:p-5 rounded-3xl border relative overflow-hidden transition-all duration-200 ${
-          isDark 
-            ? 'bg-gradient-to-br from-[#121629] via-[#1E1738] to-[#0E101D] border-purple-900/40 shadow-xl' 
-            : 'bg-gradient-to-br from-[#6820DA] via-[#7C3AED] to-[#5B1EB7] text-white border-purple-400/30 shadow-lg shadow-purple-600/20'
-        }`}>
+        <div className={`p-4 sm:p-5 rounded-3xl border relative overflow-hidden transition-all duration-200 ${themeTokens.heroCard}`}>
           <div className="flex items-center justify-between">
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 backdrop-blur-md text-white border border-white/30 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 ${
+              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30' : 'bg-white/20 backdrop-blur-md text-white border border-white/30'
+            }`}>
+              <ShieldCheck className={`w-3.5 h-3.5 ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-300'}`} />
               Verified P2P Deposit
             </span>
             <button
               onClick={() => setShowHistory(!showHistory)}
-              className="text-xs font-black text-purple-200 hover:text-white flex items-center gap-1 transition-colors"
+              className={`text-xs font-black flex items-center gap-1 transition-colors ${
+                isFamApp ? 'text-[#F5A623] hover:text-[#FBAF03]' : 'text-purple-200 hover:text-white'
+              }`}
             >
               <History className="w-3.5 h-3.5" />
               <span>History</span>
             </button>
           </div>
 
-          <h1 className="text-xl font-black text-white tracking-tight mt-2.5">
+          <h1 className={`text-xl font-black tracking-tight mt-2.5 ${isFamApp ? 'fam-metallic-text' : 'text-white'}`}>
             The FamPay Deposit Center
           </h1>
-          <p className="text-xs text-purple-100/90 mt-1 leading-relaxed">
+          <p className={`text-xs mt-1 leading-relaxed ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100/90'}`}>
             Select a verified package to lock your reservation. Complete transfer within 15 minutes to guarantee extra rewards!
           </p>
         </div>
 
         {/* 2. DUAL-RAIL SWITCHER (Per PDF Spec 2.12: INR vs USDT) */}
         {!activeOrder && (
-          <div className={`p-1 rounded-2xl border flex items-center gap-1 ${
-            isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200/80'
-          }`}>
+          <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
             <button
               onClick={() => setDepositRail('INR')}
               className={`flex-1 py-2 px-2 rounded-xl transition-all flex flex-col items-center justify-center leading-tight ${
                 depositRail === 'INR'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold'
-                  : 'text-slate-500 dark:text-slate-400 font-medium hover:text-slate-800 dark:hover:text-slate-200'
+                  ? `${themeTokens.tabActive} font-bold`
+                  : `${themeTokens.tabInactive} font-medium`
               }`}
             >
               <span className="text-xs font-bold">🇮🇳 INR Deposit</span>
@@ -533,7 +522,9 @@ export const DepositPage = () => {
                   <div
                     key={pkg.amount}
                     className={`p-3 sm:p-3.5 rounded-3xl border relative transition-all active:scale-98 cursor-pointer overflow-hidden ${
-                      isDark 
+                      isFamApp
+                        ? 'bg-[#1A1A1D] border-[#2D2D32] hover:border-[#F5A623]/55'
+                        : isDark 
                         ? 'bg-slate-900/80 border-slate-800 hover:border-purple-500/50' 
                         : 'bg-white border-purple-100 hover:border-purple-300 shadow-sm'
                     }`}
@@ -559,7 +550,11 @@ export const DepositPage = () => {
 
                     <button
                       disabled={reserving}
-                      className="w-full mt-2.5 py-1.5 sm:py-2 rounded-xl bg-purple-500/15 hover:bg-[#6D28D9] text-[#6D28D9] hover:text-white font-black text-xs transition-colors flex items-center justify-center gap-1"
+                      className={`w-full mt-2.5 py-1.5 sm:py-2 rounded-xl font-black text-xs transition-colors flex items-center justify-center gap-1 ${
+                        isFamApp
+                          ? 'bg-[#F5A623]/15 hover:bg-[#F5A623] text-[#F5A623] hover:text-black'
+                          : 'bg-purple-500/15 hover:bg-[#6D28D9] text-[#6D28D9] hover:text-white'
+                      }`}
                     >
                       Reserve <ChevronRight className="w-3.5 h-3.5" />
                     </button>
@@ -653,7 +648,9 @@ export const DepositPage = () => {
                       key={pkg.amount}
                       onClick={() => handleReservePackage(pkg, true)}
                       className={`p-3 sm:p-3.5 rounded-3xl border relative transition-all active:scale-98 cursor-pointer overflow-hidden ${
-                        isDark 
+                        isFamApp
+                          ? 'bg-[#1A1A1D] border-[#2D2D32] hover:border-[#4FD6A8]/55'
+                          : isDark 
                           ? 'bg-slate-900/80 border-slate-800 hover:border-emerald-500/50' 
                           : 'bg-white border-purple-100 hover:border-emerald-400 shadow-sm'
                       }`}

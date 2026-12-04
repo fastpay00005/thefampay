@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AppProvider, useApp } from './context/AppContext';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 
 // User Mobile-First App Pages
@@ -49,6 +49,36 @@ import { ProfileCompletionModal } from './components/common/ProfileCompletionMod
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { SplashScreen } from './components/common/SplashScreen';
 
+const ThemeSync = () => {
+  const { theme, isDark, isFamApp } = useApp();
+  const location = useLocation();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const isAdminRoute = location.pathname.startsWith('/admin');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+
+    if (isAdminRoute) {
+      // Keep Admin Portal isolated from User App theme
+      root.classList.remove('theme-famapp');
+      root.removeAttribute('data-theme');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', '#0B1437');
+      }
+      return;
+    }
+
+    root.setAttribute('data-theme', theme);
+    root.classList.toggle('dark', isDark);
+    root.classList.toggle('theme-famapp', isFamApp);
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isFamApp ? '#080808' : isDark ? '#0B0F19' : '#5B1EB7');
+    }
+  }, [location.pathname, theme, isDark, isFamApp]);
+
+  return null;
+};
+
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
 
@@ -56,6 +86,7 @@ export default function App() {
     <AppProvider>
       {showSplash && <SplashScreen minDisplayTime={1600} onFinished={() => setShowSplash(false)} />}
       <BrowserRouter>
+        <ThemeSync />
         <ScrollToTop />
         <ToastNotification />
         <ProfileCompletionModal />

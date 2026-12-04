@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { ArrowDownLeft, ArrowUpRight, Zap, Gift, CheckCircle2, Clock, XCircle, ArrowRight, RefreshCw } from 'lucide-react';
 
 export const RecentTransactions = () => {
-  const { transactions, isDark } = useApp();
+  const { transactions, isDark, isFamApp, themeTokens } = useApp();
   const navigate = useNavigate();
 
   const getTxnIcon = (type) => {
@@ -25,7 +25,11 @@ export const RecentTransactions = () => {
       case 'TOKEN_SELL':
       case 'SELL':
         return (
-          <div className="w-10 h-10 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center border border-purple-500/20">
+          <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border ${
+            isFamApp
+              ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/25'
+              : 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/20'
+          }`}>
             <RefreshCw className="w-5 h-5 stroke-[2.5]" />
           </div>
         );
@@ -56,20 +60,20 @@ export const RecentTransactions = () => {
     switch (status) {
       case 'COMPLETED':
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-black text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-            <CheckCircle2 className="w-2.5 h-2.5" /> Completed
+          <span className={`text-[10px] font-bold ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400'}`}>
+            Completed
           </span>
         );
       case 'PENDING':
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-black text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-            <Clock className="w-2.5 h-2.5" /> Pending
+          <span className={`text-[10px] font-bold ${isFamApp ? 'text-[#F5A623]' : 'text-amber-600 dark:text-amber-400'}`}>
+            Pending
           </span>
         );
       case 'REJECTED':
         return (
-          <span className="inline-flex items-center gap-1 text-[10px] font-black text-rose-600 dark:text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/20">
-            <XCircle className="w-2.5 h-2.5" /> Rejected
+          <span className="text-[10px] font-bold text-rose-500">
+            Rejected
           </span>
         );
       default:
@@ -77,9 +81,7 @@ export const RecentTransactions = () => {
     }
   };
 
-  const cardStyle = isDark
-    ? 'bg-[#121829] border-slate-800 shadow-md text-white'
-    : 'bg-white border-[#F3F0FF] shadow-[0_8px_25px_rgba(109,40,217,0.04)] text-slate-800';
+  const cardStyle = themeTokens.card;
 
   return (
     <div className="px-4 py-2 pb-6">
@@ -91,7 +93,7 @@ export const RecentTransactions = () => {
         <button 
           onClick={() => navigate('/assets')}
           className={`text-xs font-bold hover:underline flex items-center gap-1 ${
-            isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+            isFamApp ? 'text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
           }`}
         >
           <span>View All</span>
@@ -99,10 +101,12 @@ export const RecentTransactions = () => {
         </button>
       </div>
 
-      <div className={`rounded-3xl p-3 border space-y-2 transition-all ${cardStyle}`}>
+      <div className={`rounded-2xl border overflow-hidden divide-y transition-all ${cardStyle} ${
+        isFamApp ? 'divide-[#27272A]' : isDark ? 'divide-slate-800/80' : 'divide-slate-100'
+      }`}>
         {transactions.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400 font-medium">
-            No transaction records yet. Start trading or deposit to view history.
+          <div className={`py-8 px-4 text-center text-xs font-medium ${isFamApp ? 'text-[#A1A1AA]' : 'text-slate-400'}`}>
+            No transactions yet. Your deposits, trades, and withdrawals will appear here.
           </div>
         ) : (
           transactions.slice(0, 4).map((txn) => {
@@ -110,26 +114,26 @@ export const RecentTransactions = () => {
             return (
               <div 
                 key={txn.id}
-                className={`flex items-center justify-between p-2.5 rounded-2xl transition-colors ${
-                  isDark ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50/80'
+                className={`flex items-center justify-between px-3.5 py-3 transition-colors ${
+                  isFamApp ? 'hover:bg-[#202024]' : isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'
                 }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   {getTxnIcon(txn.type)}
-                  <div>
-                    <h4 className="text-xs font-black leading-snug">
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold leading-snug truncate">
                       {txn.channelLabel || txn.title || txn.type}
                     </h4>
-                    <span className="text-[10px] font-semibold text-slate-400 block font-mono mt-0.5">
+                    <span className={`text-[11px] font-medium block mt-0.5 truncate ${isFamApp ? 'text-[#8E8E93]' : 'text-slate-400'}`}>
                       {txn.createdAt ? new Date(txn.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : txn.timestamp} • {txn.method || 'System'}
                     </span>
                   </div>
                 </div>
 
-                <div className="text-right">
-                  <span className={`text-xs font-black block font-mono ${
+                <div className="text-right shrink-0 pl-2">
+                  <span className={`text-xs font-black block tabular-nums ${
                     isCredit 
-                      ? 'text-emerald-600 dark:text-emerald-400' 
+                      ? isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400' 
                       : isDark ? 'text-white' : 'text-slate-900'
                   }`}>
                     {isCredit ? '+' : '-'}₹{Number(txn.amountInr || txn.amount || 0).toLocaleString('en-IN')}

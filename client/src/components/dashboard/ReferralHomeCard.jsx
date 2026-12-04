@@ -4,7 +4,7 @@ import { Copy, Check, Share2, ArrowRight, Sparkles, MessageCircle, Gift } from '
 import { useNavigate } from 'react-router-dom';
 
 export const ReferralHomeCard = () => {
-  const { user, isDark, showToast } = useApp();
+  const { user, isDark, isFamApp, showToast } = useApp();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
 
@@ -28,86 +28,101 @@ export const ReferralHomeCard = () => {
   };
 
   return (
-    <div className="px-4 py-2">
-      <div className={`p-4 sm:p-5 rounded-3xl border relative overflow-hidden transition-all duration-200 ${
-        isDark 
-          ? 'bg-gradient-to-br from-[#1E1238] via-[#2A1552] to-[#160D2C] border-purple-800/40 shadow-xl shadow-purple-950/30 text-white' 
-          : 'bg-gradient-to-br from-[#6820DA] via-[#7C3AED] to-[#5B1EB7] text-white border-purple-400/30 shadow-lg shadow-purple-600/20'
+    <div className="px-4 py-1.5">
+      <div className={`p-4 rounded-2xl border relative overflow-hidden transition-all duration-150 ${
+        isFamApp
+          ? 'bg-gradient-to-br from-[#212126] via-[#17171A] to-[#101012] border-[#323238] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_10px_28px_rgba(0,0,0,0.45)]'
+          : isDark 
+          ? 'bg-gradient-to-br from-[#1E1138] via-[#28154C] to-[#130A24] border-purple-500/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.45)]' 
+          : 'bg-gradient-to-br from-[#3B1278] via-[#531CA8] to-[#280954] border-purple-400/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_26px_rgba(76,29,149,0.22)]'
       }`}>
-        
-        {/* Soft Ambient Lights inside card */}
-        <div className="absolute -top-12 -right-12 w-36 h-36 bg-amber-400/15 rounded-full blur-2xl pointer-events-none" />
+        {/* Subtle metallic top rim & corner sheen */}
+        <div className={`absolute top-0 inset-x-0 h-[1px] pointer-events-none ${
+          isFamApp
+            ? 'bg-gradient-to-r from-transparent via-[#F5A623]/55 to-transparent'
+            : 'bg-gradient-to-r from-transparent via-white/35 to-transparent'
+        }`} />
+        <div className={`absolute -top-14 -right-14 w-36 h-36 rounded-full blur-2xl pointer-events-none ${
+          isFamApp ? 'bg-[#F5A623]/10' : 'bg-purple-300/12'
+        }`} />
 
         <div className="relative z-10">
-          
-          {/* Top Tag & Team Link */}
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-200 border border-amber-400/30 flex items-center gap-1.5">
-              <Gift className="w-3.5 h-3.5 text-amber-300" />
-              Refer & Earn Program
-            </span>
+          <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center gap-2">
+              <div className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
+                isFamApp
+                  ? 'bg-[#F5A623]/15 border-[#F5A623]/30 text-[#F5A623]'
+                  : 'bg-white/12 border-white/15 text-amber-300'
+              }`}>
+                <Gift className="w-3.5 h-3.5" />
+              </div>
+              <h3 className="text-sm font-black tracking-tight text-white">
+                Invite &amp; Earn <span className={isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}>30%</span>
+              </h3>
+            </div>
             <button 
               onClick={() => navigate('/teams')}
-              className="text-xs font-black text-purple-200 hover:text-white flex items-center gap-1 transition-colors"
+              className={`text-xs font-bold flex items-center gap-0.5 transition-colors ${
+                isFamApp ? 'text-[#F5A623] hover:text-[#FBAF03]' : 'text-purple-200 hover:text-white'
+              }`}
             >
-              My Network <ArrowRight className="w-3 h-3" />
+              Network <ArrowRight className="w-3 h-3" />
             </button>
           </div>
 
-          {/* Headline */}
-          <h3 className="text-base sm:text-lg font-black text-white leading-tight">
-            Earn 30% Lifetime Referral Commission
-          </h3>
-          <p className="text-xs text-purple-100/90 mt-1 leading-snug">
-            Share your code with friends. You earn instant cash bonuses on every deposit they make!
+          <p className={`text-[11.5px] mb-3 leading-snug font-medium ${
+            isFamApp ? 'text-[#B4B4BC]' : 'text-purple-100/85'
+          }`}>
+            Lifetime rewards:{' '}
+            <span className={`font-bold ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`}>L1: 30%</span>
+            <span className="mx-1.5 opacity-40">•</span>
+            <span className="text-white/90 font-semibold">L2: 10%</span>
+            <span className="mx-1.5 opacity-40">•</span>
+            <span className="text-white/90 font-semibold">L3: 5%</span>
           </p>
 
-          {/* 3 Tier Commission Pills */}
-          <div className="grid grid-cols-3 gap-2 my-3">
-            <div className="py-1.5 px-1.5 sm:px-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center">
-              <span className="text-[10px] text-purple-200 font-bold block truncate">Level 1 (Direct)</span>
-              <span className="text-sm font-black text-amber-300 block">30%</span>
-            </div>
-            <div className="py-1.5 px-1.5 sm:px-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center">
-              <span className="text-[10px] text-purple-200 font-bold block truncate">Level 2</span>
-              <span className="text-sm font-black text-white block">10%</span>
-            </div>
-            <div className="py-1.5 px-1.5 sm:px-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center">
-              <span className="text-[10px] text-purple-200 font-bold block truncate">Level 3</span>
-              <span className="text-sm font-black text-white block">5%</span>
-            </div>
-          </div>
-
-          {/* Code Bar + Actions */}
-          <div className="p-2 rounded-2xl bg-black/25 backdrop-blur-md border border-white/20 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div className="flex items-center gap-2 pl-2 w-full sm:w-auto">
-              <div>
-                <span className="text-[9px] uppercase tracking-wider text-purple-200 font-bold block">Your Referral Code</span>
-                <span className="font-mono text-sm font-black text-white tracking-widest block">
-                  {refCode}
-                </span>
-              </div>
+          {/* Premium Brushed-Glass Code Strip */}
+          <div className={`p-2 rounded-xl border flex items-center justify-between gap-2 ${
+            isFamApp
+              ? 'bg-[#101013]/90 border-[#2D2D34]'
+              : 'bg-black/25 backdrop-blur-md border-white/15'
+          }`}>
+            <div className="pl-1.5 min-w-0">
+              <span className={`text-[9.5px] uppercase tracking-wider font-bold block leading-none ${
+                isFamApp ? 'text-[#8E8E93]' : 'text-purple-200/75'
+              }`}>Referral Code</span>
+              <span className="font-mono text-sm font-black text-white tracking-widest block mt-0.5 truncate">
+                {refCode}
+              </span>
             </div>
 
-            <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={handleCopyCode}
-                className="flex-1 sm:flex-initial px-3 py-1.5 rounded-xl bg-white text-purple-900 hover:bg-purple-50 font-black text-xs active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                className={`px-3 py-1.5 font-extrabold text-xs active:scale-95 transition-all flex items-center gap-1 ${
+                  isFamApp
+                    ? 'rounded-full bg-gradient-to-b from-[#FBAF03] to-[#EE9708] text-black shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_rgba(245,166,35,0.25)]'
+                    : 'rounded-lg bg-white hover:bg-purple-50 text-[#3B1278] shadow-sm'
+                }`}
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied!' : 'Copy Code'}</span>
+                {copied ? <Check className={`w-3.5 h-3.5 ${isFamApp ? 'text-black' : 'text-emerald-600'}`} /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
               </button>
 
               <button
                 onClick={handleWhatsAppShare}
-                className="flex-1 sm:flex-initial px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs active:scale-95 transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                className={`px-3 py-1.5 font-extrabold text-xs active:scale-95 transition-all flex items-center gap-1 ${
+                  isFamApp
+                    ? 'rounded-full bg-[#242429] hover:bg-[#2E2E35] text-[#4FD6A8] border border-[#35353D]'
+                    : 'rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white shadow-sm'
+                }`}
+                title="Share on WhatsApp"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>WhatsApp</span>
+                <span>Share</span>
               </button>
             </div>
           </div>
-
         </div>
       </div>
     </div>

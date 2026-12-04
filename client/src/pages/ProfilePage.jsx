@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 
 export const ProfilePage = () => {
-  const { user, setUser, showToast, isDark } = useApp();
+  const { user, setUser, showToast, isDark, isFamApp, themeTokens } = useApp();
   const navigate = useNavigate();
 
   // Profile Form States
@@ -155,28 +155,19 @@ export const ProfilePage = () => {
     }
   };
 
-  const cardStyle = isDark
-    ? 'bg-[#121829] border-slate-800 text-white shadow-md'
-    : 'bg-white border-[#F3F0FF] text-slate-800 shadow-[0_4px_25px_rgba(109,40,217,0.05)]';
-
-  const subBoxStyle = isDark
-    ? 'bg-slate-900/60 border-slate-800 text-white'
-    : 'bg-[#F9F7FE] border-purple-100/80 text-slate-900';
+  const cardStyle = themeTokens.card;
+  const subBoxStyle = themeTokens.subBox;
 
   return (
     <AppShell title="Profile Details">
       <div className="p-4 space-y-4">
         
         {/* SEGMENTED TAB SWITCHER (Profile vs Settings) */}
-        <div className={`p-1 rounded-2xl border flex items-center gap-1 ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200/80'
-        }`}>
+        <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
           <button
             onClick={() => navigate('/profile')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-              location.pathname === '/profile'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              location.pathname === '/profile' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
             <span>👤 My Profile</span>
@@ -185,9 +176,7 @@ export const ProfilePage = () => {
           <button
             onClick={() => navigate('/settings')}
             className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              location.pathname === '/settings'
-                ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              location.pathname === '/settings' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
             <span>⚙️ App Settings</span>
@@ -195,11 +184,7 @@ export const ProfilePage = () => {
         </div>
 
         {/* 1. HERO PROFILE CARD */}
-        <div className={`rounded-3xl p-5 shadow-xl relative overflow-hidden transition-all ${
-          isDark 
-            ? 'bg-gradient-to-r from-[#20123D] via-[#2F155E] to-[#180E2F] text-white border border-purple-800/40 shadow-purple-950/40' 
-            : 'bg-gradient-to-r from-[#5B1EB7] via-[#6D28D9] to-[#4C1D95] text-white shadow-purple-900/20'
-        }`}>
+        <div className={`rounded-3xl p-5 shadow-xl relative overflow-hidden transition-all ${themeTokens.heroCard}`}>
           <div className="flex items-center gap-4 relative z-10">
             {/* User Avatar with Unique Identity Style */}
             <div className="shrink-0">

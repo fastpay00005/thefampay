@@ -5,7 +5,7 @@ import { Clock, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const PendingOrderAlert = () => {
-  const { user, isDark } = useApp();
+  const { user, isDark, isFamApp } = useApp();
   const navigate = useNavigate();
   const [activeOrder, setActiveOrder] = useState(null);
   const [timeLeft, setTimeLeft] = useState(0);
@@ -46,21 +46,25 @@ export const PendingOrderAlert = () => {
       <div 
         onClick={() => navigate('/deposit')}
         className={`p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer active:scale-98 transition-all ${
-          isDark 
+          isFamApp
+            ? 'bg-[#1F1F21] border-[#F5A623]/40 shadow-lg text-white'
+            : isDark 
             ? 'bg-gradient-to-r from-purple-950 via-indigo-950 to-slate-900 border-purple-500/60 shadow-lg shadow-purple-950/40 text-white' 
             : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md'
         }`}
       >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5 text-amber-300 animate-spin" />
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+            isFamApp ? 'bg-[#F5A623]/15' : 'bg-white/20 backdrop-blur-md'
+          }`}>
+            <Clock className={`w-5 h-5 animate-spin ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`} />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-black uppercase text-amber-300">
+              <span className={`text-[10px] font-black uppercase ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`}>
                 PENDING PURCHASE
               </span>
-              <span className="font-mono text-[10px] font-bold text-purple-200">
+              <span className={`font-mono text-[10px] font-bold ${isFamApp ? 'text-[#CECECE]' : 'text-purple-200'}`}>
                 ({timeFormatted} left)
               </span>
             </div>
@@ -70,7 +74,11 @@ export const PendingOrderAlert = () => {
           </div>
         </div>
 
-        <button className="px-3 py-1.5 rounded-xl bg-white text-purple-900 font-black text-xs shadow-xs active:scale-95 flex items-center gap-1 shrink-0">
+        <button className={`px-3 py-1.5 font-black text-xs shadow-xs active:scale-95 flex items-center gap-1 shrink-0 ${
+          isFamApp
+            ? 'rounded-full bg-[#F5A623] text-black'
+            : 'rounded-xl bg-white text-purple-900'
+        }`}>
           Continue Payment <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>

@@ -4,19 +4,14 @@ import { useApp } from '../context/AppContext';
 import { CheckCircle2, Clock, Upload, Image, ExternalLink, ShieldCheck, AlertCircle, Award } from 'lucide-react';
 
 export const TasksPage = () => {
-  const { tasks, submitTaskProof, supportLinks, isDark } = useApp();
+  const { tasks, submitTaskProof, supportLinks, isDark, isFamApp, themeTokens } = useApp();
   const [selectedTask, setSelectedTask] = useState(null);
   const [fileName, setFileName] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const cardStyle = isDark
-    ? 'bg-[#121829] border-slate-800 text-white shadow-md'
-    : 'bg-white border-purple-100 text-slate-800 shadow-[0_4px_20px_rgba(109,40,217,0.05)]';
-
-  const subBoxStyle = isDark
-    ? 'bg-slate-900/60 border-slate-800 text-slate-100'
-    : 'bg-[#FAF9FE] border-purple-100 text-slate-900';
+  const cardStyle = themeTokens.card;
+  const subBoxStyle = themeTokens.subBox;
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
@@ -44,9 +39,15 @@ export const TasksPage = () => {
       <div className="p-4 space-y-4">
 
         {/* Hero Card */}
-        <div className="bg-gradient-to-r from-purple-800 via-[#6D28D9] to-indigo-900 rounded-3xl p-5 text-white shadow-hero">
-          <span className="text-[10px] font-black uppercase tracking-widest text-purple-200 block mb-1">
-            TASK REWARDS & CLEARANCE
+        <div className={`rounded-3xl p-5 text-white ${
+          isFamApp
+            ? 'bg-[#1F1F21] border border-[#303033] shadow-xl'
+            : 'bg-gradient-to-r from-purple-800 via-[#6D28D9] to-indigo-900 shadow-hero'
+        }`}>
+          <span className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${
+            isFamApp ? 'text-[#F5A623]' : 'text-purple-200'
+          }`}>
+            TASK REWARDS &amp; CLEARANCE
           </span>
           <h2 className="text-xl font-black flex items-center gap-2">
             Verification Task Center 🛡️
@@ -113,7 +114,11 @@ export const TasksPage = () => {
                     {isAvailable && (
                       <button
                         onClick={() => setSelectedTask(task)}
-                        className="flex-1 py-2.5 px-3 rounded-2xl bg-[#6D28D9] hover:bg-purple-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all"
+                        className={`flex-1 py-2.5 px-3 text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-all ${
+                          isFamApp
+                            ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-none'
+                            : 'rounded-2xl bg-[#6D28D9] hover:bg-purple-700 text-white'
+                        }`}
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>Upload Proof</span>

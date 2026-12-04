@@ -8,9 +8,12 @@ export const ProtectedRoute = ({ children }) => {
   const location = useLocation();
 
   const token = authService.getStoredToken();
-  const isAuthenticated = user.isLoggedIn && !!token;
+  const isAuthenticated = user.isLoggedIn && !!token && token.startsWith('fp.');
 
   if (!isAuthenticated) {
+    if (token && !token.startsWith('fp.')) {
+      localStorage.removeItem('fampay_token');
+    }
     // Redirect to login page and remember where the user tried to go
     return <Navigate to="/login" state={{ from: location }} replace />;
   }

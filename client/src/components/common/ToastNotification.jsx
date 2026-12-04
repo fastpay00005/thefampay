@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 export const ToastNotification = () => {
-  const { toast, setToast } = useApp();
+  const { toast, setToast, isFamApp } = useApp();
 
   if (!toast) return null;
 
@@ -20,17 +20,21 @@ export const ToastNotification = () => {
           isError 
             ? 'bg-rose-600/95 border-rose-400/40 shadow-rose-900/40' 
             : isInfo 
-            ? 'bg-indigo-600/95 border-indigo-400/40 shadow-indigo-900/40' 
-            : 'bg-emerald-600/95 border-emerald-400/40 shadow-emerald-900/40'
+            ? isFamApp
+              ? 'bg-[#1A1A1D]/95 border-[#F5A623]/45 shadow-black/70 text-white'
+              : 'bg-indigo-600/95 border-indigo-400/40 shadow-indigo-900/40' 
+            : isFamApp
+              ? 'bg-[#12201B]/95 border-[#4FD6A8]/45 shadow-black/70 text-white'
+              : 'bg-emerald-600/95 border-emerald-400/40 shadow-emerald-900/40'
         }`}
       >
         <div className="shrink-0">
           {isError ? (
             <AlertCircle className="w-4 h-4 text-white" />
           ) : isInfo ? (
-            <Info className="w-4 h-4 text-white" />
+            <Info className={`w-4 h-4 ${isFamApp ? 'text-[#F5A623]' : 'text-white'}`} />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-white" />
+            <CheckCircle2 className={`w-4 h-4 ${isFamApp ? 'text-[#4FD6A8]' : 'text-white'}`} />
           )}
         </div>
 
