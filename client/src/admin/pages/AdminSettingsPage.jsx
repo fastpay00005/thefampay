@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
-import { Settings, Save, Sun, Moon, MessageCircle, Check, Loader2, Palette, Sparkles, Smartphone, ExternalLink } from 'lucide-react';
+import { Settings, Save, Sun, Moon, MessageCircle, Check, Loader2, Palette, Sparkles, Smartphone, ExternalLink, Shield, Lock, Mail, Eye, EyeOff } from 'lucide-react';
 
 export const AdminSettingsPage = () => {
   const { isDark, setTheme } = useAdminTheme();
@@ -37,7 +37,20 @@ export const AdminSettingsPage = () => {
   const [waSupport, setWaSupport] = useState(supportLinks.whatsappSupport || 'https://wa.me/919999988888');
   const [isSaving, setIsSaving] = useState(false);
 
+  // Admin Account Credentials State
+  const [adminEmailInput, setAdminEmailInput] = useState('');
+  const [currentAdminPassword, setCurrentAdminPassword] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [confirmAdminPassword, setConfirmAdminPassword] = useState('');
+  const [showAdminPasswords, setShowAdminPasswords] = useState(false);
+  const [savingCredentials, setSavingCredentials] = useState(false);
+
   useEffect(() => {
+    apiService.adminGetAccount().then(res => {
+      if (res.success && res.admin?.email) {
+        setAdminEmailInput(res.admin.email);
+      }
+    });
     apiService.adminGetSettings().then(res => {
       if (res.success && res.settings) {
         if (res.settings.general) {
@@ -552,6 +565,152 @@ export const AdminSettingsPage = () => {
           <span>Save Configuration Changes</span>
         </button>
 
+      </form>
+
+      {/* ======================================================== */}
+      {/* 4. SUPERADMIN CREDENTIALS (EMAIL & PASSWORD)             */}
+      {/* ======================================================== */}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!currentAdminPassword) {
+            showToast('Please enter your current security password', 'error');
+            return;
+          }
+          if (newAdminPassword && newAdminPassword.length < 6) {
+            showToast('New password must be at least 6 characters', 'error');
+            return;
+          }
+          if (newAdminPassword && newAdminPassword !== confirmAdminPassword) {
+            showToast('New password and confirm password do not match', 'error');
+            return;
+          }
+          setSavingCredentials(true);
+          try {
+            const res = await apiService.adminUpdateAccount({
+              currentPassword: currentAdminPassword,
+              newEmail: adminEmailInput.trim(),
+              newPassword: newAdminPassword.trim() || undefined,
+            });
+            if (res.success) {
+              if (res.token && res.token.startsWith('fp.')) {
+                localStorage.setItem('fampay_admin_token', res.token);
+                localStorage.setItem('fampay_token', res.token);
+              }
+              if (res.admin) {
+                localStorage.setItem('fampay_admin_user', JSON.stringify(res.admin));
+                setAdminEmailInput(res.admin.email || adminEmailInput);
+              }
+              setCurrentAdminPassword('');
+              setNewAdminPassword('');
+              setConfirmAdminPassword('');
+              showToast('Admin email/password updated successfully!', 'success');
+            } else {
+              showToast(res.message || 'Failed to update admin credentials', 'error');
+            }
+          } catch (err) {
+            showToast(err.message || 'Error updating admin credentials', 'error');
+          } finally {
+            setSavingCredentials(false);
+          }
+        }}
+        autoComplete="off"
+        className={`p-4 sm:p-6 rounded-2xl border space-y-4 ${cardStyle}`}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-black flex items-center gap-2">
+              <Shield className="w-4 h-4 text-rose-500" />
+              <span>Admin Login Email &amp; Password</span>
+            </h3>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              Update your SuperAdmin login email or security password directly from here.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAdminPasswords(!showAdminPasswords)}
+            className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 ${
+              isDark ? 'border-slate-700 text-slate-300 hover:bg-slate-800' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {showAdminPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{showAdminPasswords ? 'Hide' : 'Show'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label className="font-bold block mb-1">Admin Login Email</label>
+            <div className="relative">
+              <input
+                type="email"
+                required
+                autoComplete="off"
+                value={adminEmailInput}
+                onChange={(e) => setAdminEmailInput(e.target.value)}
+                placeholder="admin@thefampay.com"
+                className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs font-medium ${inputStyle}`}
+              />
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-bold block mb-1">Current Security Password *</label>
+            <div className="relative">
+              <input
+                type={showAdminPasswords ? 'text' : 'password'}
+                required
+                autoComplete="new-password"
+                value={currentAdminPassword}
+                onChange={(e) => setCurrentAdminPassword(e.target.value)}
+                placeholder="Enter current password"
+                className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs ${inputStyle}`}
+              />
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-bold block mb-1">New Password (Optional)</label>
+            <div className="relative">
+              <input
+                type={showAdminPasswords ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={newAdminPassword}
+                onChange={(e) => setNewAdminPassword(e.target.value)}
+                placeholder="Leave blank to keep same"
+                className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs ${inputStyle}`}
+              />
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-bold block mb-1">Confirm New Password</label>
+            <div className="relative">
+              <input
+                type={showAdminPasswords ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={confirmAdminPassword}
+                onChange={(e) => setConfirmAdminPassword(e.target.value)}
+                placeholder="Re-enter new password"
+                className={`w-full pl-9 pr-3 py-2.5 rounded-xl border text-xs ${inputStyle}`}
+              />
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={savingCredentials}
+          className="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-3 rounded-2xl shadow-lg shadow-rose-600/20 active:scale-98 transition-all flex items-center justify-center gap-2 text-xs disabled:opacity-50"
+        >
+          {savingCredentials ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
+          <span>Update Admin Email &amp; Password</span>
+        </button>
       </form>
     </div>
   );

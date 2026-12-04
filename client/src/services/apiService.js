@@ -331,6 +331,18 @@ export const apiService = {
     });
   },
 
+  async adminGetAccount() {
+    return await safeFetchJson(`${BASE_URL}/admin/account`);
+  },
+
+  async adminUpdateAccount(accountData) {
+    return await safeFetchJson(`${BASE_URL}/admin/account`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(accountData),
+    });
+  },
+
   async updateSettings(settingsData) {
     return this.adminUpdateSettings(settingsData);
   },

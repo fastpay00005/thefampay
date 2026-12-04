@@ -2256,6 +2256,14 @@ app.put('/api/admin/settings', async (req, res) => {
       body.support.telegramSupport = tg;
     }
 
+    // Preserve adminCredentialsCustomized flag if general settings are updated
+    if (body.general && typeof body.general === 'object') {
+      const existingSettings = await getAppSettings();
+      if (existingSettings?.general?.adminCredentialsCustomized) {
+        body.general.adminCredentialsCustomized = true;
+      }
+    }
+
     // Save all provided setting categories dynamically
     for (const [key, val] of Object.entries(body)) {
       if (val !== undefined && val !== null) {
@@ -2267,6 +2275,74 @@ app.put('/api/admin/settings', async (req, res) => {
     return res.json({ success: true, message: 'Settings saved to Supabase!', settings: updatedSettings });
   } catch (err) {
     console.error('Update admin settings error:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin: Get & Update SuperAdmin Account Email / Password
+app.get('/api/admin/account', async (req, res) => {
+  const adminUser = await findUserById('USR-ADMIN');
+  if (!adminUser) {
+    return res.status(404).json({ success: false, message: 'Admin account not found' });
+  }
+  return res.json({
+    success: true,
+    admin: sanitizeUser(adminUser),
+  });
+});
+
+app.put('/api/admin/account', async (req, res) => {
+  try {
+    const { currentPassword, newEmail, newPassword } = req.body || {};
+    const adminUser = await findUserById('USR-ADMIN');
+    if (!adminUser) {
+      return res.status(404).json({ success: false, message: 'Admin account not found' });
+    }
+
+    if (!currentPassword || !verifyPassword(currentPassword, adminUser.password)) {
+      return res.status(401).json({ success: false, message: 'Current security password is incorrect.' });
+    }
+
+    const updates = {};
+    const trimmedEmail = typeof newEmail === 'string' ? newEmail.trim().toLowerCase() : '';
+    if (trimmedEmail && trimmedEmail !== String(adminUser.email || '').toLowerCase()) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+        return res.status(400).json({ success: false, message: 'Please enter a valid admin email address.' });
+      }
+      const existingOwner = await findUserByEmailOrMobile(trimmedEmail);
+      if (existingOwner && existingOwner.id !== 'USR-ADMIN') {
+        return res.status(409).json({ success: false, message: 'That email is already used by another account.' });
+      }
+      updates.email = trimmedEmail;
+    }
+
+    if (typeof newPassword === 'string' && newPassword.trim().length > 0) {
+      if (newPassword.trim().length < 6) {
+        return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+      }
+      updates.password = hashPassword(newPassword.trim());
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ success: false, message: 'Enter a new email or a new password to update.' });
+    }
+
+    const updatedAdmin = await updateUserRecord('USR-ADMIN', updates);
+    const currentSettings = await getAppSettings();
+    const currentGeneral = currentSettings?.general || {};
+    await updateAppSetting('general', {
+      ...currentGeneral,
+      adminCredentialsCustomized: true,
+    });
+
+    return res.json({
+      success: true,
+      message: 'Admin credentials updated successfully!',
+      admin: sanitizeUser(updatedAdmin),
+      token: issueAuthToken(updatedAdmin),
+    });
+  } catch (err) {
+    console.error('Update admin account error:', err);
     return res.status(500).json({ success: false, message: err.message });
   }
 });
@@ -2614,20 +2690,23 @@ app.listen(PORT, '0.0.0.0', async () => {
   console.log(`===================================================`);
 
   try {
-    const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@thefampay.com').trim().toLowerCase();
-    const envAdminPass = process.env.ADMIN_PASSWORD || 'Admin@FamPay2026';
-    const adminUser = await findUserById('USR-ADMIN');
-    if (adminUser) {
-      const updates = {};
-      if (String(adminUser.email || '').toLowerCase() !== envAdminEmail) {
-        updates.email = envAdminEmail;
-      }
-      if (!verifyPassword(envAdminPass, adminUser.password)) {
-        updates.password = hashPassword(envAdminPass);
-      }
-      if (Object.keys(updates).length > 0) {
-        await updateUserRecord('USR-ADMIN', updates);
-        console.log(`✅ Synced SuperAdmin credentials from .env (${envAdminEmail})`);
+    const currentSettings = await getAppSettings();
+    if (!currentSettings?.general?.adminCredentialsCustomized) {
+      const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@thefampay.com').trim().toLowerCase();
+      const envAdminPass = process.env.ADMIN_PASSWORD || 'Admin@FamPay2026';
+      const adminUser = await findUserById('USR-ADMIN');
+      if (adminUser) {
+        const updates = {};
+        if (String(adminUser.email || '').toLowerCase() !== envAdminEmail) {
+          updates.email = envAdminEmail;
+        }
+        if (!verifyPassword(envAdminPass, adminUser.password)) {
+          updates.password = hashPassword(envAdminPass);
+        }
+        if (Object.keys(updates).length > 0) {
+          await updateUserRecord('USR-ADMIN', updates);
+          console.log(`✅ Synced SuperAdmin credentials from .env (${envAdminEmail})`);
+        }
       }
     }
   } catch (err) {
