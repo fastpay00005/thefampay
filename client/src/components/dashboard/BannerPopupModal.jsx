@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { apiService } from '../../services/apiService';
 import { useApp } from '../../context/AppContext';
 import { useNavigate } from 'react-router-dom';
@@ -57,14 +58,14 @@ export const BannerPopupModal = () => {
 
   if (!isOpen || !activeBanner) return null;
 
-  return (
+  return createPortal(
     <div 
       onClick={handleClose}
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
+      className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden relative text-white border animate-modal-pop ${
+        className={`w-full max-w-[360px] rounded-3xl shadow-2xl overflow-hidden relative text-white border animate-modal-pop ${
           isFamApp ? 'bg-[#18181B] border-[#2D2D32]' : 'bg-[#0D1222] border-purple-500/35'
         }`}
       >
@@ -131,7 +132,8 @@ export const BannerPopupModal = () => {
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

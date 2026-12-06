@@ -296,7 +296,7 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
 
         {/* FIXED BOTTOM NAVIGATION DOCK (Original 3D App Style) */}
         {!hideBottomNav && (
-          <nav className={`fixed bottom-0 w-full max-w-[430px] backdrop-blur-xl border-t h-16 px-2 flex items-center justify-around z-40 transition-colors duration-200 ${
+          <nav className={`fixed bottom-0 w-full max-w-[430px] backdrop-blur-xl border-t min-h-[64px] py-1.5 pb-[max(env(safe-area-inset-bottom,0px),6px)] px-2 flex items-center justify-around z-40 transition-colors duration-200 ${
             isFamApp
               ? 'bg-[#101012]/95 border-[#2A2A2D] shadow-[0_-8px_30px_rgba(0,0,0,0.65)]'
               : isDark 

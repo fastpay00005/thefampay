@@ -238,44 +238,44 @@ export const DepositPage = () => {
 
   return (
     <AppShell title="Deposit Center">
-      <div className="px-4 py-4 space-y-4 animate-fade-up">
-        {paymentSuccessInfo && (
+      {paymentSuccessInfo && (
+        <div
+          onClick={() => setPaymentSuccessInfo(null)}
+          className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
+        >
           <div
-            onClick={() => setPaymentSuccessInfo(null)}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-xs rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
           >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-xs rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
-            >
-              <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center animate-success-pop ${
-                isFamApp ? 'bg-[#4FD6A8]/15 text-[#4FD6A8] border border-[#4FD6A8]/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
-              }`}>
-                <Check className="w-8 h-8 stroke-[3]" />
-              </div>
-              <div>
-                <h3 className="text-base font-black tracking-tight">Payment Proof Submitted</h3>
-                <p className={`text-xs mt-1 ${themeTokens.mutedText}`}>
-                  Order #{paymentSuccessInfo.orderId} for{' '}
-                  <strong className={isFamApp ? 'text-[#F5A623]' : 'text-emerald-500'}>
-                    {paymentSuccessInfo.isUsdt ? `${paymentSuccessInfo.amount} USDT` : `₹${Number(paymentSuccessInfo.amount || 0).toLocaleString('en-IN')}`}
-                  </strong>{' '}
-                  is now under verification.
-                </p>
-                <span className={`inline-block mt-2 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${themeTokens.subBox}`}>
-                  Ref: {paymentSuccessInfo.ref}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPaymentSuccessInfo(null)}
-                className={`w-full py-3 rounded-2xl text-xs font-black active:scale-95 transition-all ${themeTokens.primaryBtn}`}
-              >
-                Done
-              </button>
+            <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center animate-success-pop ${
+              isFamApp ? 'bg-[#4FD6A8]/15 text-[#4FD6A8] border border-[#4FD6A8]/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+            }`}>
+              <Check className="w-8 h-8 stroke-[3]" />
             </div>
+            <div>
+              <h3 className="text-base font-black tracking-tight">Payment Proof Submitted</h3>
+              <p className={`text-xs mt-1 ${themeTokens.mutedText}`}>
+                Order #{paymentSuccessInfo.orderId} for{' '}
+                <strong className={isFamApp ? 'text-[#F5A623]' : 'text-emerald-500'}>
+                  {paymentSuccessInfo.isUsdt ? `${paymentSuccessInfo.amount} USDT` : `₹${Number(paymentSuccessInfo.amount || 0).toLocaleString('en-IN')}`}
+                </strong>{' '}
+                is now under verification.
+              </p>
+              <span className={`inline-block mt-2 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${themeTokens.subBox}`}>
+                Ref: {paymentSuccessInfo.ref}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPaymentSuccessInfo(null)}
+              className={`w-full py-3 rounded-2xl text-xs font-black active:scale-95 transition-all ${themeTokens.primaryBtn}`}
+            >
+              Done
+            </button>
           </div>
-        )}
+        </div>
+      )}
+      <div className="px-4 py-4 space-y-4 animate-fade-up">
 
         {/* Dedicated Dual-Page Segmented Tab Switcher (Deposit vs Withdraw) */}
         <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>

@@ -149,40 +149,40 @@ export const TokenCashOutPage = () => {
 
   return (
     <AppShell title="Token & Cash Out">
-      <div className="px-4 py-5 space-y-5 animate-fade-up">
-        {cashOutSuccessInfo && (
+      {cashOutSuccessInfo && (
+        <div
+          onClick={() => setCashOutSuccessInfo(null)}
+          className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
+        >
           <div
-            onClick={() => setCashOutSuccessInfo(null)}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-xs rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
           >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-xs rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
-            >
-              <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center animate-success-pop ${
-                isFamApp ? 'bg-[#4FD6A8]/15 text-[#4FD6A8] border border-[#4FD6A8]/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
-              }`}>
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <div>
-                <h3 className="text-base font-black tracking-tight">Cash Out Submitted</h3>
-                <p className={`text-xs mt-1 ${themeTokens.mutedText}`}>
-                  <strong className={isFamApp ? 'text-[#F5A623]' : 'text-emerald-500'}>
-                    ₹{cashOutSuccessInfo.amount.toLocaleString('en-IN')}
-                  </strong>{' '}
-                  has been reserved and sent to Admin payout review.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCashOutSuccessInfo(null)}
-                className={`w-full py-3 rounded-2xl text-xs font-black active:scale-95 transition-all ${themeTokens.primaryBtn}`}
-              >
-                Done
-              </button>
+            <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center animate-success-pop ${
+              isFamApp ? 'bg-[#4FD6A8]/15 text-[#4FD6A8] border border-[#4FD6A8]/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+            }`}>
+              <CheckCircle2 className="w-8 h-8" />
             </div>
+            <div>
+              <h3 className="text-base font-black tracking-tight">Cash Out Submitted</h3>
+              <p className={`text-xs mt-1 ${themeTokens.mutedText}`}>
+                <strong className={isFamApp ? 'text-[#F5A623]' : 'text-emerald-500'}>
+                  ₹{cashOutSuccessInfo.amount.toLocaleString('en-IN')}
+                </strong>{' '}
+                has been reserved and sent to Admin payout review.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCashOutSuccessInfo(null)}
+              className={`w-full py-3 rounded-2xl text-xs font-black active:scale-95 transition-all ${themeTokens.primaryBtn}`}
+            >
+              Done
+            </button>
           </div>
-        )}
+        </div>
+      )}
+      <div className="px-4 py-5 space-y-5 animate-fade-up">
 
         {/* 1. Live Token Rate Ticker & My Token Card */}
         <div className={`p-5 rounded-3xl border relative overflow-hidden ${themeTokens.heroCard}`}>
