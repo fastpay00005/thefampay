@@ -49,6 +49,7 @@ export const DepositPage = () => {
   const [utrNumber, setUtrNumber] = useState('');
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState('');
+  const [paymentSuccessInfo, setPaymentSuccessInfo] = useState(null);
   const [submittingProof, setSubmittingProof] = useState(false);
   const [reserving, setReserving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -199,6 +200,12 @@ export const DepositPage = () => {
 
       const res = await apiService.submitDepositOrderProof(formData);
       if (res.success) {
+        setPaymentSuccessInfo({
+          amount: activeOrder.packageAmount,
+          isUsdt: activeOrder.channelDetails?.type === 'CRYPTO',
+          ref: utrNumber.trim(),
+          orderId: activeOrder.orderId || activeOrder.id,
+        });
         showToast('Payment proof submitted! Admin will verify and credit your Available Balance.', 'success');
         setUtrNumber('');
         setReceiptFile(null);
@@ -231,7 +238,44 @@ export const DepositPage = () => {
 
   return (
     <AppShell title="Deposit Center">
-      <div className="px-4 py-4 space-y-4">
+      <div className="px-4 py-4 space-y-4 animate-fade-up">
+        {paymentSuccessInfo && (
+          <div
+            onClick={() => setPaymentSuccessInfo(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-xs rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center animate-success-pop ${
+                isFamApp ? 'bg-[#4FD6A8]/15 text-[#4FD6A8] border border-[#4FD6A8]/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+              }`}>
+                <Check className="w-8 h-8 stroke-[3]" />
+              </div>
+              <div>
+                <h3 className="text-base font-black tracking-tight">Payment Proof Submitted</h3>
+                <p className={`text-xs mt-1 ${themeTokens.mutedText}`}>
+                  Order #{paymentSuccessInfo.orderId} for{' '}
+                  <strong className={isFamApp ? 'text-[#F5A623]' : 'text-emerald-500'}>
+                    {paymentSuccessInfo.isUsdt ? `${paymentSuccessInfo.amount} USDT` : `₹${Number(paymentSuccessInfo.amount || 0).toLocaleString('en-IN')}`}
+                  </strong>{' '}
+                  is now under verification.
+                </p>
+                <span className={`inline-block mt-2 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${themeTokens.subBox}`}>
+                  Ref: {paymentSuccessInfo.ref}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaymentSuccessInfo(null)}
+                className={`w-full py-3 rounded-2xl text-xs font-black active:scale-95 transition-all ${themeTokens.primaryBtn}`}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Dedicated Dual-Page Segmented Tab Switcher (Deposit vs Withdraw) */}
         <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
@@ -305,8 +349,8 @@ export const DepositPage = () => {
               onClick={() => setDepositRail('USDT')}
               className={`flex-1 py-2 px-2 rounded-xl transition-all flex flex-col items-center justify-center leading-tight ${
                 depositRail === 'USDT'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold'
-                  : 'text-slate-500 dark:text-slate-400 font-medium hover:text-slate-800 dark:hover:text-slate-200'
+                  ? `${themeTokens.tabActive} font-bold`
+                  : `${themeTokens.tabInactive} font-medium`
               }`}
             >
               <span className="text-xs font-bold">💎 USDT Crypto</span>
@@ -319,8 +363,8 @@ export const DepositPage = () => {
         {/* ACTIVE RESERVED ORDER SCREEN (If Order is in progress)   */}
         {/* ======================================================== */}
         {activeOrder && activeOrder.status === 'RESERVED' && (
-          <div className={`p-5 rounded-3xl border space-y-4 relative ${
-            isDark ? 'bg-slate-900 border-purple-500/50 shadow-2xl ring-2 ring-purple-500/30' : 'bg-white border-purple-300 shadow-xl'
+          <div className={`p-5 rounded-3xl border space-y-4 relative animate-fade-up ${
+            isFamApp ? 'bg-[#18181B] border-[#F5A623]/45 shadow-2xl ring-2 ring-[#F5A623]/20' : isDark ? 'bg-slate-900 border-purple-500/50 shadow-2xl ring-2 ring-purple-500/30' : 'bg-white border-purple-300 shadow-xl'
           }`}>
             {/* Timer Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
@@ -412,14 +456,16 @@ export const DepositPage = () => {
 
                     <div className="space-y-1">
                       <span className="text-[11px] text-slate-500 font-semibold block">Official Deposit Address:</span>
-                      <div className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-slate-950 border gap-2">
-                        <span className="font-mono font-bold text-xs truncate text-purple-700 dark:text-purple-300">
+                      <div className={`flex items-center justify-between p-2.5 rounded-xl border gap-2 ${themeTokens.subBox}`}>
+                        <span className={`font-mono font-bold text-xs truncate ${isFamApp ? 'text-[#F5A623]' : 'text-purple-700 dark:text-purple-300'}`}>
                           {activeOrder.channelDetails.walletAddress || 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'}
                         </span>
                         <button 
                           type="button"
                           onClick={() => copyText(activeOrder.channelDetails.walletAddress || 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'Deposit Address')}
-                          className="px-2.5 py-1 rounded-lg bg-[#6D28D9] text-white text-[11px] font-black shrink-0 active:scale-95 transition-all"
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black shrink-0 active:scale-95 transition-all ${
+                            isFamApp ? 'bg-[#F5A623] text-black' : 'bg-[#6D28D9] text-white'
+                          }`}
                         >
                           {copiedField === 'Deposit Address' ? 'Copied!' : 'Copy'}
                         </button>

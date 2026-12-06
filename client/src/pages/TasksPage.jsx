@@ -52,7 +52,7 @@ export const TasksPage = () => {
           <h2 className="text-xl font-black flex items-center gap-2">
             Verification Task Center 🛡️
           </h2>
-          <p className="text-xs text-purple-100 font-medium mt-1 leading-snug">
+          <p className={`text-xs font-medium mt-1 leading-snug ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100'}`}>
             Complete administrative tasks, upload your proof screenshots, and unlock exclusive rewards & full account clearance.
           </p>
         </div>

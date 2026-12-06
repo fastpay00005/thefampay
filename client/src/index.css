@@ -50,6 +50,7 @@
 html.theme-famapp .famapp-scope .bg-\[\#121829\],
 html.theme-famapp .famapp-scope .bg-\[\#0E1322\],
 html.theme-famapp .famapp-scope .bg-\[\#0D1527\],
+html.theme-famapp .famapp-scope .bg-\[\#0E1528\],
 html.theme-famapp .famapp-scope .bg-\[\#0F172A\],
 html.theme-famapp .famapp-scope .bg-slate-900\/80,
 html.theme-famapp .famapp-scope .bg-slate-900 {
@@ -83,7 +84,12 @@ html.theme-famapp .famapp-scope .bg-\[\#6D28D9\],
 html.theme-famapp .famapp-scope .bg-\[\#7C3AED\],
 html.theme-famapp .famapp-scope .bg-purple-600 {
   background-color: #F5A623;
-  color: #000000;
+  color: #000000 !important;
+}
+
+html.theme-famapp .famapp-scope .from-purple-600.text-white,
+html.theme-famapp .famapp-scope .from-\[\#6D28D9\].text-white {
+  color: #000000 !important;
 }
 
 html.theme-famapp .famapp-scope .bg-\[\#6D28D9\]:hover,
@@ -207,4 +213,23 @@ html.theme-famapp .famapp-scope .shadow-purple-950\/40 {
 
 .animate-fade-up {
   animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes successPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-success-pop {
+  animation: successPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

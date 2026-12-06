@@ -17,6 +17,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { LuckySpinPage } from './pages/LuckySpinPage';
 import { TasksPage } from './pages/TasksPage';
+import { HistoryPage } from './pages/HistoryPage';
 
 // Public User Authentication Pages
 import { LoginPage } from './pages/LoginPage';
@@ -42,6 +43,10 @@ import { AdminSellRequestsPage } from './admin/pages/AdminSellRequestsPage';
 import { AdminBannersPage } from './admin/pages/AdminBannersPage';
 import { AdminMaintenancePage } from './admin/pages/AdminMaintenancePage';
 import { AdminSpinPage } from './admin/pages/AdminSpinPage';
+import { AdminTransactionsPage } from './admin/pages/AdminTransactionsPage';
+import { AdminSellUsersPage } from './admin/pages/AdminSellUsersPage';
+import { AdminRewardsPage } from './admin/pages/AdminRewardsPage';
+import { AdminSubAdminsPage } from './admin/pages/AdminSubAdminsPage';
 
 import { ToastNotification } from './components/common/ToastNotification';
 import { MaintenanceBarrier } from './components/common/MaintenanceBarrier';
@@ -123,6 +128,10 @@ export default function App() {
             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/lucky-spin" element={<ProtectedRoute><LuckySpinPage /></ProtectedRoute>} />
             <Route path="/tasks" element={<ProtectedRoute><TasksPage /></ProtectedRoute>} />
+            <Route path="/history" element={<ProtectedRoute><HistoryPage mode="all" /></ProtectedRoute>} />
+            <Route path="/history/deposits" element={<ProtectedRoute><HistoryPage mode="deposits" /></ProtectedRoute>} />
+            <Route path="/history/withdrawals" element={<ProtectedRoute><HistoryPage mode="withdrawals" /></ProtectedRoute>} />
+            <Route path="/history/quota" element={<ProtectedRoute><HistoryPage mode="quota" /></ProtectedRoute>} />
 
             {/* ========================================= */}
             {/* 3. DEDICATED STANDALONE ADMIN PORTAL      */}
@@ -142,6 +151,10 @@ export default function App() {
               <Route path="/admin/maintenance" element={<AdminMaintenancePage />} />
               <Route path="/admin/broadcast" element={<AdminBroadcastPage />} />
               <Route path="/admin/settings" element={<AdminSettingsPage />} />
+              <Route path="/admin/transactions" element={<AdminTransactionsPage />} />
+              <Route path="/admin/sell-users" element={<AdminSellUsersPage />} />
+              <Route path="/admin/rewards" element={<AdminRewardsPage />} />
+              <Route path="/admin/sub-admins" element={<AdminSubAdminsPage />} />
             </Route>
 
             {/* Fallback */}

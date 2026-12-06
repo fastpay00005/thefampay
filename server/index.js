@@ -1277,7 +1277,37 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
   });
 });
 
-// Submit Deposit Request (with screenshot uploaded to Supabase Storage)
+// Duplicate UTR / TxHash & Screenshot Hash Fraud Detection (PDF §7.9)
+async function checkDuplicateDeposit(cleanRef, screenshotHash = '') {
+  const allTxs = await getAllTransactions();
+  const normRef = String(cleanRef || '').trim().toLowerCase();
+  const dupRef = allTxs.find(
+    (t) =>
+      t.type === 'DEPOSIT' &&
+      t.status !== 'REJECTED' &&
+      String(t.refNumber || '').trim().toLowerCase() === normRef
+  );
+  if (dupRef) {
+    return { isDuplicateRef: true, duplicateScreenshotFlag: false };
+  }
+  const dupShot = Boolean(
+    screenshotHash &&
+    allTxs.some((t) => t.type === 'DEPOSIT' && t.screenshotHash && t.screenshotHash === screenshotHash)
+  );
+  return { isDuplicateRef: false, duplicateScreenshotFlag: dupShot };
+}
+
+function hashScreenshotInput(buffer, fallbackUrl = '') {
+  if (buffer && buffer.length > 0) {
+    return crypto.createHash('sha256').update(buffer).digest('hex');
+  }
+  if (fallbackUrl && String(fallbackUrl).trim()) {
+    return crypto.createHash('sha256').update(String(fallbackUrl).trim()).digest('hex');
+  }
+  return '';
+}
+
+// Submit Deposit Request (with duplicate UTR/txHash & screenshot-hash detection)
 app.post('/api/user/deposit', requireUserAuth, async (req, res) => {
   const { userId, amount, currency = 'INR', method = 'UPI', refNumber, proofUrl, channelLabel } = req.body;
   if (!assertSelfOrAdmin(req, res, userId)) return;
@@ -1309,6 +1339,15 @@ app.post('/api/user/deposit', requireUserAuth, async (req, res) => {
     return res.status(400).json({ success: false, message: 'Valid UTR / Transaction Reference (min 6 chars) is required' });
   }
 
+  const screenshotHash = hashScreenshotInput(null, proofUrl);
+  const dupCheck = await checkDuplicateDeposit(cleanRef, screenshotHash);
+  if (dupCheck.isDuplicateRef) {
+    return res.status(409).json({
+      success: false,
+      message: 'Duplicate UTR / Transaction Hash: This reference has already been submitted.'
+    });
+  }
+
   const tx = await addTransaction({
     userId: user.id,
     userName: user.fullName,
@@ -1320,6 +1359,8 @@ app.post('/api/user/deposit', requireUserAuth, async (req, res) => {
     status: 'PENDING',
     refNumber: cleanRef,
     proofUrl: proofUrl || '',
+    screenshotHash,
+    duplicateScreenshotFlag: dupCheck.duplicateScreenshotFlag,
     channelLabel: channelLabel || 'Deposit Channel'
   });
 
@@ -1962,9 +2003,9 @@ async function requireAdminAuth(req, res, next) {
   }
 
   const payload = verifyAuthToken(cleanToken);
-  if (payload && payload.role === 'ADMIN') {
+  if (payload && ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(payload.role)) {
     const adminUser = await findUserById(payload.sub);
-    if (adminUser && adminUser.role === 'ADMIN') {
+    if (adminUser && ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(adminUser.role) && adminUser.status !== 'blocked') {
       req.authUser = adminUser;
       return next();
     }
@@ -1974,6 +2015,36 @@ async function requireAdminAuth(req, res, next) {
     success: false,
     message: 'Forbidden: Invalid or expired administrative security credentials.'
   });
+}
+
+function isFullAdmin(user) {
+  return user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN');
+}
+
+function requireFullAdmin(req, res, next) {
+  if (isFullAdmin(req.authUser)) return next();
+  return res.status(403).json({
+    success: false,
+    message: 'Forbidden: Full Administrator privileges required.'
+  });
+}
+
+function requireAdminPermission(permission) {
+  return (req, res, next) => {
+    if (isFullAdmin(req.authUser)) return next();
+    const perms = Array.isArray(req.authUser?.permissions) ? req.authUser.permissions : [];
+    if (perms.includes(permission)) return next();
+    return res.status(403).json({
+      success: false,
+      message: `Forbidden: Missing '${permission}' permission.`
+    });
+  };
+}
+
+function scopeUsersForAdmin(req, users) {
+  const normal = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
+  if (isFullAdmin(req.authUser)) return normal;
+  return normal.filter(u => u.managedById === req.authUser?.id);
 }
 
 // Enforce strict administrative authentication on all /api/admin/* endpoints
@@ -2007,10 +2078,204 @@ app.get('/api/admin/overview', async (req, res) => {
   });
 });
 
-// Admin: Get All Users
-app.get('/api/admin/users', async (req, res) => {
+// Admin: Get All Users (Sub-Admins scoped to assigned users)
+app.get('/api/admin/users', requireAdminPermission('DEPOSIT'), async (req, res) => {
   const users = await getAllUsers();
-  return res.json({ success: true, users: users.filter(u => u.role !== 'ADMIN').map(sanitizeUser) });
+  return res.json({ success: true, users: scopeUsersForAdmin(req, users).map(sanitizeUser) });
+});
+
+// ==========================================
+// RBAC & SUB-ADMIN MANAGEMENT (PDF §1.3, §3, §6.5)
+// ==========================================
+const ALLOWED_SUB_ADMIN_PERMS = ['DEPOSIT', 'WITHDRAWAL', 'SUPPORT', 'MARKETING', 'FINANCE'];
+
+app.get('/api/admin/sub-admins', requireFullAdmin, async (req, res) => {
+  const users = await getAllUsers();
+  const subAdmins = users.filter(u => u.role === 'SUB_ADMIN').map(sanitizeUser);
+  const normalUsers = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
+  const enriched = subAdmins.map(sa => ({
+    ...sa,
+    assignedUserIds: normalUsers.filter(u => u.managedById === sa.id).map(u => u.id),
+    assignedCount: normalUsers.filter(u => u.managedById === sa.id).length,
+  }));
+  return res.json({ success: true, subAdmins: enriched });
+});
+
+app.post('/api/admin/sub-admins', requireFullAdmin, async (req, res) => {
+  try {
+    const { fullName, email, password, permissions = [] } = req.body || {};
+    if (!fullName || !email || !password) {
+      return res.status(400).json({ success: false, message: 'fullName, email, and password are required' });
+    }
+    if (String(password).length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    }
+    const existing = await findUserByEmailOrMobile(email);
+    if (existing) {
+      return res.status(409).json({ success: false, message: 'An account with this email already exists' });
+    }
+    const cleanPerms = (Array.isArray(permissions) ? permissions : []).filter(p => ALLOWED_SUB_ADMIN_PERMS.includes(p));
+    const subAdmin = await createNewUser({
+      fullName: fullName.trim(),
+      email: email.toLowerCase().trim(),
+      mobile: '',
+      password: hashPassword(password),
+      role: 'SUB_ADMIN',
+      permissions: cleanPerms,
+      spinChances: 0
+    });
+    return res.json({ success: true, message: 'Sub-Admin created successfully!', subAdmin: sanitizeUser(subAdmin) });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.patch('/api/admin/sub-admins/:id', requireFullAdmin, async (req, res) => {
+  const target = await findUserById(req.params.id);
+  if (!target || target.role !== 'SUB_ADMIN') {
+    return res.status(404).json({ success: false, message: 'Sub-Admin not found' });
+  }
+  const { permissions, status, assignedUserIds } = req.body || {};
+  const updates = {};
+  if (Array.isArray(permissions)) {
+    updates.permissions = permissions.filter(p => ALLOWED_SUB_ADMIN_PERMS.includes(p));
+  }
+  if (status === 'active' || status === 'blocked') {
+    updates.status = status;
+  }
+  const updated = Object.keys(updates).length > 0 ? await updateUserRecord(target.id, updates) : target;
+
+  if (Array.isArray(assignedUserIds)) {
+    const allUsers = await getAllUsers();
+    for (const u of allUsers) {
+      if (['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role)) continue;
+      if (assignedUserIds.includes(u.id)) {
+        if (u.managedById !== target.id) await updateUserRecord(u.id, { managedById: target.id });
+      } else if (u.managedById === target.id) {
+        await updateUserRecord(u.id, { managedById: null });
+      }
+    }
+  }
+  return res.json({ success: true, message: 'Sub-Admin updated!', subAdmin: sanitizeUser(updated) });
+});
+
+app.post('/api/admin/sub-admins/:id/reset-password', requireFullAdmin, async (req, res) => {
+  const target = await findUserById(req.params.id);
+  if (!target || target.role !== 'SUB_ADMIN') {
+    return res.status(404).json({ success: false, message: 'Sub-Admin not found' });
+  }
+  const { newPassword } = req.body || {};
+  if (!newPassword || String(newPassword).length < 6) {
+    return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
+  }
+  await updateUserRecord(target.id, { password: hashPassword(String(newPassword)) });
+  return res.json({ success: true, message: 'Sub-Admin password reset successfully!' });
+});
+
+app.delete('/api/admin/sub-admins/:id', requireFullAdmin, async (req, res) => {
+  const target = await findUserById(req.params.id);
+  if (!target || target.role !== 'SUB_ADMIN') {
+    return res.status(404).json({ success: false, message: 'Sub-Admin not found' });
+  }
+  await updateUserRecord(target.id, { status: 'blocked', permissions: [] });
+  return res.json({ success: true, message: 'Sub-Admin deactivated!' });
+});
+
+// ==========================================
+// ACTIVE SELL USERS & REWARDS MANAGEMENT (PDF §3.4, §3.20)
+// ==========================================
+app.get('/api/admin/sell/users', requireFullAdmin, async (req, res) => {
+  const users = await getAllUsers();
+  const normalUsers = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
+  return res.json({ success: true, users: normalUsers.map(sanitizeUser) });
+});
+
+app.post('/api/admin/sell/users/:id/disable', requireFullAdmin, async (req, res) => {
+  const updated = await updateUserRecord(req.params.id, { sellAllowed: false });
+  if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+  await addNotification({
+    targetType: 'SPECIFIC',
+    targetUserId: updated.id,
+    title: 'Sell Disabled',
+    message: 'Your token sell / cash-out access has been paused by administration.'
+  });
+  return res.json({ success: true, message: 'User sell access disabled!', user: sanitizeUser(updated) });
+});
+
+app.post('/api/admin/sell/users/:id/allow', requireFullAdmin, async (req, res) => {
+  const updated = await updateUserRecord(req.params.id, { sellAllowed: true });
+  if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+  await addNotification({
+    targetType: 'SPECIFIC',
+    targetUserId: updated.id,
+    title: 'Sell Access Restored',
+    message: 'Your token sell / cash-out access has been restored.'
+  });
+  return res.json({ success: true, message: 'User sell access restored!', user: sanitizeUser(updated) });
+});
+
+app.post('/api/admin/rewards', requireAdminPermission('MARKETING'), async (req, res) => {
+  try {
+    const { targetType = 'ONE', targetIdentifier = '', amount, reason = 'Admin Reward Bonus' } = req.body || {};
+    const numAmount = Number(amount);
+    if (isNaN(numAmount) || !isFinite(numAmount) || numAmount < 0.01 || numAmount > 100000) {
+      return res.status(400).json({ success: false, message: 'Reward amount must be between ₹0.01 and ₹100,000.' });
+    }
+    const users = await getAllUsers();
+    const activeUsers = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role) && u.status === 'active');
+
+    let recipients = [];
+    if (targetType === 'ALL') {
+      recipients = activeUsers;
+    } else {
+      const cleanIdent = String(targetIdentifier || '').trim().toLowerCase();
+      const found = activeUsers.find(u =>
+        u.id.toLowerCase() === cleanIdent ||
+        (u.uid && u.uid.toLowerCase() === cleanIdent) ||
+        (u.email && u.email.toLowerCase() === cleanIdent)
+      );
+      if (!found) {
+        return res.status(404).json({ success: false, message: 'Target active user not found (check User ID or Email).' });
+      }
+      recipients = [found];
+    }
+
+    for (const u of recipients) {
+      await updateUserRecord(u.id, { inrBalance: Number(u.inrBalance || 0) + numAmount });
+      await addTransaction({
+        userId: u.id,
+        userName: u.fullName,
+        userEmail: u.email,
+        type: 'REWARD',
+        amount: numAmount,
+        currency: 'INR',
+        method: 'ADMIN_REWARD',
+        status: 'COMPLETED',
+        refNumber: `REW-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        channelLabel: String(reason).trim() || 'Admin Reward Bonus'
+      });
+      await addNotification({
+        targetType: 'SPECIFIC',
+        targetUserId: u.id,
+        title: '🎁 Congratulations! Reward Credited',
+        message: `You received ₹${numAmount.toLocaleString('en-IN')} reward: ${String(reason).trim() || 'Admin Reward Bonus'}`
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Reward of ₹${numAmount.toLocaleString('en-IN')} credited to ${recipients.length} user(s)!`,
+      count: recipients.length
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/admin/rewards/history', requireAdminPermission('MARKETING'), async (req, res) => {
+  const allTxs = await getAllTransactions();
+  const rewards = allTxs.filter(t => t.type === 'REWARD' || t.type === 'GIFT');
+  return res.json({ success: true, rewards });
 });
 
 // Admin: 1-Click Fund Lock / Unlock
@@ -2671,14 +2936,34 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
   try {
     const { orderId, userId, utr } = req.body;
     if (!assertSelfOrAdmin(req, res, userId)) return;
-    let proofUrl = req.body.proofUrl || '';
+    const cleanUtr = typeof utr === 'string' ? utr.trim() : '';
+    if (cleanUtr.length < 6) {
+      return res.status(400).json({ success: false, message: 'Valid UTR / Reference (min 6 chars) is required' });
+    }
 
+    const screenshotHash = hashScreenshotInput(req.file?.buffer, req.body.proofUrl || '');
+    const dupCheck = await checkDuplicateDeposit(cleanUtr, screenshotHash);
+    if (dupCheck.isDuplicateRef) {
+      return res.status(409).json({
+        success: false,
+        message: 'Duplicate UTR / Transaction Hash: This reference has already been submitted.'
+      });
+    }
+
+    let proofUrl = req.body.proofUrl || '';
     if (req.file) {
       const uploadRes = await uploadProofToSupabase(req.file.buffer, req.file.originalname, req.file.mimetype);
       proofUrl = uploadRes.publicUrl;
     }
 
-    const order = await submitDepositOrderProof({ orderId, userId, utr, proofUrl });
+    const order = await submitDepositOrderProof({
+      orderId,
+      userId,
+      utr: cleanUtr,
+      proofUrl,
+      screenshotHash,
+      duplicateScreenshotFlag: dupCheck.duplicateScreenshotFlag
+    });
 
     await addNotification({
       title: '📥 Deposit Proof Received',

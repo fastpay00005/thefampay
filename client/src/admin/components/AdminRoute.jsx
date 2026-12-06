@@ -13,7 +13,7 @@ export const AdminRoute = ({ children }) => {
 
   try {
     const adminUser = JSON.parse(localStorage.getItem('fampay_admin_user') || '{}');
-    if (adminUser?.role !== 'ADMIN') {
+    if (!['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(adminUser?.role)) {
       localStorage.removeItem('fampay_admin_token');
       return <Navigate to="/admin/login" replace />;
     }

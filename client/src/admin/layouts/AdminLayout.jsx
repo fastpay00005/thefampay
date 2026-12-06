@@ -7,7 +7,7 @@ import {
   ArrowDownLeft, ArrowUpRight, Bell, FileText, 
   Settings, ChevronLeft, ChevronRight, LogOut, 
   Zap, RefreshCw, Menu, X, Shield, CheckCircle2,
-  ChevronDown, CreditCard, ShieldCheck, Image, AlertTriangle, RotateCw, ExternalLink
+  ChevronDown, CreditCard, ShieldCheck, Image, AlertTriangle, RotateCw, ExternalLink, Gift
 } from 'lucide-react';
 
 export const AdminLayout = ({ children }) => {
@@ -90,19 +90,38 @@ export const AdminLayout = ({ children }) => {
     if (path === '/admin/maintenance') return { title: 'Maintenance Mode', desc: 'Configure platform maintenance schedule and messaging' };
     if (path === '/admin/broadcast') return { title: 'Notification Broadcast', desc: 'Send targeted and system-wide announcements' };
     if (path === '/admin/settings') return { title: 'Platform Settings', desc: 'Exchange rates, themes, sell toggles & support links' };
+    if (path === '/admin/transactions') return { title: 'Completed Transactions', desc: 'Global read-only settled financial ledger' };
+    if (path === '/admin/sell-users') return { title: 'Active Sell Users', desc: 'Enable or force-disable user Cash Out access' };
+    if (path === '/admin/rewards') return { title: 'Rewards Management', desc: 'Send INR cash rewards to one or all active users' };
+    if (path === '/admin/sub-admins') return { title: 'Sub-Admins & RBAC', desc: 'Manage role-scoped sub-admins and permissions' };
     return { title: 'Admin Portal', desc: `${currentAppName} Super-Admin Workspace` };
   };
 
   const headerMeta = getHeaderMeta();
 
-  // Navigation Structure organized by functional sections
+  let currentAdminUser = {};
+  try {
+    currentAdminUser = JSON.parse(localStorage.getItem('fampay_admin_user') || '{}');
+  } catch {}
+  const isFullAdminUser = !currentAdminUser?.role || currentAdminUser.role === 'ADMIN' || currentAdminUser.role === 'SUPER_ADMIN';
+  const adminPerms = Array.isArray(currentAdminUser?.permissions) ? currentAdminUser.permissions : [];
+  const hasPerm = (perm) => {
+    if (isFullAdminUser) return true;
+    if (perm === 'FULL') return false;
+    return adminPerms.includes(perm);
+  };
+
+  // Navigation Structure organized by functional sections (RBAC-filtered)
   const navSections = [
     {
       title: 'CORE OVERVIEW',
       items: [
-        { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', isActive: isNavActive('/admin') },
-        { to: '/admin/users', icon: Users, label: 'User Accounts', badge: realUsersCount > 0 ? realUsersCount : null, isActive: isNavActive('/admin/users') },
-      ]
+        { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', isActive: isNavActive('/admin'), show: true },
+        { to: '/admin/transactions', icon: FileText, label: 'Transactions', isActive: isNavActive('/admin/transactions'), show: hasPerm('FULL') },
+        { to: '/admin/users', icon: Users, label: 'User Accounts', badge: realUsersCount > 0 ? realUsersCount : null, isActive: isNavActive('/admin/users'), show: hasPerm('DEPOSIT') },
+        { to: '/admin/sell-users', icon: RefreshCw, label: 'Active Sell Users', isActive: isNavActive('/admin/sell-users'), show: hasPerm('FULL') },
+        { to: '/admin/sub-admins', icon: Shield, label: 'Sub-Admins (RBAC)', isActive: isNavActive('/admin/sub-admins'), show: hasPerm('FULL') },
+      ].filter(i => i.show)
     },
     {
       title: 'FINANCES & ORDERS',
@@ -113,13 +132,15 @@ export const AdminLayout = ({ children }) => {
           label: 'Deposit Requests', 
           badge: pendingDepositsCount > 0 ? pendingDepositsCount : null,
           badgeColor: 'bg-emerald-500 text-white animate-pulse',
-          isActive: isNavActive('/admin/deposits') 
+          isActive: isNavActive('/admin/deposits'),
+          show: hasPerm('DEPOSIT')
         },
         { 
           to: '/admin/sell-requests', 
           icon: RefreshCw, 
           label: 'Sell Requests', 
-          isActive: isNavActive('/admin/sell-requests') 
+          isActive: isNavActive('/admin/sell-requests'),
+          show: hasPerm('WITHDRAWAL')
         },
         { 
           to: '/admin/withdrawals', 
@@ -127,29 +148,31 @@ export const AdminLayout = ({ children }) => {
           label: 'Withdrawal Payouts', 
           badge: pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : null,
           badgeColor: 'bg-amber-500 text-white animate-pulse',
-          isActive: isNavActive('/admin/withdrawals') 
+          isActive: isNavActive('/admin/withdrawals'),
+          show: hasPerm('WITHDRAWAL')
         },
-      ]
+      ].filter(i => i.show)
     },
     {
       title: 'GATEWAYS & TOOLS',
       items: [
-        { to: '/admin/upi-review', icon: ShieldCheck, label: 'UPI & Tool Review', isActive: isNavActive('/admin/upi-review') },
-        { to: '/admin/channels', icon: CreditCard, label: 'Payment Channels', isActive: isNavActive('/admin/channels') },
-        { to: '/admin/tasks', icon: FileText, label: 'Task Verification', isActive: isNavActive('/admin/tasks') },
-      ]
+        { to: '/admin/upi-review', icon: ShieldCheck, label: 'UPI & Tool Review', isActive: isNavActive('/admin/upi-review'), show: hasPerm('WITHDRAWAL') },
+        { to: '/admin/channels', icon: CreditCard, label: 'Payment Channels', isActive: isNavActive('/admin/channels'), show: hasPerm('FULL') },
+        { to: '/admin/tasks', icon: FileText, label: 'Task Verification', isActive: isNavActive('/admin/tasks'), show: hasPerm('DEPOSIT') },
+      ].filter(i => i.show)
     },
     {
       title: 'SYSTEM CONTROL',
       items: [
-        { to: '/admin/spin', icon: RotateCw, label: 'Lucky Spin Wheel', isActive: isNavActive('/admin/spin') },
-        { to: '/admin/banners', icon: Image, label: 'Announcement Banners', isActive: isNavActive('/admin/banners') },
-        { to: '/admin/maintenance', icon: AlertTriangle, label: 'Maintenance Mode', isActive: isNavActive('/admin/maintenance') },
-        { to: '/admin/broadcast', icon: Bell, label: 'Broadcast Messages', isActive: isNavActive('/admin/broadcast') },
-        { to: '/admin/settings', icon: Settings, label: 'System Settings', isActive: isNavActive('/admin/settings') },
-      ]
+        { to: '/admin/rewards', icon: Gift, label: 'Rewards Send', isActive: isNavActive('/admin/rewards'), show: hasPerm('MARKETING') },
+        { to: '/admin/spin', icon: RotateCw, label: 'Lucky Spin Wheel', isActive: isNavActive('/admin/spin'), show: hasPerm('FULL') },
+        { to: '/admin/banners', icon: Image, label: 'Announcement Banners', isActive: isNavActive('/admin/banners'), show: hasPerm('MARKETING') },
+        { to: '/admin/maintenance', icon: AlertTriangle, label: 'Maintenance Mode', isActive: isNavActive('/admin/maintenance'), show: hasPerm('FULL') },
+        { to: '/admin/broadcast', icon: Bell, label: 'Broadcast Messages', isActive: isNavActive('/admin/broadcast'), show: hasPerm('SUPPORT') },
+        { to: '/admin/settings', icon: Settings, label: 'System Settings', isActive: isNavActive('/admin/settings'), show: hasPerm('FULL') },
+      ].filter(i => i.show)
     }
-  ];
+  ].filter(s => s.items.length > 0);
 
   const renderNavLinks = (onItemClick) => (
     <div className="space-y-4">
@@ -595,7 +618,7 @@ export const AdminLayout = ({ children }) => {
             >
               <Bell className="w-4 h-4" />
               {(pendingDepositsCount > 0 || pendingWithdrawalsCount > 0) && (
-                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900 animate-ping"></span>
+                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
               )}
             </button>
 
@@ -616,7 +639,7 @@ export const AdminLayout = ({ children }) => {
         </header>
 
         {/* Dynamic Page Outlet Container */}
-        <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto pb-24 lg:pb-10 transition-colors duration-200">
+        <main key={location.pathname} className="p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto pb-24 lg:pb-10 transition-colors duration-200 animate-fade-up">
           {children || <Outlet />}
         </main>
 

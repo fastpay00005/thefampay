@@ -140,6 +140,12 @@ export const AdminDepositsPage = () => {
                     }`}>
                       {dep.status}
                     </span>
+
+                    {dep.duplicateScreenshotFlag && (
+                      <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-600 text-white">
+                        DUPLICATE SCREENSHOT
+                      </span>
+                    )}
                   </div>
 
                   <div className="text-xs font-mono text-slate-400 flex flex-wrap items-center gap-2">

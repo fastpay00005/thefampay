@@ -307,8 +307,10 @@ export const ProfilePage = () => {
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="e.g. yourname@okhdfcbank or 9876543210@paytm"
-                className={`w-full pl-9 pr-3 py-2.5 rounded-2xl border text-xs font-black font-mono focus:outline-none focus:ring-2 focus:ring-purple-500 ${
-                  isDark ? 'bg-purple-950/20 border-purple-800/40 text-purple-200' : 'bg-purple-50/70 border-purple-200 text-purple-900'
+                className={`w-full pl-9 pr-3 py-2.5 rounded-2xl border text-xs font-black font-mono focus:outline-none focus:ring-2 ${
+                  isFamApp
+                    ? 'bg-[#121215] border-[#2D2D32] text-[#F5A623] focus:ring-[#F5A623]'
+                    : isDark ? 'bg-purple-950/20 border-purple-800/40 text-purple-200 focus:ring-purple-500' : 'bg-purple-50/70 border-purple-200 text-purple-900 focus:ring-purple-500'
                 }`}
               />
             </div>
@@ -441,7 +443,11 @@ export const ProfilePage = () => {
             {!user.pinLocked && (
               <button
                 onClick={() => setShowPinModal(true)}
-                className="text-xs font-black px-3 py-1.5 rounded-xl border bg-purple-50 dark:bg-purple-900/30 text-[#6D28D9] dark:text-purple-300 border-purple-200 dark:border-purple-800/40 active:scale-95 transition-all"
+                className={`text-xs font-black px-3 py-1.5 rounded-xl border active:scale-95 transition-all ${
+                  isFamApp
+                    ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/30 hover:bg-[#F5A623]/25'
+                    : 'bg-purple-50 dark:bg-purple-900/30 text-[#6D28D9] dark:text-purple-300 border-purple-200 dark:border-purple-800/40'
+                }`}
               >
                 Change PIN
               </button>

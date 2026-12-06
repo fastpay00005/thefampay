@@ -343,6 +343,64 @@ export const apiService = {
     });
   },
 
+  async adminGetSubAdmins() {
+    return await safeFetchJson(`${BASE_URL}/admin/sub-admins`);
+  },
+
+  async adminCreateSubAdmin(data) {
+    return await safeFetchJson(`${BASE_URL}/admin/sub-admins`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async adminUpdateSubAdmin(id, data) {
+    return await safeFetchJson(`${BASE_URL}/admin/sub-admins/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async adminResetSubAdminPassword(id, newPassword) {
+    return await safeFetchJson(`${BASE_URL}/admin/sub-admins/${id}/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ newPassword }),
+    });
+  },
+
+  async adminDeleteSubAdmin(id) {
+    return await safeFetchJson(`${BASE_URL}/admin/sub-admins/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async adminGetSellUsers() {
+    return await safeFetchJson(`${BASE_URL}/admin/sell/users`);
+  },
+
+  async adminDisableUserSell(id) {
+    return await safeFetchJson(`${BASE_URL}/admin/sell/users/${id}/disable`, { method: 'POST' });
+  },
+
+  async adminAllowUserSell(id) {
+    return await safeFetchJson(`${BASE_URL}/admin/sell/users/${id}/allow`, { method: 'POST' });
+  },
+
+  async adminSendReward(data) {
+    return await safeFetchJson(`${BASE_URL}/admin/rewards`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async adminGetRewardsHistory() {
+    return await safeFetchJson(`${BASE_URL}/admin/rewards/history`);
+  },
+
   async updateSettings(settingsData) {
     return this.adminUpdateSettings(settingsData);
   },

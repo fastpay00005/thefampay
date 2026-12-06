@@ -35,6 +35,7 @@ export const WithdrawPage = () => {
   const [showPinModal, setShowPinModal] = useState(false);
   const [pin, setPin] = useState('');
   const [verifyingPin, setVerifyingPin] = useState(false);
+  const [withdrawSuccessInfo, setWithdrawSuccessInfo] = useState(null);
 
   const availableBal = Number(user?.inrBalance || 0);
   const minLimit = Number(marketSettings?.minWithdrawalLimit || 100);
@@ -127,6 +128,10 @@ export const WithdrawPage = () => {
       });
 
       if (res.success) {
+        setWithdrawSuccessInfo({
+          amount: Number(withdrawAmount),
+          destination: destinationDetails,
+        });
         showToast('Withdrawal submitted! Funds reserved for payout.', 'success');
         setWithdrawAmount('');
         if (refreshUserData) await refreshUserData();
@@ -144,7 +149,40 @@ export const WithdrawPage = () => {
 
   return (
     <AppShell title="Withdraw INR">
-      <div className="px-4 py-5 space-y-5">
+      <div className="px-4 py-5 space-y-5 animate-fade-up">
+        {withdrawSuccessInfo && (
+          <div
+            onClick={() => setWithdrawSuccessInfo(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-xs rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center animate-success-pop ${
+                isFamApp ? 'bg-[#4FD6A8]/15 text-[#4FD6A8] border border-[#4FD6A8]/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+              }`}>
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <div>
+                <h3 className="text-base font-black tracking-tight">Withdrawal Requested</h3>
+                <p className={`text-xs mt-1 ${themeTokens.mutedText}`}>
+                  <strong className={isFamApp ? 'text-[#F5A623]' : 'text-emerald-500'}>
+                    ₹{withdrawSuccessInfo.amount.toLocaleString('en-IN')}
+                  </strong>{' '}
+                  has been reserved for payout to {withdrawSuccessInfo.destination}.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWithdrawSuccessInfo(null)}
+                className={`w-full py-3 rounded-2xl text-xs font-black active:scale-95 transition-all ${themeTokens.primaryBtn}`}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Dedicated Dual-Page Segmented Tab Switcher (Deposit vs Withdraw) */}
         <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>

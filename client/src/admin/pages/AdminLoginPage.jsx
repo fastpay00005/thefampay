@@ -30,11 +30,11 @@ export const AdminLoginPage = () => {
       const res = await resp.json();
       setLoading(false);
 
-      if (res.success && res.user && res.user.role === 'ADMIN' && res.token && res.token.startsWith('fp.')) {
+      if (res.success && res.user && ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(res.user.role) && res.token && res.token.startsWith('fp.')) {
         localStorage.setItem('fampay_admin_token', res.token);
         localStorage.setItem('fampay_admin_user', JSON.stringify(res.user));
         navigate('/admin');
-      } else if (res.success && res.user && res.user.role !== 'ADMIN') {
+      } else if (res.success && res.user && !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(res.user.role)) {
         setError('Access Denied: Account does not possess administrative privileges.');
       } else {
         setError(res.message || 'Invalid Administrative Credentials. Access Restricted.');
