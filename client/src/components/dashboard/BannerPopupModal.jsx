@@ -60,12 +60,12 @@ export const BannerPopupModal = () => {
   return (
     <div 
       onClick={handleClose}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-300"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
     >
       <div 
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden relative text-white border ${
-          isFamApp ? 'bg-[#1F1F21] border-[#303033]' : 'bg-[#0D1222] border-purple-500/40'
+        className={`w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden relative text-white border animate-modal-pop ${
+          isFamApp ? 'bg-[#18181B] border-[#2D2D32]' : 'bg-[#0D1222] border-purple-500/35'
         }`}
       >
         

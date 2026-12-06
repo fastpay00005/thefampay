@@ -13,7 +13,7 @@ export const ToastNotification = () => {
   return (
     <aside 
       aria-label="Notification"
-      className="fixed top-3 inset-x-0 mx-auto w-full max-w-[360px] px-3 z-[999999] pointer-events-none transition-all duration-300 ease-out"
+      className="fixed top-3 inset-x-0 mx-auto w-full max-w-[360px] px-3 z-[999999] pointer-events-none animate-fade-up"
     >
       <div 
         className={`w-full pointer-events-auto p-3 sm:p-3.5 rounded-2xl shadow-2xl backdrop-blur-xl text-white text-xs font-bold flex items-center gap-2.5 border transition-all ${

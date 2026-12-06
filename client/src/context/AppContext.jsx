@@ -3,7 +3,7 @@ import { authService } from '../services/authService';
 import { apiService } from '../services/apiService';
 import { getThemeTokens } from '../utils/themeStyles';
 
-const AppContext = createContext();
+const AppContext = globalThis.__FAMPAY_APP_CONTEXT__ || (globalThis.__FAMPAY_APP_CONTEXT__ = createContext({}));
 
 export const AppProvider = ({ children }) => {
   // Localization: 'en' | 'hi'
@@ -423,11 +423,17 @@ export const AppProvider = ({ children }) => {
 
   // Perform Real Sign In
   const loginUser = (userData) => {
-    setUser({
-      ...user,
-      ...userData,
-      initials: userData.fullName ? userData.fullName.split(' ').map(n=>n[0]).join('').toUpperCase() : 'FP',
-      isLoggedIn: true,
+    setUser(prev => {
+      const next = {
+        ...prev,
+        ...userData,
+        initials: userData.fullName ? userData.fullName.split(' ').map(n=>n[0]).join('').toUpperCase() : 'FP',
+        isLoggedIn: true,
+      };
+      try {
+        localStorage.setItem('fampay_user', JSON.stringify(next));
+      } catch {}
+      return next;
     });
     setPortfolio(prev => ({
       ...prev,
@@ -1165,4 +1171,4 @@ export const AppProvider = ({ children }) => {
   );
 };
 
-export const useApp = () => useContext(AppContext);
+export const useApp = () => useContext(AppContext) || {};

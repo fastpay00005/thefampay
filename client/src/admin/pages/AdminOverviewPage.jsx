@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
@@ -21,6 +21,7 @@ export const AdminOverviewPage = () => {
   const [showAddUserModal, setShowAddUserModal] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [loadingAction, setLoadingAction] = useState(false);
+  const [hoveredDayIdx, setHoveredDayIdx] = useState(null);
 
   // New User Form State
   const [newUserForm, setNewUserForm] = useState({
@@ -75,6 +76,62 @@ export const AdminOverviewPage = () => {
 
   const totalReferrals = realUsers.reduce((sum, u) => sum + (Number(u.referralCount) || (u.referredBy ? 1 : 0)), 0);
   const totalReferralBonus = realUsers.reduce((sum, u) => sum + (Number(u.referralBonus) || 0), 0);
+
+  // Real 7-Day Time-Series Analytics computed directly from DB transactions
+  const dailySeries = useMemo(() => {
+    const days = [];
+    const now = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      days.push({
+        key,
+        label: d.toLocaleDateString('en-IN', { weekday: 'short' }),
+        dateLabel: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+        deposits: 0,
+        withdrawals: 0,
+        trades: 0,
+        count: 0,
+      });
+    }
+    const dayMap = new Map(days.map((d) => [d.key, d]));
+    for (const tx of transactions) {
+      const rawDate = tx.createdAt || tx.updatedAt;
+      if (!rawDate) continue;
+      const key = new Date(rawDate).toISOString().slice(0, 10);
+      const bucket = dayMap.get(key);
+      if (!bucket) continue;
+      const amt = Number(tx.amountInr ?? tx.amount ?? 0) || 0;
+      bucket.count += 1;
+      if (tx.type === 'DEPOSIT') bucket.deposits += amt;
+      else if (tx.type === 'WITHDRAWAL') bucket.withdrawals += amt;
+      else if (['BUY', 'SELL', 'TOKEN_BUY', 'TOKEN_SELL'].includes(tx.type)) bucket.trades += amt;
+    }
+    const maxVal = Math.max(
+      1,
+      ...days.map((d) => Math.max(d.deposits, d.withdrawals, d.trades))
+    );
+    return { days, maxVal };
+  }, [transactions]);
+
+  // Real Status Breakdown for Donut Ring
+  const statusStats = useMemo(() => {
+    const completed = transactions.filter((t) => t.status === 'COMPLETED').length;
+    const pending = transactions.filter((t) => t.status === 'PENDING').length;
+    const rejected = transactions.filter((t) => t.status === 'REJECTED').length;
+    const total = transactions.length || 1;
+    return {
+      completed,
+      pending,
+      rejected,
+      total: transactions.length,
+      completedPct: Math.round((completed / total) * 100),
+      pendingPct: Math.round((pending / total) * 100),
+      rejectedPct: Math.round((rejected / total) * 100),
+    };
+  }, [transactions]);
 
   // Filter transactions based on query params (e.g. ?filter=buy, ?filter=sell)
   const searchFilter = new URLSearchParams(location.search).get('filter');
@@ -313,60 +370,159 @@ export const AdminOverviewPage = () => {
           </div>
 
           {/* Volume Summary Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
               <span className="text-[10px] font-bold text-slate-400 block">Buy Vol.</span>
-              <span className="text-sm font-black text-blue-500">
+              <span className="text-sm font-black text-blue-500 tabular-nums">
                 ₹{buyOrders.reduce((s, t) => s + (Number(t.amount) || 0), 0).toLocaleString('en-IN')}
               </span>
             </div>
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
               <span className="text-[10px] font-bold text-slate-400 block">Sell Vol.</span>
-              <span className="text-sm font-black text-purple-500">
+              <span className="text-sm font-black text-purple-500 tabular-nums">
                 ₹{sellOrders.reduce((s, t) => s + (Number(t.amount) || 0), 0).toLocaleString('en-IN')}
               </span>
             </div>
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
               <span className="text-[10px] font-bold text-slate-400 block">Settled Deposits</span>
-              <span className="text-sm font-black text-emerald-500">
+              <span className="text-sm font-black text-emerald-500 tabular-nums">
                 ₹{totalDepositsSum.toLocaleString('en-IN')}
               </span>
             </div>
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
               <span className="text-[10px] font-bold text-slate-400 block">Paid Withdrawals</span>
-              <span className="text-sm font-black text-amber-500">
+              <span className="text-sm font-black text-amber-500 tabular-nums">
                 ₹{totalWithdrawalsSum.toLocaleString('en-IN')}
               </span>
             </div>
           </div>
 
-          {/* Visual Activity Bar Representation */}
-          <div className="space-y-2 pt-2">
-            <div className="flex justify-between text-xs font-bold text-slate-400">
-              <span>Traffic Ratio</span>
-              <span>{transactions.length} Total Operations</span>
+          {/* Interactive 7-Day Real Cashflow Bar Chart + Status Donut */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2">
+            {/* 7-Day Bar Chart */}
+            <div className={`md:col-span-8 p-3.5 rounded-xl border relative ${
+              isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50/70 border-slate-200/80'
+            }`}>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-black tracking-tight">7-Day Volume Trend</span>
+                <div className="flex items-center gap-3 text-[10px] font-bold">
+                  <span className="flex items-center gap-1 text-emerald-500">
+                    <span className="w-2 h-2 rounded-sm bg-emerald-500" /> Deposits
+                  </span>
+                  <span className="flex items-center gap-1 text-amber-500">
+                    <span className="w-2 h-2 rounded-sm bg-amber-500" /> Withdrawals
+                  </span>
+                  <span className="flex items-center gap-1 text-blue-500">
+                    <span className="w-2 h-2 rounded-sm bg-blue-500" /> Trades
+                  </span>
+                </div>
+              </div>
+
+              {/* Hover Tooltip */}
+              {hoveredDayIdx !== null && dailySeries.days[hoveredDayIdx] && (
+                <div className={`mb-2 px-3 py-1.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+                  isDark ? 'bg-slate-950 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800 shadow-xs'
+                }`}>
+                  <span className="font-black">
+                    {dailySeries.days[hoveredDayIdx].dateLabel} ({dailySeries.days[hoveredDayIdx].count} tx)
+                  </span>
+                  <div className="flex items-center gap-3 font-mono font-bold tabular-nums">
+                    <span className="text-emerald-500">Dep: ₹{dailySeries.days[hoveredDayIdx].deposits.toLocaleString('en-IN')}</span>
+                    <span className="text-amber-500">Wdr: ₹{dailySeries.days[hoveredDayIdx].withdrawals.toLocaleString('en-IN')}</span>
+                    <span className="text-blue-500">Trd: ₹{dailySeries.days[hoveredDayIdx].trades.toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="h-40 flex items-end justify-between gap-2 pt-3 border-b border-slate-200 dark:border-slate-800 pb-1">
+                {dailySeries.days.map((d, idx) => {
+                  const depH = Math.max(d.deposits > 0 ? 6 : 2, Math.round((d.deposits / dailySeries.maxVal) * 100));
+                  const wdrH = Math.max(d.withdrawals > 0 ? 6 : 2, Math.round((d.withdrawals / dailySeries.maxVal) * 100));
+                  const trdH = Math.max(d.trades > 0 ? 6 : 2, Math.round((d.trades / dailySeries.maxVal) * 100));
+                  const isHovered = hoveredDayIdx === idx;
+                  return (
+                    <div
+                      key={d.key}
+                      onMouseEnter={() => setHoveredDayIdx(idx)}
+                      onMouseLeave={() => setHoveredDayIdx(null)}
+                      className={`flex-1 h-full flex flex-col justify-end items-center gap-1 rounded-lg px-1 transition-colors cursor-pointer ${
+                        isHovered ? (isDark ? 'bg-slate-800/60' : 'bg-slate-200/50') : ''
+                      }`}
+                    >
+                      <div className="w-full h-32 flex items-end justify-center gap-1">
+                        <div
+                          style={{ height: `${depH}%` }}
+                          className="w-2 sm:w-2.5 rounded-t-sm bg-emerald-500/90 transition-all duration-300"
+                        />
+                        <div
+                          style={{ height: `${wdrH}%` }}
+                          className="w-2 sm:w-2.5 rounded-t-sm bg-amber-500/90 transition-all duration-300"
+                        />
+                        <div
+                          style={{ height: `${trdH}%` }}
+                          className="w-2 sm:w-2.5 rounded-t-sm bg-blue-500/90 transition-all duration-300"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex justify-between pt-1.5">
+                {dailySeries.days.map((d) => (
+                  <span key={d.key} className="flex-1 text-center text-[10px] font-bold text-slate-400">
+                    {d.label}
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className="h-3 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex">
-              <div 
-                style={{ width: `${transactions.length ? (buyOrders.length / transactions.length) * 100 : 25}%` }} 
-                className="bg-blue-500 h-full transition-all"
-                title="Buy Orders"
-              />
-              <div 
-                style={{ width: `${transactions.length ? (sellOrders.length / transactions.length) * 100 : 25}%` }} 
-                className="bg-purple-500 h-full transition-all"
-                title="Sell Orders"
-              />
-              <div 
-                style={{ width: `${transactions.length ? (deposits.length / transactions.length) * 100 : 25}%` }} 
-                className="bg-emerald-500 h-full transition-all"
-                title="Deposits"
-              />
-              <div 
-                style={{ width: `${transactions.length ? (withdrawals.length / transactions.length) * 100 : 25}%` }} 
-                className="bg-amber-500 h-full transition-all"
-                title="Withdrawals"
-              />
+
+            {/* Real Order Status Donut */}
+            <div className={`md:col-span-4 p-3.5 rounded-xl border flex flex-col justify-between ${
+              isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50/70 border-slate-200/80'
+            }`}>
+              <span className="text-xs font-black tracking-tight">Order Status Ratio</span>
+
+              <div className="flex items-center justify-center my-2">
+                <div className="relative w-28 h-28 flex items-center justify-center">
+                  <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
+                    <circle
+                      cx="18" cy="18" r="14"
+                      fill="none"
+                      stroke={isDark ? '#1E293B' : '#E2E8F0'}
+                      strokeWidth="4"
+                    />
+                    <circle
+                      cx="18" cy="18" r="14"
+                      fill="none"
+                      stroke="#10B981"
+                      strokeWidth="4"
+                      strokeDasharray={`${statusStats.completedPct} 100`}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <div className="absolute text-center">
+                    <span className="text-base font-black block leading-none tabular-nums">
+                      {statusStats.total}
+                    </span>
+                    <span className="text-[9px] font-bold text-slate-400 uppercase">Orders</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1 text-[11px] font-bold">
+                <div className="flex items-center justify-between">
+                  <span className="text-emerald-500">Completed</span>
+                  <span className="tabular-nums">{statusStats.completed} ({statusStats.completedPct}%)</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-amber-500">Pending</span>
+                  <span className="tabular-nums">{statusStats.pending} ({statusStats.pendingPct}%)</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-rose-500">Rejected</span>
+                  <span className="tabular-nums">{statusStats.rejected} ({statusStats.rejectedPct}%)</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

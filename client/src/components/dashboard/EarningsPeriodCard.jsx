@@ -1,19 +1,46 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TrendingUp } from 'lucide-react';
 
 export const EarningsPeriodCard = () => {
-  const { portfolio, isDark, isFamApp, themeTokens } = useApp();
+  const { portfolio, transactions = [], isDark, isFamApp, themeTokens } = useApp();
   const [period, setPeriod] = useState('ALL'); // 'TODAY', 'WEEK', 'ALL'
 
-  // Dynamic values based on selected period
-  const multiplier = period === 'TODAY' ? 0.15 : period === 'WEEK' ? 0.45 : 1.0;
-  
-  const baseEarnings = Number(portfolio?.totalEarnings || 0);
-  const teamCommission = (baseEarnings * 0.5 * multiplier).toFixed(2);
-  const depositBonus = (baseEarnings * 0.3 * multiplier).toFixed(2);
-  const tradeEarnings = (baseEarnings * 0.2 * multiplier).toFixed(2);
-  const totalPeriodEarnings = (Number(teamCommission) + Number(depositBonus) + Number(tradeEarnings)).toFixed(2);
+  // Real earnings breakdown computed from completed transactions (no fake multipliers)
+  const { teamCommission, depositBonus, tradeEarnings, totalPeriodEarnings } = useMemo(() => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+
+    let comm = 0;
+    let bonus = 0;
+    let trade = 0;
+
+    for (const tx of transactions) {
+      if (tx.status !== 'COMPLETED') continue;
+      const ts = tx.createdAt ? new Date(tx.createdAt).getTime() : 0;
+      if (period === 'TODAY' && ts < startOfToday) continue;
+      if (period === 'WEEK' && ts < sevenDaysAgo) continue;
+
+      const amt = Number(tx.amountInr ?? tx.amount ?? 0) || 0;
+      if (tx.type === 'REFERRAL_BONUS') comm += amt;
+      else if (tx.type === 'SPIN_WIN' || tx.type === 'GIFT' || tx.type === 'TASK_REWARD') bonus += amt;
+      else if (tx.type === 'SELL' || tx.type === 'TOKEN_SELL') trade += amt;
+    }
+
+    const txTotal = comm + bonus + trade;
+    const basePortfolioEarnings = Number(portfolio?.totalEarnings || 0);
+    const total = period === 'ALL' && txTotal === 0 && basePortfolioEarnings > 0
+      ? basePortfolioEarnings
+      : txTotal;
+
+    return {
+      teamCommission: comm.toFixed(2),
+      depositBonus: bonus.toFixed(2),
+      tradeEarnings: trade.toFixed(2),
+      totalPeriodEarnings: total.toFixed(2),
+    };
+  }, [transactions, period, portfolio?.totalEarnings]);
 
   return (
     <div className="px-4 py-1.5">

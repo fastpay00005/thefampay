@@ -5,6 +5,7 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJ
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
+    flowType: 'pkce',
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true
@@ -25,13 +26,20 @@ export async function signInWithGoogle(referralCode = '') {
   }
 
   const redirectUrl = `${window.location.origin}/auth/callback`;
+  const isInIframe = (() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  })();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
       redirectTo: redirectUrl,
+      skipBrowserRedirect: isInIframe,
       queryParams: {
-        access_type: 'offline',
         prompt: 'select_account'
       }
     }
@@ -39,6 +47,16 @@ export async function signInWithGoogle(referralCode = '') {
 
   if (error) {
     throw error;
+  }
+
+  // Google OAuth breaks with 400 malformed inside Chrome extension/simulator iframes;
+  // open top-level window when running inside an iframe.
+  if (isInIframe && data?.url) {
+    try {
+      window.top.location.href = data.url;
+    } catch {
+      window.open(data.url, '_blank', 'noopener,noreferrer');
+    }
   }
 
   return data;

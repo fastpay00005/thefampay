@@ -7,10 +7,10 @@ export const LogoutModal = ({ isOpen, onClose, onConfirm }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-      <div className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center space-y-4 relative border animate-scale-up ${
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in">
+      <div className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center space-y-4 relative border animate-modal-pop ${
         isFamApp
-          ? 'bg-[#1F1F21] border-[#303033] text-white'
+          ? 'bg-[#18181B] border-[#2D2D32] text-white'
           : isDark
           ? 'bg-[#0E1528] border-slate-800 text-white'
           : 'bg-white border-purple-100 text-slate-900'
@@ -19,20 +19,22 @@ export const LogoutModal = ({ isOpen, onClose, onConfirm }) => {
         {/* Close Button */}
         <button
           onClick={onClose}
-          className={`absolute top-4 right-4 p-1 rounded-full transition-colors ${
-            isFamApp ? 'text-[#A6A6A6] hover:text-white hover:bg-[#2A2A2D]' : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+          className={`absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+            isFamApp ? 'text-[#A6A6A6] hover:text-white bg-[#26262B]' : isDark ? 'text-slate-400 hover:text-white bg-slate-800' : 'text-slate-400 hover:text-slate-700 bg-slate-100'
           }`}
         >
-          <X className="w-4 h-4" />
+          <X className="w-3.5 h-3.5" />
         </button>
 
-        {/* Premium Logout Icon */}
-        <div className={`w-16 h-16 rounded-3xl flex items-center justify-center mx-auto shadow-lg ${
+        {/* Clean Logout Icon */}
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto ${
           isFamApp
-            ? 'bg-[#F5A623] text-black shadow-[#F5A623]/20'
-            : 'bg-gradient-to-tr from-rose-500 to-purple-600 text-white shadow-rose-500/25'
+            ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30'
+            : isDark
+            ? 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
+            : 'bg-rose-50 text-rose-600 border border-rose-100'
         }`}>
-          <LogOut className="w-8 h-8" />
+          <LogOut className="w-6 h-6" />
         </div>
 
         <div>

@@ -25,19 +25,12 @@ export const ProfileCompletionModal = () => {
       return;
     }
 
-    // Check if 24 hours have elapsed since account creation
-    const createdTimestamp = user.createdAt ? new Date(user.createdAt).getTime() : 0;
-    const hoursElapsed = (Date.now() - createdTimestamp) / (1000 * 60 * 60);
-
-    // Check if user snoozed the reminder within the last hour
+    // Check if user snoozed the reminder temporarily
     const snoozedUntil = parseInt(localStorage.getItem('fampay_profile_snooze') || '0', 10);
     const isSnoozed = Date.now() < snoozedUntil;
 
-    // Check for explicit test trigger in sessionStorage
-    const isTestTriggered = sessionStorage.getItem('fampay_trigger_profile_modal') === 'true';
-
-    // Show popup if 24 hours have passed OR explicitly triggered for test
-    if ((hoursElapsed >= 24 || isTestTriggered) && !isSnoozed) {
+    // Immediately prompt Google / mobile-less users to enter Name & Mobile Number
+    if (!isSnoozed) {
       setFullName(user.fullName && user.fullName !== 'FamPay User' ? user.fullName : '');
       setIsOpen(true);
     }
@@ -94,9 +87,9 @@ export const ProfileCompletionModal = () => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className={`w-full max-w-[400px] rounded-3xl p-6 shadow-2xl border relative space-y-4 ${
-        isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : 'bg-white border-purple-100'
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-backdrop-in">
+      <div className={`w-full max-w-[400px] rounded-3xl p-6 shadow-2xl border relative space-y-4 animate-modal-pop ${
+        isFamApp ? 'bg-[#18181B] border-[#2D2D32] text-white' : 'bg-white border-purple-100'
       }`}>
         
         {/* Top Dismiss / Snooze */}

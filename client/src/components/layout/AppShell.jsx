@@ -223,8 +223,8 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
 
         {/* Support Modal Popup (PDF §2.19) */}
         {showSupportModal && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-            <div className={`w-full max-w-sm rounded-3xl p-6 shadow-2xl border space-y-5 text-center relative ${themeTokens.modalBg}`}>
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in">
+            <div className={`w-full max-w-sm rounded-3xl p-6 shadow-2xl border space-y-5 text-center relative animate-modal-pop ${themeTokens.modalBg}`}>
               <button
                 onClick={() => setShowSupportModal(false)}
                 className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800/40 hover:bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center transition-colors"

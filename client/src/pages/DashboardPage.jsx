@@ -20,7 +20,7 @@ export const DashboardPage = () => {
 
   return (
     <AppShell>
-      <div className="space-y-1.5 pt-1">
+      <div className="space-y-1.5 pt-1 animate-fade-up">
         {/* Mandatory Home Announcement Popup Modal (If Active) */}
         <BannerPopupModal />
 

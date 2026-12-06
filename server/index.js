@@ -1065,10 +1065,37 @@ app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
   return res.json({ success: true, message: 'PIN verified successfully' });
 });
 
-// Execute Token Buy or Sell Order
+// Per-user in-process mutex to prevent concurrent balance/spin double-spend race conditions
+const userLocks = new Map();
+async function withUserLock(userId, fn) {
+  const key = String(userId || '');
+  const prev = userLocks.get(key) || Promise.resolve();
+  let release;
+  const next = new Promise((resolve) => { release = resolve; });
+  userLocks.set(key, prev.then(() => next));
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (userLocks.get(key) === next) {
+      userLocks.delete(key);
+    }
+  }
+}
+
+// Execute Token Buy or Sell Order (Server-Authoritative Pricing & Mutex Protected)
 app.post('/api/user/trade', requireUserAuth, async (req, res) => {
-  const { userId, action, currency, amount, rate, bonusPercent = 2, chain } = req.body;
+  const { userId, action, currency = 'INR', amount, chain } = req.body;
   if (!assertSelfOrAdmin(req, res, userId)) return;
+  if (action !== 'BUY' && action !== 'SELL') {
+    return res.status(400).json({ success: false, message: 'Invalid trade action. Must be BUY or SELL.' });
+  }
+  if (currency !== 'INR' && currency !== 'USDT') {
+    return res.status(400).json({ success: false, message: 'Invalid currency. Must be INR or USDT.' });
+  }
+
+  return withUserLock(userId, async () => {
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1086,6 +1113,13 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
       message: 'Account Paused: Your account trading features are temporarily paused. Contact Support.'
     });
   }
+
+  const appSettings = await getAppSettings();
+  const rates = appSettings?.rates || {};
+  const serverBuyRate = Number(rates.tokenBuyPrice || rates.appRate || 100);
+  const serverSellRate = Number(rates.tokenSellPrice || rates.marketRate || 98);
+  const serverUsdtRate = Number(rates.usdtInrRate || 88.5);
+  const serverBonusPercent = Math.max(0, Number(rates.extraBonusPercent ?? 2));
 
   // Sell-specific validations
   if (action === 'SELL') {
@@ -1110,8 +1144,7 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
         message: 'Security PIN is locked. You cannot sell until reset by Admin.'
       });
     }
-    const appSettings = await getAppSettings();
-    if (appSettings?.rates?.globalSellEnabled === false) {
+    if (rates.globalSellEnabled === false) {
       return res.status(403).json({
         success: false,
         message: 'Token selling is temporarily paused globally by Admin.'
@@ -1120,9 +1153,9 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
   }
 
   const numAmount = Number(amount);
-  const numRate = Number(rate || 100);
+  const numRate = action === 'BUY' ? serverBuyRate : serverSellRate;
 
-  if (isNaN(numAmount) || numAmount <= 0 || !isFinite(numAmount)) {
+  if (isNaN(numAmount) || numAmount <= 0 || !isFinite(numAmount) || numRate <= 0) {
     return res.status(400).json({
       success: false,
       message: 'Security Alert: Trade amount must be a positive valid number.'
@@ -1135,7 +1168,7 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
   let tradeTokens = 0;
   let tradeInr = 0;
 
-  // Buy or Sell order processing
+  // Buy or Sell order processing using server-authoritative rates
   if (action === 'BUY') {
     if (currency === 'INR') {
       if (newInr < numAmount) {
@@ -1146,7 +1179,7 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
       }
       newInr -= numAmount;
       const baseTokens = numAmount / numRate;
-      const bonusTokens = (baseTokens * (bonusPercent || 2)) / 100;
+      const bonusTokens = (baseTokens * serverBonusPercent) / 100;
       tradeTokens = baseTokens + bonusTokens;
       newToken += tradeTokens;
       tradeInr = numAmount;
@@ -1158,14 +1191,20 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
         });
       }
       newUsdt -= numAmount;
-      const baseTokens = (numAmount * 88.5) / numRate;
-      const bonusTokens = (baseTokens * (bonusPercent || 2)) / 100;
+      const baseTokens = (numAmount * serverUsdtRate) / numRate;
+      const bonusTokens = (baseTokens * serverBonusPercent) / 100;
       tradeTokens = baseTokens + bonusTokens;
       newToken += tradeTokens;
-      tradeInr = numAmount * 88.5;
+      tradeInr = numAmount * serverUsdtRate;
     }
   } else if (action === 'SELL') {
-    const qtyToSell = req.body.tokenQuantity ? Number(req.body.tokenQuantity) : (numAmount / numRate);
+    const qtyToSell = req.body.tokenQuantity !== undefined ? Number(req.body.tokenQuantity) : (numAmount / numRate);
+    if (isNaN(qtyToSell) || qtyToSell <= 0 || !isFinite(qtyToSell)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Security Alert: Sell token quantity must be a positive valid number.'
+      });
+    }
     if (newToken < qtyToSell) {
       return res.status(400).json({
         success: false,
@@ -1180,7 +1219,7 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
 
   // Calculate volume accurately
   const tradeValueInr = action === 'BUY'
-    ? (currency === 'INR' ? numAmount : numAmount * 88.5)
+    ? (currency === 'INR' ? numAmount : numAmount * serverUsdtRate)
     : tradeInr;
   const currentVolume = Number(user.tradingVolume || 0);
   const newVolume = currentVolume + (isNaN(tradeValueInr) ? 0 : tradeValueInr);
@@ -1235,6 +1274,7 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
       spinChances: chances
     }
   });
+  });
 });
 
 // Submit Deposit Request (with screenshot uploaded to Supabase Storage)
@@ -1255,19 +1295,30 @@ app.post('/api/user/deposit', requireUserAuth, async (req, res) => {
     return res.status(403).json({ success: false, message: 'Deposits are temporarily paused on your account. Contact Support.' });
   }
 
-  if (!amount || Number(amount) <= 0) return res.status(400).json({ success: false, message: 'Invalid deposit amount' });
-  if (!refNumber) return res.status(400).json({ success: false, message: 'UTR / Transaction Reference is required' });
+  const depAmount = Number(amount);
+  const appSettings = await getAppSettings();
+  const minDeposit = Number(appSettings?.general?.minDeposit ?? 500);
+  if (isNaN(depAmount) || !isFinite(depAmount) || depAmount <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid deposit amount' });
+  }
+  if (depAmount < minDeposit && currency === 'INR') {
+    return res.status(400).json({ success: false, message: `Minimum deposit amount is ₹${minDeposit}.` });
+  }
+  const cleanRef = typeof refNumber === 'string' ? refNumber.trim() : '';
+  if (cleanRef.length < 6) {
+    return res.status(400).json({ success: false, message: 'Valid UTR / Transaction Reference (min 6 chars) is required' });
+  }
 
   const tx = await addTransaction({
     userId: user.id,
     userName: user.fullName,
     userEmail: user.email,
     type: 'DEPOSIT',
-    amount: Number(amount),
+    amount: depAmount,
     currency,
     method,
     status: 'PENDING',
-    refNumber,
+    refNumber: cleanRef,
     proofUrl: proofUrl || '',
     channelLabel: channelLabel || 'Deposit Channel'
   });
@@ -1283,6 +1334,11 @@ app.post('/api/user/deposit', requireUserAuth, async (req, res) => {
 app.post('/api/user/withdraw', requireUserAuth, async (req, res) => {
   const { userId, amount, currency = 'INR', method, destinationDetails, pin } = req.body;
   if (!assertSelfOrAdmin(req, res, userId)) return;
+  if (currency !== 'INR' && currency !== 'USDT') {
+    return res.status(400).json({ success: false, message: 'Invalid currency. Must be INR or USDT.' });
+  }
+
+  return withUserLock(userId, async () => {
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1305,7 +1361,8 @@ app.post('/api/user/withdraw', requireUserAuth, async (req, res) => {
     return res.status(403).json({ success: false, message: 'Admin Approval Required: Please add and verify a payout account in the Tool tab first.' });
   }
 
-  if (user.transactionPin && pin && user.transactionPin !== pin) {
+  const expectedPin = user.transactionPin || user.securityPin;
+  if (expectedPin && (!pin || String(expectedPin) !== String(pin))) {
     return res.status(400).json({ success: false, message: 'Invalid 4-digit Security PIN' });
   }
 
@@ -1342,12 +1399,18 @@ app.post('/api/user/withdraw', requireUserAuth, async (req, res) => {
     message: 'Withdrawal request created successfully! Admin will process payout.',
     transaction: tx
   });
+  });
 });
 
 // Dedicated Withdrawal Route (PDF §2.13)
 app.post('/api/withdrawals', requireUserAuth, async (req, res) => {
   const { userId, amount, currency = 'INR', method = 'UPI', destinationDetails, pin } = req.body;
   if (!assertSelfOrAdmin(req, res, userId)) return;
+  if (currency !== 'INR' && currency !== 'USDT') {
+    return res.status(400).json({ success: false, message: 'Invalid currency. Must be INR or USDT.' });
+  }
+
+  return withUserLock(userId, async () => {
   const user = await findUserById(userId);
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1409,6 +1472,7 @@ app.post('/api/withdrawals', requireUserAuth, async (req, res) => {
     message: 'Withdrawal request created successfully! Admin will process payout.',
     transaction: tx
   });
+  });
 });
 
 // PDF §2.9: Bind/Edit Telegram Handle
@@ -1419,7 +1483,7 @@ app.patch('/api/users/telegram', requireUserAuth, async (req, res) => {
   const cleanHandle = telegramHandle ? telegramHandle.trim().replace(/^@/, '') : '';
   const updated = await updateUserRecord(userId, { telegramHandle: cleanHandle ? `@${cleanHandle}` : '' });
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
-  return res.json({ success: true, message: 'Telegram handle updated successfully!', user: updated });
+  return res.json({ success: true, message: 'Telegram handle updated successfully!', user: sanitizeUser(updated) });
 });
 
 // ==========================================
@@ -1472,11 +1536,18 @@ app.get('/api/user/spin/config', async (req, res) => {
   }
 });
 
-// 2. Buy Spins Using Wallet Balance (₹50 / spin)
+// 2. Buy Spins Using Wallet Balance (Server-Authoritative Price & Mutex Protected)
 app.post('/api/user/spin/buy', requireUserAuth, async (req, res) => {
   try {
     const { userId, count = 1 } = req.body;
     if (!assertSelfOrAdmin(req, res, userId)) return;
+
+    const parsedCount = Number(count);
+    if (!Number.isInteger(parsedCount) || parsedCount < 1 || parsedCount > 100) {
+      return res.status(400).json({ success: false, message: 'Spin count must be a whole number between 1 and 100.' });
+    }
+
+    return await withUserLock(userId, async () => {
     const user = await findUserById(userId);
 
     if (!user) return res.status(404).json({ success: false, message: 'User account not found' });
@@ -1494,7 +1565,7 @@ app.post('/api/user/spin/buy', requireUserAuth, async (req, res) => {
     }
 
     const spinPrice = Number(spinSettings.spinPrice) > 0 ? Number(spinSettings.spinPrice) : 50;
-    const buyCount = Math.max(1, parseInt(count, 10) || 1);
+    const buyCount = parsedCount;
     const totalCost = buyCount * spinPrice;
 
     if (Number(user.inrBalance || 0) < totalCost) {
@@ -1543,16 +1614,18 @@ app.post('/api/user/spin/buy', requireUserAuth, async (req, res) => {
       newBalance,
       purchasedCount: buyCount
     });
+    });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// 3. Play Lucky Spin (Verified Server-Side Odds & Deterministic Result)
+// 3. Play Lucky Spin (Verified Server-Side Odds, Mutex Protected)
 app.post('/api/user/spin', requireUserAuth, async (req, res) => {
   try {
     const { userId } = req.body;
     if (!assertSelfOrAdmin(req, res, userId)) return;
+    return await withUserLock(userId, async () => {
     const user = await findUserById(userId);
 
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
@@ -1656,6 +1729,7 @@ app.post('/api/user/spin', requireUserAuth, async (req, res) => {
       message: wonAmount > 0
         ? `🎉 Awesome! You won ${wonPrize.label} in cash reward!`
         : 'Better luck next time! Spin again to win big cash prizes.'
+    });
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -1958,7 +2032,7 @@ app.put('/api/admin/users/:id/fund-lock', async (req, res) => {
   return res.json({
     success: true,
     message: `User funds successfully ${locked ? 'LOCKED' : 'UNLOCKED'}!`,
-    user: updated
+    user: sanitizeUser(updated)
   });
 });
 
@@ -1982,7 +2056,7 @@ app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
   return res.json({
     success: true,
     message: `PIN reset successfully to ${newPin} and unlock cleared!`,
-    user: updated
+    user: sanitizeUser(updated)
   });
 });
 
@@ -2005,7 +2079,7 @@ app.put('/api/admin/users/:id/sell-toggle', async (req, res) => {
   return res.json({
     success: true,
     message: `Selling permission ${isAllowed ? 'ENABLED' : 'PAUSED'} for user!`,
-    user: updated
+    user: sanitizeUser(updated)
   });
 });
 
@@ -2028,7 +2102,7 @@ app.put('/api/admin/users/:id/deposit-toggle', async (req, res) => {
   return res.json({
     success: true,
     message: `Deposit permission ${isAllowed ? 'ALLOWED' : 'PAUSED'} for user!`,
-    user: updated
+    user: sanitizeUser(updated)
   });
 });
 
@@ -2054,7 +2128,7 @@ app.put('/api/admin/users/:id/account-pause', async (req, res) => {
   return res.json({
     success: true,
     message: `User account is now ${isPaused ? 'PAUSED' : 'ACTIVE'}!`,
-    user: updated
+    user: sanitizeUser(updated)
   });
 });
 
@@ -2144,7 +2218,7 @@ app.put('/api/admin/users/:id/balance', async (req, res) => {
   return res.json({
     success: true,
     message: creditedInr > 0 ? `Gift of ₹${creditedInr.toLocaleString('en-IN')} added and notification sent!` : 'User balance adjusted successfully!',
-    user: updated
+    user: sanitizeUser(updated)
   });
 });
 
@@ -2174,7 +2248,7 @@ app.put('/api/admin/users/:id/status', async (req, res) => {
     });
   }
 
-  return res.json({ success: true, message: `User status set to ${newStatus.toUpperCase()}`, user: updated });
+  return res.json({ success: true, message: `User status set to ${newStatus.toUpperCase()}`, user: sanitizeUser(updated) });
 });
 
 // Admin: All Transactions

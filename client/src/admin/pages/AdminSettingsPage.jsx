@@ -595,7 +595,6 @@ export const AdminSettingsPage = () => {
             if (res.success) {
               if (res.token && res.token.startsWith('fp.')) {
                 localStorage.setItem('fampay_admin_token', res.token);
-                localStorage.setItem('fampay_token', res.token);
               }
               if (res.admin) {
                 localStorage.setItem('fampay_admin_user', JSON.stringify(res.admin));

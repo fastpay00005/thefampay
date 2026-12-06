@@ -484,8 +484,13 @@ export async function getAllUsers() {
 
 export async function findUserByEmailOrMobile(identifier) {
   const users = await getAllUsers();
-  const ident = identifier.toLowerCase().trim();
-  return users.find(u => u.email.toLowerCase() === ident || u.mobile.trim() === identifier.trim());
+  const raw = String(identifier || '').trim();
+  if (!raw) return null;
+  const ident = raw.toLowerCase();
+  return users.find(u =>
+    (u.email && u.email.toLowerCase() === ident) ||
+    (u.mobile && u.mobile.trim() !== '' && u.mobile.trim() === raw)
+  );
 }
 
 export async function findUserById(id) {
@@ -532,8 +537,14 @@ export async function createNewUser(userData) {
     }
   }
 
+  let uniqueId = '';
+  const existingIds = new Set(allUsersList.map(u => u.id));
+  do {
+    uniqueId = `USR-${Math.floor(1000 + Math.random() * 9000)}`;
+  } while (existingIds.has(uniqueId));
+
   const newUser = {
-    id: `USR-${Math.floor(100 + Math.random() * 900)}`,
+    id: uniqueId,
     uid: randomUid,
     fullName: userData.fullName || 'FamPay User',
     email: (userData.email || '').toLowerCase().trim(),

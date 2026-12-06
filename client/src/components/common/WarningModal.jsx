@@ -19,24 +19,25 @@ export const WarningModal = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-      <div className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl border text-center relative overflow-hidden transition-all ${
-        isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-rose-100 text-slate-900'
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in">
+      <div className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl border text-center relative overflow-hidden animate-modal-pop ${
+        isFamApp ? 'bg-[#18181B] border-[#2D2D32] text-white' : isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-rose-100 text-slate-900'
       }`}>
-        {/* Ambient Top Glow */}
-        <div className="absolute -top-10 -right-10 w-28 h-28 bg-rose-500/15 rounded-full blur-xl pointer-events-none" />
-
         <button 
           type="button"
           onClick={closeWarningModal}
-          className="absolute right-4 top-4 text-slate-400 hover:text-slate-200 p-1 rounded-full transition-colors"
+          className={`absolute right-4 top-4 w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+            isFamApp ? 'bg-[#26262B] text-[#A6A6A6] hover:text-white' : isDark ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-slate-100 text-slate-400 hover:text-slate-700'
+          }`}
         >
-          <X className="w-4 h-4" />
+          <X className="w-3.5 h-3.5" />
         </button>
 
-        {/* Big Warning Icon */}
-        <div className="w-16 h-16 rounded-3xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-4 text-rose-500 shadow-sm animate-pulse">
-          <ShieldAlert className="w-9 h-9" />
+        {/* Clean Warning Icon */}
+        <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto mb-4 ${
+          isFamApp ? 'bg-rose-500/12 border-rose-500/25 text-rose-400' : 'bg-rose-500/10 border-rose-500/20 text-rose-500'
+        }`}>
+          <ShieldAlert className="w-7 h-7" />
         </div>
 
         <h3 className={`text-base font-black tracking-tight leading-snug ${isDark ? 'text-white' : 'text-slate-900'}`}>

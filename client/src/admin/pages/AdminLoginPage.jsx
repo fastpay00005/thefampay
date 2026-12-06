@@ -22,12 +22,16 @@ export const AdminLoginPage = () => {
     setError('');
 
     try {
-      const res = await authService.login(email.trim(), password);
+      const resp = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: email.trim(), password }),
+      });
+      const res = await resp.json();
       setLoading(false);
 
       if (res.success && res.user && res.user.role === 'ADMIN' && res.token && res.token.startsWith('fp.')) {
         localStorage.setItem('fampay_admin_token', res.token);
-        localStorage.setItem('fampay_token', res.token);
         localStorage.setItem('fampay_admin_user', JSON.stringify(res.user));
         navigate('/admin');
       } else if (res.success && res.user && res.user.role !== 'ADMIN') {

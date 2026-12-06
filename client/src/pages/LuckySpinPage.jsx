@@ -59,18 +59,10 @@ export const LuckySpinPage = () => {
   const [selectedPackCount, setSelectedPackCount] = useState(1);
   const [isBuying, setIsBuying] = useState(false);
 
-  // History Tab & Live Winners
+  // History Tab
   const [activeTab, setActiveTab] = useState('wheel'); // 'wheel' | 'history'
   const [userHistory, setUserHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
-
-  // Live winners simulated ticker for excitement
-  const [recentWinners, setRecentWinners] = useState([
-    { id: '1', user: 'FP-8192', prize: '₹500', time: '1m ago', color: 'text-amber-400' },
-    { id: '2', user: 'FP-4301', prize: '₹100', time: '3m ago', color: 'text-emerald-400' },
-    { id: '3', user: 'FP-9023', prize: '₹50', time: '5m ago', color: 'text-purple-400' },
-    { id: '4', user: 'FP-1149', prize: '₹200', time: '8m ago', color: 'text-blue-400' },
-  ]);
 
   // Audio Synthesizer Functions (Pure Web Audio API - zero assets required)
   const playTickSound = () => {
@@ -598,34 +590,31 @@ export const LuckySpinPage = () => {
               </button>
             </div>
 
-            {/* 5. LIVE ACTIVITY FEED OF RECENT WINNERS */}
-            <div className={`rounded-3xl p-4 border space-y-3 ${cardStyle}`}>
+            {/* 5. TRANSPARENT PRIZE SEGMENTS LIST (Real Wheel Config) */}
+            <div className={`rounded-2xl p-4 border space-y-3 ${cardStyle}`}>
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black flex items-center gap-1.5">
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  <span>Live Winners Activity</span>
+                  <Trophy className={`w-4 h-4 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-500'}`} />
+                  <span>Available Wheel Prizes</span>
                 </h4>
-                <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  <span>LIVE</span>
+                <span className={`text-[10px] font-bold ${isFamApp ? 'text-[#A1A1AA]' : 'text-slate-400'}`}>
+                  {prizes.length} Segments
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {recentWinners.map((w) => (
-                  <div key={w.id} className="py-2 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-purple-500/20 text-purple-300 flex items-center justify-center font-mono font-bold text-[10px]">
-                        FP
-                      </div>
-                      <span className="font-mono font-bold">{w.user}</span>
-                      <span className="text-slate-400 text-[10px]">won</span>
-                      <span className={`font-black ${w.color}`}>{w.prize}</span>
-                    </div>
-                    <span className="text-[10px] text-slate-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {w.time}
-                    </span>
+              <div className="grid grid-cols-2 gap-2">
+                {prizes.map((p, idx) => (
+                  <div
+                    key={p.id || idx}
+                    className={`px-3 py-2 rounded-xl border flex items-center justify-between text-xs ${
+                      isFamApp ? 'bg-[#121215] border-[#27272A]' : isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200/80'
+                    }`}
+                  >
+                    <span className="font-bold truncate">{p.label}</span>
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: p.color || '#7C3AED' }}
+                    />
                   </div>
                 ))}
               </div>
