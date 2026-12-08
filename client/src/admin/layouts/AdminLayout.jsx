@@ -2,12 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { apiService } from '../../services/apiService';
 import { 
   LayoutDashboard, Users, ArrowLeftRight, 
   ArrowDownLeft, ArrowUpRight, Bell, FileText, 
   Settings, ChevronLeft, ChevronRight, LogOut, 
   Zap, RefreshCw, Menu, X, Shield, CheckCircle2,
-  ChevronDown, CreditCard, ShieldCheck, Image, AlertTriangle, RotateCw, ExternalLink, Gift
+  ChevronDown, CreditCard, ShieldCheck, Image, AlertTriangle, RotateCw, ExternalLink, Gift,
+  Eye, Smartphone, Clock
 } from 'lucide-react';
 
 export const AdminLayout = ({ children }) => {
@@ -22,6 +24,57 @@ export const AdminLayout = ({ children }) => {
   const [ordersOpen, setOrdersOpen] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const sidebarNavRef = useRef(null);
+
+  // Live Admin Order & Deposit Notification Center
+  const [adminNotifs, setAdminNotifs] = useState([]);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [livePushToast, setLivePushToast] = useState(null);
+  const [inspectedNotif, setInspectedNotif] = useState(null);
+  const latestNotifIdRef = useRef(null);
+
+  const fetchAdminNotifs = async (isInitial = false) => {
+    try {
+      const res = await apiService.adminGetNotifications();
+      if (res?.success && Array.isArray(res.notifications)) {
+        setAdminNotifs(res.notifications);
+        setUnreadNotifCount(Number(res.unreadCount || 0));
+        const newest = res.notifications[0];
+        if (newest && latestNotifIdRef.current && newest.id !== latestNotifIdRef.current && !newest.read) {
+          setLivePushToast(newest);
+          setTimeout(() => {
+            setLivePushToast(prev => (prev?.id === newest.id ? null : prev));
+          }, 9000);
+        }
+        if (newest) {
+          latestNotifIdRef.current = newest.id;
+        } else if (isInitial) {
+          latestNotifIdRef.current = 'EMPTY';
+        }
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    fetchAdminNotifs(true);
+    const timer = setInterval(() => fetchAdminNotifs(false), 8000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handleOpenNotifDetail = async (notif) => {
+    setInspectedNotif(notif);
+    setNotifDropdownOpen(false);
+    setLivePushToast(null);
+    if (!notif.read) {
+      await apiService.adminMarkNotificationRead(notif.id);
+      fetchAdminNotifs(false);
+    }
+  };
+
+  const handleMarkAllNotifsRead = async () => {
+    await apiService.adminMarkAllNotificationsRead();
+    fetchAdminNotifs(false);
+  };
 
   // Preserve sidebar scroll position across navigation and clicks
   useEffect(() => {
@@ -605,22 +658,94 @@ export const AdminLayout = ({ children }) => {
               <span>Refresh Data</span>
             </button>
 
-            {/* Notification Direct Link */}
-            <button
-              type="button"
-              onClick={() => navigate('/admin/broadcast')}
-              className={`p-2.5 rounded-xl border relative transition-all active:scale-95 ${
-                isDark 
-                  ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800' 
-                  : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
-              }`}
-              title="Broadcast & Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              {(pendingDepositsCount > 0 || pendingWithdrawalsCount > 0) && (
-                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+            {/* Live Admin Notification Bell + Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifDropdownOpen(prev => !prev)}
+                className={`p-2.5 rounded-xl border relative transition-all active:scale-95 ${
+                  isDark 
+                    ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800' 
+                    : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                }`}
+                title="Live Order & Deposit Notifications"
+              >
+                <Bell className={`w-4 h-4 ${unreadNotifCount > 0 ? 'text-amber-500 animate-pulse' : ''}`} />
+                {(unreadNotifCount > 0 || pendingDepositsCount > 0 || pendingWithdrawalsCount > 0) && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+                    {unreadNotifCount > 0 ? unreadNotifCount : (pendingDepositsCount + pendingWithdrawalsCount)}
+                  </span>
+                )}
+              </button>
+
+              {notifDropdownOpen && (
+                <div className={`absolute right-0 mt-2 w-96 max-w-[90vw] rounded-2xl border shadow-2xl z-50 overflow-hidden animate-fade-up ${
+                  isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                }`}>
+                  <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Bell className="w-4 h-4 text-blue-500" />
+                      <span className="text-xs font-black uppercase tracking-wider">Live Order Alerts</span>
+                    </div>
+                    {unreadNotifCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllNotifsRead}
+                        className="text-[11px] font-bold text-blue-500 hover:underline"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
+                    {adminNotifs.length === 0 ? (
+                      <div className="p-6 text-center text-xs text-slate-400">
+                        No order pick or deposit alerts yet.
+                      </div>
+                    ) : (
+                      adminNotifs.slice(0, 15).map((n) => (
+                        <div
+                          key={n.id}
+                          className={`p-3.5 transition-colors flex items-start justify-between gap-3 ${
+                            !n.read ? (isDark ? 'bg-blue-500/10' : 'bg-blue-50/70') : ''
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
+                                n.type === 'ORDER_PICKED'
+                                  ? 'bg-amber-500/15 text-amber-500'
+                                  : 'bg-emerald-500/15 text-emerald-500'
+                              }`}>
+                                {n.type === 'ORDER_PICKED' ? 'Order Picked' : 'Deposit Proof'}
+                              </span>
+                              {n.selectedTool && (
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
+                                  {n.selectedTool}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs font-bold mt-1 leading-snug">{n.message}</p>
+                            <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenNotifDetail(n)}
+                            className="shrink-0 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>View Details</span>
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
               )}
-            </button>
+            </div>
 
             {/* Platform Settings Quick Link */}
             <button
@@ -717,6 +842,136 @@ export const AdminLayout = ({ children }) => {
           <span>More</span>
         </button>
       </nav>
+
+      {/* Live Push Notification Toast */}
+      {livePushToast && (
+        <div className="fixed top-5 right-5 z-[60] max-w-sm w-full animate-fade-up">
+          <div className={`p-4 rounded-2xl border shadow-2xl backdrop-blur-md flex items-start gap-3 ${
+            isDark ? 'bg-[#111C44]/95 border-blue-500/40 text-white' : 'bg-white/95 border-blue-200 text-slate-900'
+          }`}>
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              livePushToast.type === 'ORDER_PICKED' ? 'bg-amber-500/20 text-amber-500' : 'bg-emerald-500/20 text-emerald-500'
+            }`}>
+              <Bell className="w-5 h-5 animate-bounce" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-black tracking-tight">{livePushToast.title}</p>
+              <p className="text-[11px] opacity-80 mt-0.5 leading-snug">{livePushToast.message}</p>
+              <div className="flex items-center gap-2 mt-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleOpenNotifDetail(livePushToast)}
+                  className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition-all active:scale-95"
+                >
+                  <Eye className="w-3 h-3" />
+                  <span>View Details</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLivePushToast(null)}
+                  className="px-2 py-1 rounded-lg text-[11px] font-semibold opacity-60 hover:opacity-100"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* View Details Modal for Picked Order / Submitted Deposit */}
+      {inspectedNotif && (
+        <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setInspectedNotif(null)}>
+          <div
+            className={`max-w-md w-full rounded-3xl border p-6 shadow-2xl space-y-4 animate-fade-up ${
+              isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                  inspectedNotif.type === 'ORDER_PICKED' ? 'bg-amber-500/15 text-amber-500' : 'bg-emerald-500/15 text-emerald-500'
+                }`}>
+                  <Smartphone className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black">{inspectedNotif.title}</h3>
+                  <p className="text-[11px] text-slate-400">Order #{inspectedNotif.orderId || 'N/A'}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInspectedNotif(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-500/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className={`rounded-2xl p-4 space-y-2.5 text-xs border ${
+              isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+            }`}>
+              <div className="flex justify-between">
+                <span className="text-slate-400">User Name</span>
+                <span className="font-bold">{inspectedNotif.userName || 'FamPay User'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">User ID / UID</span>
+                <span className="font-mono font-bold text-blue-500">{inspectedNotif.userUid || inspectedNotif.userId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Selected Tool</span>
+                <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-400 font-black">
+                  {inspectedNotif.selectedTool || 'Not Specified'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Payment Mode</span>
+                <span className="font-bold">{inspectedNotif.mode || 'UPI'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-400">Order Amount</span>
+                <span className="font-black text-emerald-500">₹{Number(inspectedNotif.packageAmount || 0).toLocaleString('en-IN')}</span>
+              </div>
+              {inspectedNotif.utr && (
+                <div className="flex justify-between">
+                  <span className="text-slate-400">UTR / Ref</span>
+                  <span className="font-mono font-bold">{inspectedNotif.utr}</span>
+                </div>
+              )}
+            </div>
+
+            {inspectedNotif.proofUrl && (
+              <div className="rounded-2xl overflow-hidden border border-slate-700/40 bg-black/20">
+                <img src={inspectedNotif.proofUrl} alt="Transaction Slip" className="w-full max-h-48 object-contain" />
+              </div>
+            )}
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setInspectedNotif(null);
+                  navigate('/admin/deposits');
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-black shadow-md hover:opacity-95 transition-all active:scale-95"
+              >
+                Open Deposits Queue
+              </button>
+              <button
+                type="button"
+                onClick={() => setInspectedNotif(null)}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold border ${
+                  isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+                }`}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

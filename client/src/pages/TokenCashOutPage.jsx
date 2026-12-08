@@ -35,6 +35,7 @@ export const TokenCashOutPage = () => {
   const [userAccounts, setUserAccounts] = useState([]);
   const [selectedAccountId, setSelectedAccountId] = useState('');
   const [sellRequests, setSellRequests] = useState([]);
+  const [minSellLimit, setMinSellLimit] = useState(500);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,10 +55,14 @@ export const TokenCashOutPage = () => {
   const loadData = async () => {
     if (!user?.id) return;
     try {
-      const [accRes, reqRes] = await Promise.all([
+      const [accRes, reqRes, pkgRes] = await Promise.all([
         apiService.getToolAccounts(user.id),
-        apiService.getMySellRequests(user.id)
+        apiService.getMySellRequests(user.id),
+        apiService.getDepositPackages()
       ]);
+      if (pkgRes?.success && pkgRes.config?.minSellLimit !== undefined) {
+        setMinSellLimit(Number(pkgRes.config.minSellLimit));
+      }
       if (accRes.success) {
         const approved = (accRes.accounts || []).filter(a => a.status === 'APPROVED');
         setUserAccounts(approved);
@@ -83,6 +88,10 @@ export const TokenCashOutPage = () => {
     const amount = Number(inrCashOutAmount);
     if (!amount || amount <= 0) {
       showToast('Please enter a valid cash out amount', 'error');
+      return;
+    }
+    if (minSellLimit > 0 && amount < minSellLimit) {
+      showToast(`Minimum sell limit is ₹${minSellLimit.toLocaleString('en-IN')}`, 'error');
       return;
     }
     if (amount > availableBal) {

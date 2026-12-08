@@ -44,6 +44,16 @@ import {
   createSellRequest,
   updateSellRequestStatus,
   DEPOSIT_PACKAGES,
+  getDepositConfig,
+  updateDepositConfig,
+  getDepositPackages,
+  createDepositPackage,
+  updateDepositPackage,
+  deleteDepositPackage,
+  getAdminNotifications,
+  markAdminNotificationRead,
+  markAllAdminNotificationsRead,
+  deleteDepositRecord,
   getAllDepositOrders,
   getActiveDepositOrder,
   reserveDepositOrder,
@@ -2847,6 +2857,15 @@ app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
       return res.status(403).json({ success: false, message: 'Token cash out is paused globally by Admin.' });
     }
 
+    const depositConfig = await getDepositConfig();
+    const minSellLimit = Number(depositConfig?.minSellLimit || 0);
+    if (minSellLimit > 0 && Number(inrAmount) < minSellLimit) {
+      return res.status(400).json({
+        success: false,
+        message: `Minimum sell / cash-out limit is ₹${minSellLimit.toLocaleString('en-IN')}.`
+      });
+    }
+
     const userAccounts = await getUserUpiAccounts(user.id);
     const approvedAccount = userAccounts.find(a => a.status === 'APPROVED' && (!payoutAccountId || a.id === payoutAccountId));
     if (!approvedAccount) {
@@ -2899,10 +2918,102 @@ app.post('/api/admin/sell-requests/:id/action', async (req, res) => {
 });
 
 // ==========================================
-// 10. DEPOSIT PACKAGES & RESERVATIONS
+// 10. DEPOSIT PACKAGES, CONFIG, NOTIFICATIONS & RESERVATIONS
 // ==========================================
 app.get('/api/deposit/packages', async (req, res) => {
-  return res.json({ success: true, packages: DEPOSIT_PACKAGES });
+  try {
+    const [allPackages, config] = await Promise.all([getDepositPackages(), getDepositConfig()]);
+    const availablePackages = allPackages.filter(p => p.isPublished && p.status === 'AVAILABLE');
+    const allowedPayTools = (config.partnerTools || []).filter(t => t.allowForPay);
+    return res.json({
+      success: true,
+      packages: availablePackages,
+      config: {
+        timerMinutes: config.timerMinutes,
+        reviewTimerMinutes: config.reviewTimerMinutes,
+        minSellLimit: config.minSellLimit,
+        allowedPayTools
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/admin/deposit-packages', requireAdminAuth, async (req, res) => {
+  try {
+    const [packages, config] = await Promise.all([getDepositPackages(), getDepositConfig()]);
+    return res.json({ success: true, packages, config });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/deposit-packages', requireAdminAuth, async (req, res) => {
+  try {
+    const created = await createDepositPackage(req.body);
+    return res.json({ success: true, message: 'Deposit package(s) created & saved!', package: created });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/admin/deposit-packages/:id', requireAdminAuth, async (req, res) => {
+  try {
+    const updated = await updateDepositPackage(req.params.id, req.body);
+    if (!updated) return res.status(404).json({ success: false, message: 'Package not found' });
+    return res.json({ success: true, message: 'Package updated!', package: updated });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/admin/deposit-packages/:id', requireAdminAuth, async (req, res) => {
+  try {
+    await deleteDepositPackage(req.params.id);
+    return res.json({ success: true, message: 'Package deleted!' });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/admin/deposit-config', requireAdminAuth, async (req, res) => {
+  try {
+    const config = await updateDepositConfig(req.body);
+    return res.json({ success: true, message: 'Deposit settings & partner tools updated!', config });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/admin/notifications', requireAdminAuth, async (req, res) => {
+  try {
+    const notifications = await getAdminNotifications();
+    const unreadCount = notifications.filter(n => !n.read).length;
+    return res.json({ success: true, notifications, unreadCount });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/notifications/:id/read', requireAdminAuth, async (req, res) => {
+  await markAdminNotificationRead(req.params.id);
+  return res.json({ success: true });
+});
+
+app.post('/api/admin/notifications/mark-all-read', requireAdminAuth, async (req, res) => {
+  await markAllAdminNotificationsRead();
+  return res.json({ success: true });
+});
+
+app.delete('/api/admin/deposits/:id', requireAdminAuth, async (req, res) => {
+  try {
+    const deleted = await deleteDepositRecord(req.params.id);
+    if (!deleted) return res.status(404).json({ success: false, message: 'Deposit record not found' });
+    return res.json({ success: true, message: 'Deposit record & transaction slip deleted!' });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
 });
 
 app.get('/api/deposit/active-order', requireUserAuth, async (req, res) => {
@@ -2915,9 +3026,9 @@ app.get('/api/deposit/active-order', requireUserAuth, async (req, res) => {
 
 app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {
   try {
-    const { userId, packageAmount, bonusPercent, channelId } = req.body;
-    if (!userId || !packageAmount) {
-      return res.status(400).json({ success: false, message: 'userId and packageAmount required' });
+    const { userId, packageId, packageAmount, bonusPercent, extraReward, channelId, selectedTool } = req.body;
+    if (!userId || (!packageId && !packageAmount)) {
+      return res.status(400).json({ success: false, message: 'userId and packageId or packageAmount required' });
     }
     if (!assertSelfOrAdmin(req, res, userId)) return;
     const user = await findUserById(userId);
@@ -2925,8 +3036,20 @@ app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {
     if (user.status === 'blocked' || user.accountPaused || user.depositAllowed === false) {
       return res.status(403).json({ success: false, message: 'Deposits are restricted on your account by Admin.' });
     }
-    const order = await reserveDepositOrder({ userId, packageAmount, bonusPercent, channelId });
-    return res.json({ success: true, message: 'Deposit package reserved for 15 minutes!', order });
+    const order = await reserveDepositOrder({
+      userId,
+      packageId,
+      packageAmount,
+      bonusPercent,
+      extraReward,
+      channelId,
+      selectedTool
+    });
+    return res.json({
+      success: true,
+      message: `Order #${order.orderId} reserved for ${order.timerMinutes || 15} minutes!`,
+      order
+    });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
   }
@@ -2934,7 +3057,7 @@ app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {
 
 app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'), async (req, res) => {
   try {
-    const { orderId, userId, utr } = req.body;
+    const { orderId, userId, utr, selectedTool } = req.body;
     if (!assertSelfOrAdmin(req, res, userId)) return;
     const cleanUtr = typeof utr === 'string' ? utr.trim() : '';
     if (cleanUtr.length < 6) {
@@ -2961,6 +3084,7 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
       userId,
       utr: cleanUtr,
       proofUrl,
+      selectedTool,
       screenshotHash,
       duplicateScreenshotFlag: dupCheck.duplicateScreenshotFlag
     });
@@ -2972,7 +3096,7 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
       targetUserId: userId
     });
 
-    return res.json({ success: true, message: 'Deposit submitted successfully! Admin will verify UTR shortly.', order });
+    return res.json({ success: true, message: 'Deposit submitted successfully! Order is Under Review.', order });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
   }

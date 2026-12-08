@@ -495,6 +495,62 @@ export const apiService = {
     });
   },
 
+  async adminGetDepositPackages() {
+    return await safeFetchJson(`${BASE_URL}/admin/deposit-packages`);
+  },
+
+  async adminCreateDepositPackage(data) {
+    return await safeFetchJson(`${BASE_URL}/admin/deposit-packages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async adminUpdateDepositPackage(id, data) {
+    return await safeFetchJson(`${BASE_URL}/admin/deposit-packages/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async adminDeleteDepositPackage(id) {
+    return await safeFetchJson(`${BASE_URL}/admin/deposit-packages/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async adminUpdateDepositConfig(config) {
+    return await safeFetchJson(`${BASE_URL}/admin/deposit-config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    });
+  },
+
+  async adminGetNotifications() {
+    return await safeFetchJson(`${BASE_URL}/admin/notifications`);
+  },
+
+  async adminMarkNotificationRead(id) {
+    return await safeFetchJson(`${BASE_URL}/admin/notifications/${id}/read`, {
+      method: 'POST',
+    });
+  },
+
+  async adminMarkAllNotificationsRead() {
+    return await safeFetchJson(`${BASE_URL}/admin/notifications/mark-all-read`, {
+      method: 'POST',
+    });
+  },
+
+  async adminDeleteDeposit(txId) {
+    return await safeFetchJson(`${BASE_URL}/admin/deposits/${txId}`, {
+      method: 'DELETE',
+    });
+  },
+
   // ==========================================
   // BANNERS & ANNOUNCEMENTS
   // ==========================================

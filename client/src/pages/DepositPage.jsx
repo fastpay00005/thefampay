@@ -2,76 +2,52 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { apiService } from '../services/apiService';
-import { 
-  ArrowDownLeft, 
-  ArrowUpRight,
-  Clock, 
-  Copy, 
-  Check, 
-  ShieldCheck, 
-  Upload, 
-  Coins, 
-  Sparkles, 
-  AlertTriangle,
-  QrCode,
-  Building2,
-  Smartphone,
-  ExternalLink,
-  ChevronRight,
-  TrendingUp,
-  History,
-  CheckCircle2,
-  XCircle,
-  HelpCircle
+import {
+  ArrowDownLeft, Clock, Copy, Check, ShieldCheck, Upload, Coins,
+  Sparkles, QrCode, Building2, Smartphone, ExternalLink, ChevronRight,
+  History, CheckCircle2, XCircle, X, Send, Zap, IndianRupee
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 export const DepositPage = () => {
   const { user, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
-  const navigate = useNavigate();
 
-  // Rail Switcher: 'INR' | 'USDT' (per PDF Spec 2.12)
+  // Rail Switcher: 'INR' | 'CRYPTO'
   const [depositRail, setDepositRail] = useState('INR');
-  const [selectedChain, setSelectedChain] = useState('TRC20'); // 'TRC20' | 'BEP20'
-  const [usdtRate, setUsdtRate] = useState(88.50);
+  const [usdtRate, setUsdtRate] = useState(88.5);
 
   const [packages, setPackages] = useState([]);
-  const [channels, setChannels] = useState([]);
+  const [allowedPayTools, setAllowedPayTools] = useState([]);
+  const [depositConfig, setDepositConfig] = useState({ timerMinutes: 15, reviewTimerMinutes: 10, minSellLimit: 500 });
   const [depositHistory, setDepositHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
 
   const [activeOrder, setActiveOrder] = useState(null);
-  const [selectedPackage, setSelectedPackage] = useState(null);
-  const [selectedChannelId, setSelectedChannelId] = useState('');
   const [copiedField, setCopiedField] = useState('');
+
+  // Tool Picker Modal State (for INR orders)
+  const [pickingPackage, setPickingPackage] = useState(null);
+  const [selectedTool, setSelectedTool] = useState('');
+  const [reserving, setReserving] = useState(false);
+
+  // "Go for Pay" Share/App Sheet Modal
+  const [showGoPaySheet, setShowGoPaySheet] = useState(false);
 
   // Proof submission
   const [utrNumber, setUtrNumber] = useState('');
   const [receiptFile, setReceiptFile] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState('');
-  const [paymentSuccessInfo, setPaymentSuccessInfo] = useState(null);
   const [submittingProof, setSubmittingProof] = useState(false);
-  const [reserving, setReserving] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // 15-Minute Countdown Timer
+  // Countdown Timers
   const [timeLeft, setTimeLeft] = useState(0);
-
-  // USDT Fixed Packages (per PDF Spec 2.12.2)
-  const usdtPackages = [
-    { amount: 50, bonusPercent: 2, label: 'Starter USDT' },
-    { amount: 100, bonusPercent: 3, label: 'Popular USDT' },
-    { amount: 250, bonusPercent: 4, label: 'Trader USDT' },
-    { amount: 500, bonusPercent: 5, label: 'VIP USDT' },
-    { amount: 1000, bonusPercent: 6, label: 'High Roller' },
-  ];
+  const [reviewTimeLeft, setReviewTimeLeft] = useState(0);
 
   const loadDepositData = async () => {
     if (!user?.id) return;
     try {
-      const [pkgRes, chanRes, orderRes, settingsRes, txRes] = await Promise.allSettled([
+      const [pkgRes, orderRes, settingsRes, txRes] = await Promise.allSettled([
         apiService.getDepositPackages(),
-        apiService.getChannels(),
         apiService.getActiveDepositOrder(user.id),
         apiService.getSettings(),
         apiService.getUserTransactions(user.id)
@@ -79,17 +55,21 @@ export const DepositPage = () => {
 
       if (pkgRes.status === 'fulfilled' && pkgRes.value?.success) {
         setPackages(pkgRes.value.packages || []);
+        if (pkgRes.value.config) {
+          setDepositConfig(pkgRes.value.config);
+          const tools = pkgRes.value.config.allowedPayTools || [];
+          setAllowedPayTools(tools);
+          if (tools.length > 0 && !selectedTool) {
+            setSelectedTool(tools[0].name);
+          }
+        }
       }
-      if (chanRes.status === 'fulfilled' && chanRes.value?.success) {
-        const activeChans = (chanRes.value.channels || []).filter(c => c.isActive !== false);
-        setChannels(activeChans);
-      }
-      if (orderRes.status === 'fulfilled' && orderRes.value?.success && orderRes.value.order) {
-        setActiveOrder(orderRes.value.order);
+      if (orderRes.status === 'fulfilled' && orderRes.value?.success) {
+        setActiveOrder(orderRes.value.order || null);
       }
       if (settingsRes.status === 'fulfilled' && settingsRes.value?.settings) {
         const s = settingsRes.value.settings;
-        const r = Number(s.rates?.usdtInrRate || s.rates?.marketRate || s.usdtInrRate || s.usdtRate || 88.50);
+        const r = Number(s.rates?.usdtInrRate || s.rates?.marketRate || s.usdtInrRate || 88.5);
         setUsdtRate(r);
       }
       if (txRes.status === 'fulfilled' && txRes.value?.success) {
@@ -107,73 +87,118 @@ export const DepositPage = () => {
     loadDepositData();
   }, [user?.id]);
 
-  // Handle Order Timer
+  // Order Reservation Countdown Timer
   useEffect(() => {
-    if (!activeOrder || activeOrder.status !== 'RESERVED') {
+    if (!activeOrder || activeOrder.status !== 'RESERVED' || !activeOrder.expiresAt) {
       setTimeLeft(0);
       return;
     }
     const target = new Date(activeOrder.expiresAt).getTime();
-
-    const interval = setInterval(() => {
+    const updateTimer = () => {
       const diff = Math.max(0, Math.floor((target - Date.now()) / 1000));
       setTimeLeft(diff);
       if (diff <= 0) {
-        clearInterval(interval);
-        showToast('Reservation order expired. You can reserve a new package.', 'info');
+        showToast('Order lock timer expired. You can pick a new order.', 'info');
         loadDepositData();
       }
-    }, 1000);
-
+    };
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
   }, [activeOrder]);
 
-  const copyText = (text, fieldName) => {
+  // Under Review Countdown Timer
+  useEffect(() => {
+    if (!activeOrder || activeOrder.status !== 'SUBMITTED') {
+      setReviewTimeLeft(0);
+      return;
+    }
+    const reviewEnd = activeOrder.reviewExpiresAt
+      ? new Date(activeOrder.reviewExpiresAt).getTime()
+      : new Date(activeOrder.submittedAt || Date.now()).getTime() + (depositConfig.reviewTimerMinutes || 10) * 60 * 1000;
+
+    const updateReview = () => {
+      const diff = Math.max(0, Math.floor((reviewEnd - Date.now()) / 1000));
+      setReviewTimeLeft(diff);
+    };
+    updateReview();
+    const interval = setInterval(updateReview, 1000);
+    return () => clearInterval(interval);
+  }, [activeOrder, depositConfig.reviewTimerMinutes]);
+
+  const formatTimer = (secs) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const copyText = (text, label) => {
     navigator.clipboard.writeText(text);
-    setCopiedField(fieldName);
-    showToast(`${fieldName} copied to clipboard!`, 'success');
+    setCopiedField(label);
+    showToast(`${label} copied!`, 'success');
     setTimeout(() => setCopiedField(''), 2000);
   };
 
-  // Handle Package Reservation (INR or USDT)
-  const handleReservePackage = async (pkg, isUsdt = false) => {
-    setSelectedPackage(pkg);
+  const handleClickPackage = (pkg) => {
+    if (pkg.mode === 'CRYPTO') {
+      handleConfirmReserve(pkg, '');
+      return;
+    }
+    if (allowedPayTools.length === 0) {
+      showToast('Admin has not enabled any Payin UPI tools yet.', 'error');
+      return;
+    }
+    setPickingPackage(pkg);
+    setSelectedTool(allowedPayTools[0]?.name || '');
+  };
+
+  const handleConfirmReserve = async (pkg, toolName) => {
+    if (!pkg) return;
     setReserving(true);
-
     try {
-      // Find matching payment channel
-      let matchedChannel = null;
-      if (isUsdt) {
-        matchedChannel = channels.find(c => c.type === 'CRYPTO' && (c.cryptoChain === selectedChain || c.label?.includes(selectedChain)));
-        if (!matchedChannel) {
-          matchedChannel = channels.find(c => c.type === 'CRYPTO') || channels[0];
-        }
-      } else {
-        matchedChannel = channels.find(c => c.id === selectedChannelId && c.type !== 'CRYPTO') || channels.find(c => c.type !== 'CRYPTO') || channels[0];
-      }
-
       const res = await apiService.reserveDepositOrder({
         userId: user.id,
+        packageId: pkg.id,
         packageAmount: pkg.amount,
-        bonusPercent: pkg.bonusPercent,
-        channelId: matchedChannel?.id || selectedChannelId
+        bonusPercent: pkg.commissionPercent,
+        extraReward: pkg.extraReward || 0,
+        selectedTool: toolName
       });
-
-      if (res.success) {
-        showToast(`Order #${res.order.orderId} reserved for 15 minutes!`, 'success');
+      if (res?.success) {
+        showToast(res.message || `Order #${res.order.orderId} locked!`, 'success');
+        setPickingPackage(null);
         setActiveOrder(res.order);
       } else {
-        showToast(res.message || 'Could not reserve package', 'error');
+        showToast(res?.message || 'Could not pick order', 'error');
+        loadDepositData();
       }
-    } catch (err) {
-      showToast('Reservation error. Check network.', 'error');
+    } catch {
+      showToast('Network error while locking order.', 'error');
     } finally {
       setReserving(false);
     }
   };
 
+  const buildUpiDeepLink = (scheme = 'upi://pay') => {
+    if (!activeOrder?.channelDetails?.upiId) return '#';
+    const params = new URLSearchParams({
+      pa: activeOrder.channelDetails.upiId,
+      pn: activeOrder.channelDetails.receiverName || 'The FamPay',
+      am: Number(activeOrder.packageAmount).toFixed(2),
+      cu: 'INR',
+      tn: `Order ${activeOrder.orderId}`
+    });
+    return `${scheme}?${params.toString()}`;
+  };
+
+  const handleLaunchGoPay = (customScheme) => {
+    const url = buildUpiDeepLink(customScheme || 'upi://pay');
+    window.location.href = url;
+    showToast(`Opening ${activeOrder?.selectedTool || 'UPI App'} with pre-filled details...`, 'info');
+  };
+
   const handleFileChange = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (file) {
       setReceiptFile(file);
       setReceiptPreview(URL.createObjectURL(file));
@@ -182,610 +207,566 @@ export const DepositPage = () => {
 
   const handleSubmitProof = async (e) => {
     e.preventDefault();
-    if (!utrNumber.trim()) {
-      showToast(depositRail === 'USDT' ? 'Please enter the on-chain Transaction Hash (TxHash)' : 'Please enter the 12-digit UTR or Reference number', 'error');
+    if (!utrNumber.trim() || utrNumber.trim().length < 6) {
+      showToast('Please enter valid UTR / Reference Number (min 6 chars)', 'error');
       return;
     }
-    if (!activeOrder) return;
-
     setSubmittingProof(true);
     try {
       const formData = new FormData();
-      formData.append('orderId', activeOrder.orderId || activeOrder.id);
+      formData.append('orderId', activeOrder.orderId);
       formData.append('userId', user.id);
       formData.append('utr', utrNumber.trim());
+      formData.append('selectedTool', activeOrder.selectedTool || selectedTool || '');
       if (receiptFile) {
         formData.append('receipt', receiptFile);
       }
 
       const res = await apiService.submitDepositOrderProof(formData);
-      if (res.success) {
-        setPaymentSuccessInfo({
-          amount: activeOrder.packageAmount,
-          isUsdt: activeOrder.channelDetails?.type === 'CRYPTO',
-          ref: utrNumber.trim(),
-          orderId: activeOrder.orderId || activeOrder.id,
-        });
-        showToast('Payment proof submitted! Admin will verify and credit your Available Balance.', 'success');
+      if (res?.success) {
+        showToast('Payment Slip & UTR submitted! Order is Under Review.', 'success');
         setUtrNumber('');
         setReceiptFile(null);
         setReceiptPreview('');
-        await loadDepositData();
-        if (refreshUserData) await refreshUserData();
+        await Promise.all([loadDepositData(), refreshUserData?.()]);
       } else {
-        showToast(res.message || 'Submission failed', 'error');
+        showToast(res?.message || 'Submission failed', 'error');
       }
-    } catch (err) {
-      showToast('Network error while submitting proof', 'error');
+    } catch {
+      showToast('Network error submitting proof', 'error');
     } finally {
       setSubmittingProof(false);
     }
   };
 
-  const formatTimer = (sec) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-  };
+  const inrPackages = packages.filter(p => p.mode !== 'CRYPTO');
+  const cryptoPackages = packages.filter(p => p.mode === 'CRYPTO');
+  const visiblePackages = depositRail === 'INR' ? inrPackages : cryptoPackages;
 
-  const cardStyle = themeTokens.card;
-  const subBoxStyle = themeTokens.subBox;
+  const cardBg = isFamApp
+    ? isDark ? 'bg-[#17171f] border-white/10 text-white' : 'bg-white border-amber-200/70 text-slate-900 shadow-sm'
+    : isDark ? 'bg-[#121829] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-sm';
 
-  // Filter channels based on selected rail
-  const inrChannels = channels.filter(c => c.type !== 'CRYPTO');
-  const cryptoChannels = channels.filter(c => c.type === 'CRYPTO');
-  const activeCryptoChannel = cryptoChannels.find(c => c.cryptoChain === selectedChain || c.label?.includes(selectedChain)) || cryptoChannels[0];
+  const accentBtn = isFamApp
+    ? 'bg-gradient-to-r from-[#F5A623] to-[#f97316] text-black font-black shadow-lg shadow-amber-500/25'
+    : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black shadow-lg shadow-blue-600/25';
+
+  const selectedToolObj = allowedPayTools.find(t => t.name === activeOrder?.selectedTool) || allowedPayTools[0];
 
   return (
-    <AppShell title="Deposit Center">
-      {paymentSuccessInfo && (
-        <div
-          onClick={() => setPaymentSuccessInfo(null)}
-          className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-xs rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
-          >
-            <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center animate-success-pop ${
-              isFamApp ? 'bg-[#4FD6A8]/15 text-[#4FD6A8] border border-[#4FD6A8]/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+    <AppShell>
+      <div className="max-w-3xl mx-auto px-4 py-5 pb-28 space-y-5 animate-fade-up">
+        {/* Top Header */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-md ${
+              isFamApp ? 'bg-[#F5A623]/20 text-[#F5A623]' : 'bg-blue-600/15 text-blue-500'
             }`}>
-              <Check className="w-8 h-8 stroke-[3]" />
+              <ArrowDownLeft className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-black tracking-tight">Payment Proof Submitted</h3>
-              <p className={`text-xs mt-1 ${themeTokens.mutedText}`}>
-                Order #{paymentSuccessInfo.orderId} for{' '}
-                <strong className={isFamApp ? 'text-[#F5A623]' : 'text-emerald-500'}>
-                  {paymentSuccessInfo.isUsdt ? `${paymentSuccessInfo.amount} USDT` : `₹${Number(paymentSuccessInfo.amount || 0).toLocaleString('en-IN')}`}
-                </strong>{' '}
-                is now under verification.
-              </p>
-              <span className={`inline-block mt-2 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${themeTokens.subBox}`}>
-                Ref: {paymentSuccessInfo.ref}
-              </span>
+              <h1 className="text-lg sm:text-xl font-black tracking-tight">Deposit & Buy Orders</h1>
+              <p className="text-xs opacity-65">Pick an order, pay via allowed UPI tool or IMPS, and earn commission + rewards</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setPaymentSuccessInfo(null)}
-              className={`w-full py-3 rounded-2xl text-xs font-black active:scale-95 transition-all ${themeTokens.primaryBtn}`}
-            >
-              Done
-            </button>
           </div>
-        </div>
-      )}
-      <div className="px-4 py-4 space-y-4 animate-fade-up">
-
-        {/* Dedicated Dual-Page Segmented Tab Switcher (Deposit vs Withdraw) */}
-        <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
-          <button
-            onClick={() => navigate('/deposit')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-              location.pathname === '/deposit' ? themeTokens.tabActive : themeTokens.tabInactive
-            }`}
-          >
-            <ArrowDownLeft className={`w-3.5 h-3.5 stroke-[2.5] ${
-              isFamApp ? (location.pathname === '/deposit' ? 'text-black' : 'text-[#F5A623]') : 'text-[#5B1EB7] dark:text-purple-400'
-            }`} />
-            <span>Deposit Funds</span>
-          </button>
 
           <button
-            onClick={() => navigate('/withdraw')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              location.pathname === '/withdraw' ? themeTokens.tabActive : themeTokens.tabInactive
-            }`}
+            type="button"
+            onClick={() => setShowHistory(prev => !prev)}
+            className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${cardBg}`}
           >
-            <ArrowUpRight className={`w-3.5 h-3.5 stroke-[2.5] ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400'}`} />
-            <span>Withdraw Funds</span>
+            <History className="w-4 h-4 text-blue-500" />
+            <span>{showHistory ? 'Orders' : `History (${depositHistory.length})`}</span>
           </button>
         </div>
 
-        {/* 1. Header Banner */}
-        <div className={`p-4 sm:p-5 rounded-3xl border relative overflow-hidden transition-all duration-200 ${themeTokens.heroCard}`}>
-          <div className="flex items-center justify-between">
-            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 ${
-              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30' : 'bg-white/20 backdrop-blur-md text-white border border-white/30'
-            }`}>
-              <ShieldCheck className={`w-3.5 h-3.5 ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-300'}`} />
-              Verified P2P Deposit
-            </span>
-            <button
-              onClick={() => setShowHistory(!showHistory)}
-              className={`text-xs font-black flex items-center gap-1 transition-colors ${
-                isFamApp ? 'text-[#F5A623] hover:text-[#FBAF03]' : 'text-purple-200 hover:text-white'
-              }`}
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>History</span>
-            </button>
-          </div>
-
-          <h1 className={`text-xl font-black tracking-tight mt-2.5 ${isFamApp ? 'fam-metallic-text' : 'text-white'}`}>
-            The FamPay Deposit Center
-          </h1>
-          <p className={`text-xs mt-1 leading-relaxed ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100/90'}`}>
-            Select a verified package to lock your reservation. Complete transfer within 15 minutes to guarantee extra rewards!
-          </p>
-        </div>
-
-        {/* 2. DUAL-RAIL SWITCHER (Per PDF Spec 2.12: INR vs USDT) */}
-        {!activeOrder && (
-          <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
-            <button
-              onClick={() => setDepositRail('INR')}
-              className={`flex-1 py-2 px-2 rounded-xl transition-all flex flex-col items-center justify-center leading-tight ${
-                depositRail === 'INR'
-                  ? `${themeTokens.tabActive} font-bold`
-                  : `${themeTokens.tabInactive} font-medium`
-              }`}
-            >
-              <span className="text-xs font-bold">🇮🇳 INR Deposit</span>
-              <span className="text-[9.5px] opacity-75 mt-0.5">UPI • Bank • QR</span>
-            </button>
-
-            <button
-              onClick={() => setDepositRail('USDT')}
-              className={`flex-1 py-2 px-2 rounded-xl transition-all flex flex-col items-center justify-center leading-tight ${
-                depositRail === 'USDT'
-                  ? `${themeTokens.tabActive} font-bold`
-                  : `${themeTokens.tabInactive} font-medium`
-              }`}
-            >
-              <span className="text-xs font-bold">💎 USDT Crypto</span>
-              <span className="text-[9.5px] opacity-75 mt-0.5">TRC20 • BEP20</span>
-            </button>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* ACTIVE RESERVED ORDER SCREEN (If Order is in progress)   */}
-        {/* ======================================================== */}
-        {activeOrder && activeOrder.status === 'RESERVED' && (
-          <div className={`p-5 rounded-3xl border space-y-4 relative animate-fade-up ${
-            isFamApp ? 'bg-[#18181B] border-[#F5A623]/45 shadow-2xl ring-2 ring-[#F5A623]/20' : isDark ? 'bg-slate-900 border-purple-500/50 shadow-2xl ring-2 ring-purple-500/30' : 'bg-white border-purple-300 shadow-xl'
-          }`}>
-            {/* Timer Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400 block">
-                  ORDER #{activeOrder.orderId}
-                </span>
-                <h3 className={`text-base font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  {activeOrder.channelDetails?.type === 'CRYPTO' 
-                    ? `${activeOrder.packageAmount} USDT (≈ ₹${(activeOrder.packageAmount * usdtRate).toLocaleString('en-IN')})` 
-                    : `₹${Number(activeOrder.packageAmount).toLocaleString('en-IN')}`} Locked
-                </h3>
-              </div>
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 dark:text-amber-400">
-                <Clock className="w-4 h-4 animate-spin" />
-                <span className="font-mono font-black text-sm">{formatTimer(timeLeft)}</span>
-              </div>
-            </div>
-
-            {/* Payment Channel Instructions */}
-            {activeOrder.channelDetails && (
-              <div className="space-y-3">
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Transfer exact amount to the verified payment handle below:
-                </div>
-
-                {/* UPI Details */}
-                {activeOrder.channelDetails.type === 'UPI' && (
-                  <div className={`p-4 rounded-2xl border space-y-3 ${subBoxStyle}`}>
-                    {activeOrder.channelDetails.qrUrl && (
-                      <div className="flex justify-center py-2">
-                        <img 
-                          src={activeOrder.channelDetails.qrUrl} 
-                          alt="UPI QR" 
-                          className="w-40 h-40 rounded-2xl bg-white p-2 shadow-md border"
-                        />
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-slate-500 font-semibold">UPI ID:</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-black text-[#6D28D9] dark:text-purple-300">
-                          {activeOrder.channelDetails.upiId}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => copyText(activeOrder.channelDetails.upiId, 'UPI ID')}
-                          className="p-1.5 rounded-lg bg-purple-100 dark:bg-slate-800 text-purple-800 dark:text-slate-200"
-                        >
-                          {copiedField === 'UPI ID' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Bank Details */}
-                {activeOrder.channelDetails.type === 'BANK' && (
-                  <div className={`p-4 rounded-2xl border space-y-2 text-xs ${subBoxStyle}`}>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Bank Name:</span>
-                      <span className="font-bold">{activeOrder.channelDetails.bankName || 'HDFC Bank'}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-500">A/C Number:</span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-black">{activeOrder.channelDetails.accountNumber}</span>
-                        <button onClick={() => copyText(activeOrder.channelDetails.accountNumber, 'Account Number')} className="text-purple-600">
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">IFSC Code:</span>
-                      <span className="font-mono font-bold">{activeOrder.channelDetails.ifscCode}</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* USDT Crypto Details (Per PDF Spec 2.12.2) */}
-                {activeOrder.channelDetails.type === 'CRYPTO' && (
-                  <div className={`p-4 rounded-2xl border space-y-3 ${subBoxStyle}`}>
-                    <div className="flex justify-between items-center pb-2 border-b border-slate-200/50 dark:border-slate-800/50">
-                      <span className="text-xs text-slate-500 font-semibold">Network:</span>
-                      <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
-                        USDT {activeOrder.channelDetails.cryptoChain || selectedChain}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[11px] text-slate-500 font-semibold block">Official Deposit Address:</span>
-                      <div className={`flex items-center justify-between p-2.5 rounded-xl border gap-2 ${themeTokens.subBox}`}>
-                        <span className={`font-mono font-bold text-xs truncate ${isFamApp ? 'text-[#F5A623]' : 'text-purple-700 dark:text-purple-300'}`}>
-                          {activeOrder.channelDetails.walletAddress || 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'}
-                        </span>
-                        <button 
-                          type="button"
-                          onClick={() => copyText(activeOrder.channelDetails.walletAddress || 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'Deposit Address')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black shrink-0 active:scale-95 transition-all ${
-                            isFamApp ? 'bg-[#F5A623] text-black' : 'bg-[#6D28D9] text-white'
-                          }`}
-                        >
-                          {copiedField === 'Deposit Address' ? 'Copied!' : 'Copy'}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 text-[11px] text-amber-900 dark:text-amber-200 leading-snug">
-                      ⚡ <strong>Auto INR Conversion:</strong> On approval, your {activeOrder.packageAmount} USDT will convert to <strong>₹{(activeOrder.packageAmount * usdtRate).toLocaleString('en-IN')}</strong> and credit directly to your spendable INR Available Balance!
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Proof Submission Form */}
-            <form onSubmit={handleSubmitProof} className="space-y-3 pt-2">
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
-                  {activeOrder.channelDetails?.type === 'CRYPTO' 
-                    ? 'On-Chain Transaction Hash (TxHash) *' 
-                    : '12-Digit UTR / Reference Number *'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder={activeOrder.channelDetails?.type === 'CRYPTO' ? 'e.g. 4f8a92b3c1d4... (Blockchain TxHash)' : 'e.g. 432198765432 (12-digit UTR)'}
-                  value={utrNumber}
-                  onChange={(e) => setUtrNumber(e.target.value)}
-                  className={`w-full px-4 py-3 rounded-2xl text-xs font-mono font-bold outline-none border ${
-                    isDark ? 'bg-slate-950 border-slate-800 text-white focus:border-purple-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-purple-500'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
-                  Payment Screenshot (Optional)
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-[#6D28D9] file:text-white hover:file:bg-purple-700"
-                />
-                {receiptPreview && (
-                  <div className="mt-2">
-                    <img src={receiptPreview} alt="Receipt preview" className="w-24 h-24 object-cover rounded-xl border border-slate-300 dark:border-slate-700" />
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={submittingProof}
-                className="w-full py-3.5 rounded-2xl bg-[#6D28D9] hover:bg-purple-700 text-white font-black text-xs shadow-lg shadow-purple-600/30 active:scale-95 transition-all disabled:opacity-50"
-              >
-                {submittingProof ? 'Submitting Verification...' : (activeOrder.channelDetails?.type === 'CRYPTO' ? 'Confirm Payment & Submit TxHash' : 'Confirm Payment & Submit UTR')}
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* SUBMITTED ORDER STATUS (Pending Admin Review)            */}
-        {/* ======================================================== */}
-        {activeOrder && activeOrder.status === 'SUBMITTED' && (
-          <div className={`p-5 rounded-3xl border text-center space-y-3 ${
-            isDark ? 'bg-slate-900/90 border-blue-500/50' : 'bg-blue-50/70 border-blue-200'
-          }`}>
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-500 flex items-center justify-center mx-auto">
-              <Clock className="w-6 h-6 animate-pulse" />
-            </div>
-            <h3 className={`text-base font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              Order #{activeOrder.orderId} Under Review
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
-              Your deposit (Ref: {activeOrder.utr}) has been submitted. Our automated finance desk will verify and credit your INR Available Balance shortly.
-            </p>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* RAIL 1: INR PACKAGES SELECTION                           */}
-        {/* ======================================================== */}
-        {!activeOrder && depositRail === 'INR' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <h2 className={`text-sm font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                Available INR Deposit Packages
-              </h2>
-              <span className="text-[11px] text-purple-600 dark:text-purple-400 font-bold">15-Min Guaranteed Lock</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              {packages.map((pkg) => {
-                const bonusAmt = ((pkg.amount * pkg.bonusPercent) / 100).toFixed(0);
-                const totalGet = pkg.amount + Number(bonusAmt);
-
-                return (
-                  <div
-                    key={pkg.amount}
-                    className={`p-3 sm:p-3.5 rounded-3xl border relative transition-all active:scale-98 cursor-pointer overflow-hidden ${
-                      isFamApp
-                        ? 'bg-[#1A1A1D] border-[#2D2D32] hover:border-[#F5A623]/55'
-                        : isDark 
-                        ? 'bg-slate-900/80 border-slate-800 hover:border-purple-500/50' 
-                        : 'bg-white border-purple-100 hover:border-purple-300 shadow-sm'
-                    }`}
-                    onClick={() => handleReservePackage(pkg, false)}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-1">
-                      <span className="text-[10px] font-black uppercase tracking-tight text-purple-600 dark:text-purple-400 truncate">
-                        {pkg.label}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
-                        +{pkg.bonusPercent}%
-                      </span>
-                    </div>
-
-                    <div className="mt-1.5">
-                      <span className={`text-lg sm:text-xl font-black block tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                        ₹{pkg.amount.toLocaleString('en-IN')}
-                      </span>
-                      <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5 block truncate">
-                        Credit: <strong className="text-emerald-600 dark:text-emerald-400">₹{totalGet.toLocaleString('en-IN')}</strong>
-                      </span>
-                    </div>
-
-                    <button
-                      disabled={reserving}
-                      className={`w-full mt-2.5 py-1.5 sm:py-2 rounded-xl font-black text-xs transition-colors flex items-center justify-center gap-1 ${
-                        isFamApp
-                          ? 'bg-[#F5A623]/15 hover:bg-[#F5A623] text-[#F5A623] hover:text-black'
-                          : 'bg-purple-500/15 hover:bg-[#6D28D9] text-[#6D28D9] hover:text-white'
-                      }`}
-                    >
-                      Reserve <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* RAIL 2: USDT CRYPTO SELECTION (Per PDF Spec 2.12.2)      */}
-        {/* ======================================================== */}
-        {!activeOrder && depositRail === 'USDT' && (
-          <div className="space-y-4">
-            {/* Live Exchange Rate Preview Banner */}
-            <div className={`p-4 rounded-3xl border space-y-2 ${
-              isDark ? 'bg-emerald-950/20 border-emerald-800/40 text-emerald-200' : 'bg-emerald-50 border-emerald-200 text-emerald-950'
-            }`}>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black flex items-center gap-1.5">
-                  <Coins className="w-4 h-4 text-emerald-500" />
-                  Live USDT Exchange Rate
-                </span>
-                <span className="text-xs font-black font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300">
-                  1 USDT = ₹{usdtRate.toFixed(2)} INR
-                </span>
-              </div>
-              <p className="text-[11px] opacity-80 leading-relaxed">
-                Send USDT from any crypto wallet (Binance, Trust Wallet, OKX). On approval, USDT converts directly to INR Available Balance at this guaranteed rate!
-              </p>
-            </div>
-
-            {/* Network Chain Chips */}
-            <div className="space-y-2">
-              <label className="text-xs font-black block text-slate-700 dark:text-slate-300">
-                Select USDT Network Chain:
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedChain('TRC20')}
-                  className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
-                    selectedChain === 'TRC20'
-                      ? 'border-[#6D28D9] bg-purple-500/10 text-[#6D28D9] dark:text-purple-300 font-black shadow-sm'
-                      : isDark ? 'border-slate-800 bg-slate-900/60 text-slate-400' : 'border-slate-200 bg-white text-slate-600'
-                  }`}
-                >
-                  <div className="text-left">
-                    <span className="text-xs block font-black">USDT (TRC-20)</span>
-                    <span className="text-[10px] block opacity-70">Tron Network • Fast</span>
-                  </div>
-                  {selectedChain === 'TRC20' && <Check className="w-4 h-4 text-[#6D28D9]" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedChain('BEP20')}
-                  className={`p-3 rounded-2xl border flex items-center justify-between transition-all ${
-                    selectedChain === 'BEP20'
-                      ? 'border-[#6D28D9] bg-purple-500/10 text-[#6D28D9] dark:text-purple-300 font-black shadow-sm'
-                      : isDark ? 'border-slate-800 bg-slate-900/60 text-slate-400' : 'border-slate-200 bg-white text-slate-600'
-                  }`}
-                >
-                  <div className="text-left">
-                    <span className="text-xs block font-black">USDT (BEP-20)</span>
-                    <span className="text-[10px] block opacity-70">BNB Smart Chain</span>
-                  </div>
-                  {selectedChain === 'BEP20' && <Check className="w-4 h-4 text-[#6D28D9]" />}
-                </button>
-              </div>
-            </div>
-
-            {/* USDT Packages Grid */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <h3 className={`text-sm font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  Select USDT Package
-                </h3>
-                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">No Deposit Fee</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                {usdtPackages.map((pkg) => {
-                  const inrEquivalent = pkg.amount * usdtRate;
-                  const bonusInr = (inrEquivalent * pkg.bonusPercent) / 100;
-                  const totalCredit = inrEquivalent + bonusInr;
-
-                  return (
-                    <div
-                      key={pkg.amount}
-                      onClick={() => handleReservePackage(pkg, true)}
-                      className={`p-3 sm:p-3.5 rounded-3xl border relative transition-all active:scale-98 cursor-pointer overflow-hidden ${
-                        isFamApp
-                          ? 'bg-[#1A1A1D] border-[#2D2D32] hover:border-[#4FD6A8]/55'
-                          : isDark 
-                          ? 'bg-slate-900/80 border-slate-800 hover:border-emerald-500/50' 
-                          : 'bg-white border-purple-100 hover:border-emerald-400 shadow-sm'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-[10px] font-black uppercase tracking-tight text-emerald-600 dark:text-emerald-400 truncate">
-                          {pkg.label}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
-                          +{pkg.bonusPercent}%
-                        </span>
-                      </div>
-
-                      <div className="mt-1.5">
-                        <span className={`text-lg sm:text-xl font-black block tracking-tight font-mono ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                          {pkg.amount} USDT
-                        </span>
-                        <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-0.5 block truncate">
-                          Gets: <strong className="text-emerald-600 dark:text-emerald-400">₹{totalCredit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</strong>
-                        </span>
-                      </div>
-
-                      <button
-                        disabled={reserving}
-                        className="w-full mt-2.5 py-1.5 sm:py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-600 text-emerald-700 dark:text-emerald-300 hover:text-white font-black text-xs transition-colors flex items-center justify-center gap-1"
-                      >
-                        Reserve <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ======================================================== */}
-        {/* DEPOSIT HISTORY MODAL / DRAWER (Per PDF Spec 2.12.5)     */}
-        {/* ======================================================== */}
-        {showHistory && (
-          <div className={`p-4 sm:p-5 rounded-3xl border space-y-3 ${cardStyle}`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black uppercase tracking-wider">Deposit History</h3>
-              <button 
-                onClick={() => setShowHistory(false)}
-                className="text-xs font-bold text-slate-400 hover:text-slate-600"
-              >
-                Close
-              </button>
-            </div>
-
+        {/* Deposit History View */}
+        {showHistory ? (
+          <div className={`p-5 rounded-3xl border space-y-3 animate-fade-up ${cardBg}`}>
+            <h2 className="text-sm font-black flex items-center gap-2">
+              <History className="w-4 h-4 text-blue-500" />
+              <span>Your Deposit History</span>
+            </h2>
             {depositHistory.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-400 font-medium">
-                No deposit records found yet.
-              </div>
+              <p className="text-xs opacity-60 py-8 text-center">No deposit records yet.</p>
             ) : (
-              <div className="space-y-2">
-                {depositHistory.slice(0, 6).map((dep) => (
-                  <div key={dep.id} className={`p-3 rounded-2xl border flex items-center justify-between ${subBoxStyle}`}>
-                    <div>
+              <div className="space-y-2.5">
+                {depositHistory.map(tx => (
+                  <div key={tx.id} className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
+                    isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'
+                  }`}>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-black">{dep.channelLabel || 'Deposit'}</span>
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-purple-500/15 text-purple-600 dark:text-purple-300">
-                          {dep.currency}
+                        <span className="text-sm font-black">
+                          {tx.currency === 'USDT' ? `$${tx.amount} USDT` : `₹${Number(tx.amount).toLocaleString('en-IN')}`}
                         </span>
+                        {tx.selectedTool && (
+                          <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-400 text-[10px] font-bold">
+                            {tx.selectedTool}
+                          </span>
+                        )}
                       </div>
-                      <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
-                        Ref: {dep.refNumber || 'N/A'} • {dep.createdAt ? new Date(dep.createdAt).toLocaleDateString() : ''}
-                      </span>
+                      <p className="text-[11px] opacity-65 font-mono truncate mt-0.5">
+                        UTR: {tx.refNumber || tx.id}
+                      </p>
                     </div>
-
-                    <div className="text-right">
-                      <span className="text-xs font-black block font-mono text-emerald-600 dark:text-emerald-400">
-                        +{dep.currency === 'USDT' ? `${dep.amount} USDT` : `₹${Number(dep.amount).toLocaleString('en-IN')}`}
-                      </span>
-                      <span className={`text-[10px] font-bold block ${
-                        dep.status === 'COMPLETED' ? 'text-emerald-500' : dep.status === 'REJECTED' ? 'text-rose-500' : 'text-amber-500'
-                      }`}>
-                        {dep.status}
-                      </span>
-                    </div>
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 shrink-0 ${
+                      tx.status === 'COMPLETED'
+                        ? 'bg-emerald-500/15 text-emerald-500'
+                        : tx.status === 'REJECTED'
+                        ? 'bg-rose-500/15 text-rose-500'
+                        : 'bg-amber-500/15 text-amber-500'
+                    }`}>
+                      {tx.status === 'COMPLETED' ? <CheckCircle2 className="w-3 h-3" /> : tx.status === 'REJECTED' ? <XCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                      <span>{tx.status === 'COMPLETED' ? 'Success' : tx.status === 'REJECTED' ? 'Failure' : 'Under Review'}</span>
+                    </span>
                   </div>
                 ))}
               </div>
             )}
           </div>
-        )}
+        ) : activeOrder ? (
+          /* ACTIVE RESERVED / UNDER REVIEW ORDER VIEW */
+          <div className={`p-5 sm:p-6 rounded-3xl border space-y-5 animate-fade-up ${cardBg}`}>
+            {/* Order Status Banner */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-500/15">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
+                  Order #{activeOrder.orderId}
+                </span>
+                <h2 className="text-xl font-black mt-0.5">
+                  {activeOrder.channelDetails?.type === 'CRYPTO'
+                    ? `$${activeOrder.packageAmount} USDT`
+                    : `₹${Number(activeOrder.packageAmount).toLocaleString('en-IN')}`}
+                </h2>
+                <p className="text-xs font-bold text-emerald-500 mt-0.5">
+                  +{activeOrder.bonusPercent}% Commission
+                  {Number(activeOrder.extraReward || 0) > 0 ? ` + ₹${activeOrder.extraReward} Extra Reward` : ''}
+                </p>
+              </div>
 
+              {activeOrder.status === 'RESERVED' ? (
+                <div className="px-4 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 text-right">
+                  <p className="text-[10px] font-bold uppercase">Pay Within</p>
+                  <p className="text-lg font-black font-mono flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 animate-pulse" />
+                    <span>{formatTimer(timeLeft)}</span>
+                  </p>
+                </div>
+              ) : (
+                <div className="px-4 py-2 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-500 text-right">
+                  <p className="text-[10px] font-bold uppercase">Pending • Under Review</p>
+                  <p className="text-sm font-black font-mono flex items-center gap-1.5 justify-end mt-0.5">
+                    <Clock className="w-3.5 h-3.5 animate-spin" />
+                    <span>{reviewTimeLeft > 0 ? formatTimer(reviewTimeLeft) : 'Verifying...'}</span>
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {activeOrder.status === 'SUBMITTED' ? (
+              <div className="p-6 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-center space-y-2.5 animate-fade-up">
+                <ShieldCheck className="w-12 h-12 text-blue-500 mx-auto animate-bounce" />
+                <h3 className="text-base font-black">Order Under Review</h3>
+                <p className="text-xs opacity-75 max-w-md mx-auto">
+                  Your UTR (<strong>{activeOrder.utr}</strong>) and Transaction Slip have been sent to Admin.
+                  {activeOrder.selectedTool && ` Paid via ${activeOrder.selectedTool}.`} Once verified, it will show <strong>Success</strong> and credit your wallet!
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Selected Tool Badge */}
+                {activeOrder.selectedTool && (
+                  <div className={`p-3 rounded-2xl border flex items-center justify-between ${
+                    isDark ? 'bg-indigo-500/10 border-indigo-500/30' : 'bg-indigo-50 border-indigo-200'
+                  }`}>
+                    <div className="flex items-center gap-2 text-xs font-bold">
+                      <Smartphone className="w-4 h-4 text-indigo-500" />
+                      <span>Selected Payin Tool: <strong className="text-indigo-500">{activeOrder.selectedTool}</strong></span>
+                    </div>
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-400">
+                      Locked
+                    </span>
+                  </div>
+                )}
+
+                {/* Payment Details Box: UPI (ID + Auto QR + Go for Pay) vs IMPS Bank vs Crypto */}
+                {activeOrder.channelDetails?.type === 'UPI' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                    <div className="sm:col-span-5 flex flex-col items-center justify-center p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
+                      <img
+                        src={activeOrder.channelDetails.qrUrl}
+                        alt="UPI QR Code"
+                        className="w-40 h-40 object-contain"
+                      />
+                      <span className="text-[10px] font-black text-slate-600 mt-1.5 uppercase">
+                        Scan with {activeOrder.selectedTool || 'UPI'}
+                      </span>
+                    </div>
+
+                    <div className="sm:col-span-7 space-y-3">
+                      <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+                        <p className="text-[10px] font-bold uppercase opacity-60">Receiver Name</p>
+                        <p className="text-sm font-black mt-0.5">{activeOrder.channelDetails.receiverName || 'The FamPay'}</p>
+                      </div>
+
+                      <div className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2 ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase opacity-60">UPI ID</p>
+                          <p className="text-sm font-mono font-black truncate">{activeOrder.channelDetails.upiId}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => copyText(activeOrder.channelDetails.upiId, 'UPI ID')}
+                          className="p-2 rounded-xl bg-blue-500/15 text-blue-500 hover:bg-blue-500/25 shrink-0 transition-all active:scale-95"
+                        >
+                          {copiedField === 'UPI ID' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        </button>
+                      </div>
+
+                      {/* GO FOR PAY BUTTON */}
+                      <button
+                        type="button"
+                        onClick={() => setShowGoPaySheet(true)}
+                        className={`w-full py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${accentBtn}`}
+                      >
+                        <Send className="w-4 h-4" />
+                        <span>Go for Pay ({activeOrder.selectedTool || 'UPI App'})</span>
+                        <ExternalLink className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {activeOrder.channelDetails?.type === 'BANK' && (
+                  <div className={`p-4 rounded-2xl border space-y-2.5 ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="flex items-center gap-2 text-xs font-black text-indigo-500 uppercase mb-1">
+                      <Building2 className="w-4 h-4" />
+                      <span>IMPS / Bank Transfer Details</span>
+                    </div>
+                    {[
+                      { label: 'Bank Name', val: activeOrder.channelDetails.bankName },
+                      { label: 'Holder Name', val: activeOrder.channelDetails.holderName },
+                      { label: 'Account Number', val: activeOrder.channelDetails.accountNumber },
+                      { label: 'IFSC Code', val: activeOrder.channelDetails.ifscCode }
+                    ].map(row => (
+                      <div key={row.label} className="flex items-center justify-between py-1.5 border-b border-slate-500/10 last:border-0">
+                        <span className="text-xs opacity-65">{row.label}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-mono font-black">{row.val}</span>
+                          <button
+                            type="button"
+                            onClick={() => copyText(row.val || '', row.label)}
+                            className="text-blue-500 p-1 hover:bg-blue-500/10 rounded-lg"
+                          >
+                            {copiedField === row.label ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {activeOrder.channelDetails?.type === 'CRYPTO' && (
+                  <div className={`p-4 rounded-2xl border space-y-2 ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black text-emerald-500">USDT ({activeOrder.channelDetails.cryptoChain})</span>
+                      <span className="text-[11px] opacity-65">≈ ₹{(Number(activeOrder.packageAmount) * usdtRate).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <p className="text-xs font-mono font-bold break-all">{activeOrder.channelDetails.walletAddress}</p>
+                      <button
+                        type="button"
+                        onClick={() => copyText(activeOrder.channelDetails.walletAddress, 'Wallet Address')}
+                        className="p-2 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Submit UTR & Transaction Slip Form */}
+                <form onSubmit={handleSubmitProof} className="space-y-3.5 pt-2 border-t border-slate-500/15">
+                  <h3 className="text-xs font-black uppercase tracking-wider opacity-80">
+                    Submit UTR & Transaction Slip After Paying
+                  </h3>
+
+                  <div>
+                    <label className="text-[11px] font-bold opacity-65 mb-1 block">
+                      {activeOrder.channelDetails?.type === 'CRYPTO' ? 'Transaction Hash (TxID) *' : '12-Digit UTR / Reference Number *'}
+                    </label>
+                    <input
+                      type="text"
+                      value={utrNumber}
+                      onChange={(e) => setUtrNumber(e.target.value)}
+                      placeholder="Enter UTR / Ref No."
+                      className={`w-full px-4 py-3 rounded-2xl border text-xs font-mono font-bold outline-none ${
+                        isDark ? 'bg-black/30 border-white/15 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold opacity-65 mb-1 block">Upload Transaction Slip (Screenshot)</label>
+                    <label className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed cursor-pointer transition-all hover:border-blue-500/60 ${
+                      isDark ? 'border-white/15 bg-black/20' : 'border-slate-300 bg-slate-50'
+                    }`}>
+                      {receiptPreview ? (
+                        <img src={receiptPreview} alt="Slip Preview" className="max-h-36 rounded-xl object-contain" />
+                      ) : (
+                        <div className="flex flex-col items-center gap-1 text-xs opacity-70">
+                          <Upload className="w-5 h-5 text-blue-500" />
+                          <span className="font-bold">Tap to upload payment screenshot</span>
+                        </div>
+                      )}
+                      <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submittingProof}
+                    className={`w-full py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${accentBtn}`}
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>{submittingProof ? 'Submitting Proof...' : 'Submit UTR & Transaction Slip'}</span>
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        ) : (
+          /* PACKAGE PICKER VIEW */
+          <>
+            {/* Rail Tabs: INR vs USDT Crypto */}
+            <div className={`p-1.5 rounded-2xl border grid grid-cols-2 gap-1.5 ${cardBg}`}>
+              <button
+                type="button"
+                onClick={() => setDepositRail('INR')}
+                className={`py-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all ${
+                  depositRail === 'INR'
+                    ? accentBtn
+                    : 'opacity-65 hover:opacity-100'
+                }`}
+              >
+                <IndianRupee className="w-4 h-4" />
+                <span>INR Collection ({inrPackages.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDepositRail('CRYPTO')}
+                className={`py-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all ${
+                  depositRail === 'CRYPTO'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black shadow-lg shadow-emerald-500/25'
+                    : 'opacity-65 hover:opacity-100'
+                }`}
+              >
+                <Coins className="w-4 h-4" />
+                <span>USDT / Crypto ({cryptoPackages.length})</span>
+              </button>
+            </div>
+
+            {loading ? (
+              <div className={`p-10 rounded-3xl border text-center text-xs opacity-60 ${cardBg}`}>
+                Loading live collection orders...
+              </div>
+            ) : visiblePackages.length === 0 ? (
+              <div className={`p-10 rounded-3xl border text-center space-y-2 ${cardBg}`}>
+                <Sparkles className="w-9 h-9 mx-auto text-blue-500 opacity-50" />
+                <p className="text-sm font-black">No Published {depositRail} Orders Right Now</p>
+                <p className="text-xs opacity-65">
+                  Admin hasn't listed any {depositRail} collection orders yet. Check back shortly!
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {visiblePackages.map(pkg => {
+                  const commAmt = Number(((pkg.amount * pkg.commissionPercent) / 100).toFixed(2));
+                  return (
+                    <div
+                      key={pkg.id}
+                      className={`p-4 sm:p-5 rounded-3xl border flex flex-col justify-between gap-3.5 transition-all duration-200 hover:-translate-y-0.5 ${cardBg}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase ${
+                            pkg.mode === 'UPI'
+                              ? 'bg-blue-500/15 text-blue-500'
+                              : pkg.mode === 'IMPS'
+                              ? 'bg-indigo-500/15 text-indigo-400'
+                              : 'bg-emerald-500/15 text-emerald-500'
+                          }`}>
+                            {pkg.mode === 'UPI' ? 'UPI • QR + ID' : pkg.mode === 'IMPS' ? 'IMPS Bank' : `USDT ${pkg.cryptoChain}`}
+                          </span>
+                          <h3 className="text-2xl font-black mt-2">
+                            {pkg.mode === 'CRYPTO' ? `$${pkg.amount}` : `₹${Number(pkg.amount).toLocaleString('en-IN')}`}
+                          </h3>
+                        </div>
+
+                        <div className="text-right">
+                          <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-500 text-[11px] font-black block">
+                            +{pkg.commissionPercent}% Comm
+                          </span>
+                          {Number(pkg.extraReward || 0) > 0 && (
+                            <span className="mt-1 inline-block px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black">
+                              +₹{pkg.extraReward} Extra
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="text-[11px] opacity-70 flex items-center justify-between border-t border-slate-500/10 pt-2.5">
+                        <span>{pkg.label}</span>
+                        <span className="font-bold text-emerald-500">
+                          Earn +{pkg.mode === 'CRYPTO' ? `$${commAmt}` : `₹${(commAmt + Number(pkg.extraReward || 0)).toLocaleString('en-IN')}`}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={reserving}
+                        onClick={() => handleClickPackage(pkg)}
+                        className={`w-full py-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 ${accentBtn}`}
+                      >
+                        <Zap className="w-4 h-4" />
+                        <span>Pick Order & Pay</span>
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
       </div>
+
+      {/* PARTNER TOOL SELECTION MODAL (Allowed Tools Only) */}
+      {pickingPackage && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setPickingPackage(null)}>
+          <div
+            className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-fade-up ${cardBg}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-black">Choose Payment Tool</h3>
+                <p className="text-xs opacity-65">
+                  Select which tool you will pay ₹{Number(pickingPackage.amount).toLocaleString('en-IN')} with
+                </p>
+              </div>
+              <button type="button" onClick={() => setPickingPackage(null)} className="p-1.5 rounded-xl hover:bg-slate-500/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {allowedPayTools.map(tool => {
+                const isSelected = selectedTool === tool.name;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={() => setSelectedTool(tool.name)}
+                    className={`p-3.5 rounded-2xl border flex items-center gap-2.5 text-left transition-all active:scale-95 ${
+                      isSelected
+                        ? 'border-blue-500 bg-blue-500/15 ring-2 ring-blue-500/30'
+                        : isDark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-50'
+                    }`}
+                  >
+                    <span
+                      className="w-8 h-8 rounded-xl text-xs font-black text-white flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: tool.accent || '#3b82f6' }}
+                    >
+                      {tool.shortCode}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-black truncate">{tool.name}</p>
+                      <p className="text-[10px] opacity-60">Payin Allowed</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              disabled={!selectedTool || reserving}
+              onClick={() => handleConfirmReserve(pickingPackage, selectedTool)}
+              className={`w-full py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 transition-all active:scale-95 ${accentBtn}`}
+            >
+              <span>{reserving ? 'Locking Order...' : `Continue with ${selectedTool}`}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* GO FOR PAY SHARE / DIRECT APP LAUNCHER SHEET */}
+      {showGoPaySheet && activeOrder && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowGoPaySheet(false)}>
+          <div
+            className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-fade-up ${cardBg}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+                  <Send className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black">Go for Pay — Direct App Launch</h3>
+                  <p className="text-[11px] opacity-65">Pre-fills UPI ID & ₹{Number(activeOrder.packageAmount).toLocaleString('en-IN')}</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setShowGoPaySheet(false)} className="p-1.5 rounded-xl hover:bg-slate-500/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className={`p-3.5 rounded-2xl border text-xs space-y-1 ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+              <div className="flex justify-between">
+                <span className="opacity-65">Paying To:</span>
+                <span className="font-mono font-black">{activeOrder.channelDetails?.upiId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="opacity-65">Amount:</span>
+                <span className="font-black text-emerald-500">₹{Number(activeOrder.packageAmount).toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {selectedToolObj && (
+                <button
+                  type="button"
+                  onClick={() => handleLaunchGoPay(selectedToolObj.upiScheme)}
+                  className={`w-full py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 transition-all active:scale-95 ${accentBtn}`}
+                >
+                  <Smartphone className="w-4 h-4" />
+                  <span>Open {selectedToolObj.name} & Pay Now</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handleLaunchGoPay('upi://pay')}
+                className={`w-full py-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                  isDark ? 'border-white/15 hover:bg-white/5' : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <QrCode className="w-4 h-4 text-blue-500" />
+                <span>Open System UPI Chooser</span>
+              </button>
+            </div>
+
+            <p className="text-[11px] opacity-65 text-center">
+              After paying & entering PIN in {activeOrder.selectedTool || 'your UPI app'}, take a screenshot, copy the UTR, and submit it below.
+            </p>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 };

@@ -754,6 +754,11 @@ export async function addTransaction(tx) {
     proofUrl: tx.proofUrl || '',
     channelLabel: tx.channelLabel || '',
     adminNotes: tx.adminNotes || '',
+    selectedTool: tx.selectedTool || '',
+    packageId: tx.packageId || '',
+    orderId: tx.orderId || '',
+    extraReward: Number(tx.extraReward || 0),
+    commissionPercent: Number(tx.commissionPercent || 0),
     createdAt: new Date().toISOString()
   };
 
@@ -963,6 +968,36 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
       }).eq('id', txId);
     } catch (err) {
       console.warn('SQL update transaction error:', err.message);
+    }
+  }
+
+  // Sync linked deposit order & deposit package status on Deposit Approval / Rejection
+  if (tx.type === 'DEPOSIT' && (status === 'COMPLETED' || status === 'REJECTED')) {
+    const orders = await getAllDepositOrders();
+    const matchedOrder = orders.find(o =>
+      (tx.orderId && o.orderId === tx.orderId) ||
+      (tx.refNumber && o.utr && o.utr.toUpperCase() === tx.refNumber.toUpperCase())
+    );
+    if (matchedOrder) {
+      matchedOrder.status = status;
+      if (sqlTablesAvailable) {
+        try {
+          await supabase.from('deposit_orders').update({ status }).eq('id', matchedOrder.id);
+        } catch {}
+      }
+      const pkgs = await getDepositPackages();
+      const pkg = pkgs.find(p => p.id === matchedOrder.packageId || p.lockedByOrderId === matchedOrder.orderId);
+      if (pkg) {
+        pkg.status = status === 'COMPLETED' ? 'COMPLETED' : 'AVAILABLE';
+        if (status === 'REJECTED') {
+          pkg.lockedByUserId = null;
+          pkg.lockedByOrderId = null;
+          pkg.lockedAt = null;
+          pkg.expiresAt = null;
+        }
+        await saveDepositPackages(pkgs);
+      }
+      invalidateCache('depositOrders');
     }
   }
 
@@ -1929,6 +1964,233 @@ export const DEPOSIT_PACKAGES = [
   { amount: 50000, bonusPercent: 5, label: 'Ambassador Ultra' }
 ];
 
+export const DEFAULT_PARTNER_TOOLS = [
+  { id: 'freecharge', name: 'Freecharge', shortCode: 'FC', accent: '#f97316', upiScheme: 'freecharge://upi/pay', allowForPay: true, allowForPayout: true },
+  { id: 'mobikwik', name: 'MobiKwik', shortCode: 'MK', accent: '#0ea5e9', upiScheme: 'mobikwik://upi/pay', allowForPay: true, allowForPayout: true },
+  { id: 'phonepe', name: 'PhonePe', shortCode: 'PP', accent: '#7c3aed', upiScheme: 'phonepe://pay', allowForPay: false, allowForPayout: true },
+  { id: 'gpay', name: 'Google Pay', shortCode: 'GP', accent: '#2563eb', upiScheme: 'tez://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'paytm', name: 'Paytm', shortCode: 'PT', accent: '#0284c7', upiScheme: 'paytmmp://pay', allowForPay: false, allowForPayout: true },
+  { id: 'bhim', name: 'BHIM UPI', shortCode: 'BH', accent: '#16a34a', upiScheme: 'bhim://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'amazonpay', name: 'Amazon Pay', shortCode: 'AZ', accent: '#d97706', upiScheme: 'amazonpay://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'cred', name: 'CRED Pay', shortCode: 'CR', accent: '#334155', upiScheme: 'credpay://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'fampay', name: 'FamPay', shortCode: 'FP', accent: '#eab308', upiScheme: 'fampay://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'airtel', name: 'Airtel Money', shortCode: 'AM', accent: '#dc2626', upiScheme: 'airtelmoney://upi/pay', allowForPay: false, allowForPayout: true }
+];
+
+export const DEFAULT_DEPOSIT_CONFIG = {
+  timerMinutes: 15,
+  reviewTimerMinutes: 10,
+  minSellLimit: 500,
+  partnerTools: DEFAULT_PARTNER_TOOLS
+};
+
+export function buildUpiQrUrl({ upiId, receiverName = 'The FamPay', amount }) {
+  if (!upiId) return '';
+  const params = new URLSearchParams({
+    pa: String(upiId).trim(),
+    pn: String(receiverName || 'The FamPay').trim(),
+    cu: 'INR'
+  });
+  if (Number(amount) > 0) {
+    params.set('am', Number(amount).toFixed(2));
+  }
+  const upiUri = `upi://pay?${params.toString()}`;
+  return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(upiUri)}`;
+}
+
+export async function getDepositConfig() {
+  const settings = await getAppSettings();
+  const saved = settings?.deposit_config || dbState.settings?.deposit_config || {};
+  return {
+    timerMinutes: Number(saved.timerMinutes || DEFAULT_DEPOSIT_CONFIG.timerMinutes),
+    reviewTimerMinutes: Number(saved.reviewTimerMinutes || DEFAULT_DEPOSIT_CONFIG.reviewTimerMinutes),
+    minSellLimit: Number(saved.minSellLimit ?? DEFAULT_DEPOSIT_CONFIG.minSellLimit),
+    partnerTools: Array.isArray(saved.partnerTools) && saved.partnerTools.length > 0
+      ? saved.partnerTools
+      : DEFAULT_PARTNER_TOOLS
+  };
+}
+
+export async function updateDepositConfig(updates = {}) {
+  const current = await getDepositConfig();
+  const next = {
+    timerMinutes: Math.max(1, Math.min(120, Number(updates.timerMinutes ?? current.timerMinutes))),
+    reviewTimerMinutes: Math.max(1, Math.min(120, Number(updates.reviewTimerMinutes ?? current.reviewTimerMinutes))),
+    minSellLimit: Math.max(0, Number(updates.minSellLimit ?? current.minSellLimit)),
+    partnerTools: Array.isArray(updates.partnerTools) ? updates.partnerTools : current.partnerTools
+  };
+  await updateAppSetting('deposit_config', next);
+  return next;
+}
+
+export async function getDepositPackages() {
+  const settings = await getAppSettings();
+  let list = Array.isArray(settings?.deposit_packages)
+    ? settings.deposit_packages
+    : (Array.isArray(dbState.depositPackages) ? dbState.depositPackages : []);
+
+  // Auto-release any RESERVED packages whose lock timer has expired
+  const nowIso = new Date().toISOString();
+  let mutated = false;
+  list = list.map(pkg => {
+    if (pkg.status === 'RESERVED' && pkg.expiresAt && pkg.expiresAt <= nowIso) {
+      mutated = true;
+      return {
+        ...pkg,
+        status: 'AVAILABLE',
+        lockedByUserId: null,
+        lockedByOrderId: null,
+        lockedAt: null,
+        expiresAt: null
+      };
+    }
+    return pkg;
+  });
+  if (mutated) {
+    await saveDepositPackages(list);
+  }
+  return list;
+}
+
+export async function saveDepositPackages(packages) {
+  dbState.depositPackages = packages;
+  await updateAppSetting('deposit_packages', packages);
+  return packages;
+}
+
+export async function createDepositPackage(payload = {}) {
+  const mode = (payload.mode || 'UPI').toUpperCase(); // 'UPI' | 'IMPS' | 'CRYPTO'
+  const rail = mode === 'CRYPTO' ? 'CRYPTO' : 'INR';
+  const amount = Number(payload.amount || 0);
+  if (amount <= 0) throw new Error('Valid package amount is required');
+
+  const commissionPercent = Number(payload.commissionPercent ?? payload.bonusPercent ?? 0);
+  const extraReward = Number(payload.extraReward || 0);
+  const bulkCount = Math.max(1, Math.min(50, Number(payload.bulkCount || 1)));
+
+  const packages = await getDepositPackages();
+  const created = [];
+
+  for (let i = 0; i < bulkCount; i++) {
+    const id = `PKG-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    const qrUrl = mode === 'UPI'
+      ? (payload.qrUrl || buildUpiQrUrl({ upiId: payload.upiId, receiverName: payload.receiverName, amount }))
+      : null;
+
+    const pkg = {
+      id,
+      rail,
+      mode,
+      label: (payload.label || `${mode} ₹${amount.toLocaleString('en-IN')} Order`).trim(),
+      amount,
+      commissionPercent,
+      extraReward,
+      upiId: mode === 'UPI' ? (payload.upiId || '').trim() : null,
+      receiverName: (payload.receiverName || payload.holderName || 'The FamPay').trim(),
+      qrUrl,
+      accountNumber: mode === 'IMPS' ? (payload.accountNumber || '').trim() : null,
+      ifscCode: mode === 'IMPS' ? (payload.ifscCode || '').trim().toUpperCase() : null,
+      bankName: mode === 'IMPS' ? (payload.bankName || '').trim() : null,
+      holderName: mode === 'IMPS' ? (payload.holderName || payload.receiverName || '').trim() : null,
+      cryptoChain: mode === 'CRYPTO' ? (payload.cryptoChain || 'TRC20').trim().toUpperCase() : null,
+      walletAddress: mode === 'CRYPTO' ? (payload.walletAddress || '').trim() : null,
+      isPublished: payload.isPublished !== false,
+      status: 'AVAILABLE',
+      lockedByUserId: null,
+      lockedByOrderId: null,
+      lockedAt: null,
+      expiresAt: null,
+      createdAt: new Date().toISOString()
+    };
+    packages.unshift(pkg);
+    created.push(pkg);
+  }
+
+  await saveDepositPackages(packages);
+  return bulkCount === 1 ? created[0] : created;
+}
+
+export async function updateDepositPackage(packageId, updates = {}) {
+  const packages = await getDepositPackages();
+  const idx = packages.findIndex(p => p.id === packageId);
+  if (idx < 0) return null;
+  const current = packages[idx];
+  const nextAmount = updates.amount !== undefined ? Number(updates.amount) : current.amount;
+  const nextUpiId = updates.upiId !== undefined ? updates.upiId : current.upiId;
+  const nextReceiver = updates.receiverName !== undefined ? updates.receiverName : current.receiverName;
+
+  const updated = {
+    ...current,
+    ...updates,
+    amount: nextAmount,
+    commissionPercent: updates.commissionPercent !== undefined ? Number(updates.commissionPercent) : current.commissionPercent,
+    extraReward: updates.extraReward !== undefined ? Number(updates.extraReward) : current.extraReward,
+    qrUrl: current.mode === 'UPI'
+      ? buildUpiQrUrl({ upiId: nextUpiId, receiverName: nextReceiver, amount: nextAmount })
+      : current.qrUrl
+  };
+  packages[idx] = updated;
+  await saveDepositPackages(packages);
+  return updated;
+}
+
+export async function deleteDepositPackage(packageId) {
+  const packages = await getDepositPackages();
+  const filtered = packages.filter(p => p.id !== packageId);
+  await saveDepositPackages(filtered);
+  return true;
+}
+
+export async function getAdminNotifications() {
+  const settings = await getAppSettings();
+  const list = Array.isArray(settings?.admin_notifications)
+    ? settings.admin_notifications
+    : (Array.isArray(dbState.adminNotifications) ? dbState.adminNotifications : []);
+  return list.slice(0, 60);
+}
+
+export async function addAdminNotification(notif = {}) {
+  const list = await getAdminNotifications();
+  const entry = {
+    id: `ANOT-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+    type: notif.type || 'INFO', // 'ORDER_PICKED' | 'DEPOSIT_SUBMITTED'
+    title: notif.title || 'Admin Alert',
+    message: notif.message || '',
+    userId: notif.userId || '',
+    userUid: notif.userUid || '',
+    userName: notif.userName || '',
+    orderId: notif.orderId || '',
+    packageAmount: Number(notif.packageAmount || 0),
+    selectedTool: notif.selectedTool || '',
+    mode: notif.mode || 'UPI',
+    utr: notif.utr || '',
+    proofUrl: notif.proofUrl || '',
+    read: false,
+    createdAt: new Date().toISOString()
+  };
+  list.unshift(entry);
+  const trimmed = list.slice(0, 60);
+  dbState.adminNotifications = trimmed;
+  await updateAppSetting('admin_notifications', trimmed);
+  return entry;
+}
+
+export async function markAdminNotificationRead(notifId) {
+  const list = await getAdminNotifications();
+  const updated = list.map(n => (n.id === notifId ? { ...n, read: true } : n));
+  dbState.adminNotifications = updated;
+  await updateAppSetting('admin_notifications', updated);
+  return true;
+}
+
+export async function markAllAdminNotificationsRead() {
+  const list = await getAdminNotifications();
+  const updated = list.map(n => ({ ...n, read: true }));
+  dbState.adminNotifications = updated;
+  await updateAppSetting('admin_notifications', updated);
+  return true;
+}
+
 export async function getAllDepositOrders() {
   if (cache.depositOrders.data && (Date.now() - cache.depositOrders.lastFetched < CACHE_TTL.DEPOSIT_ORDERS)) {
     return cache.depositOrders.data;
@@ -1945,6 +2207,10 @@ export async function getAllDepositOrders() {
           bonusPercent: Number(o.bonus_percent || 2),
           channelId: o.channel_id,
           channelDetails: o.channel_details,
+          packageId: o.channel_details?.packageId || o.channel_id,
+          selectedTool: o.channel_details?.selectedTool || '',
+          extraReward: Number(o.channel_details?.extraReward || 0),
+          reviewExpiresAt: o.channel_details?.reviewExpiresAt || null,
           status: o.status || 'RESERVED',
           expiresAt: o.expires_at,
           utr: o.utr,
@@ -1985,44 +2251,97 @@ export async function checkDuplicateUtr(utr) {
   return txMatch;
 }
 
-export async function reserveDepositOrder({ userId, packageAmount, bonusPercent = 2, channelId }) {
+export async function reserveDepositOrder({ userId, packageId, packageAmount, bonusPercent = 2, extraReward = 0, channelId, selectedTool = '' }) {
   const user = await findUserById(userId);
   if (!user) throw new Error('User not found');
   if (user.depositAllowed === false) throw new Error('Deposits are currently disabled for this account.');
 
-  // Find channel details
-  const channels = await getAllPaymentChannels();
-  const channel = channels.find(c => c.id === channelId) || channels[0];
+  const config = await getDepositConfig();
+  const packages = await getDepositPackages();
+  let pkg = null;
+  if (packageId) {
+    pkg = packages.find(p => p.id === packageId);
+    if (!pkg) throw new Error('Selected deposit package not found.');
+    if (!pkg.isPublished) throw new Error('This package is not published.');
+    if (pkg.status === 'RESERVED' && pkg.lockedByUserId !== user.id) {
+      throw new Error('This order was just picked by another user. Please pick another order.');
+    }
+    if (pkg.status === 'COMPLETED' || pkg.status === 'SUBMITTED') {
+      throw new Error('This order is no longer available.');
+    }
+  }
 
-  // Generate unique 11-digit numeric Order ID (e.g. 20261116001)
-  const datePrefix = new Date().toISOString().slice(0, 10).replace(/-/g, ''); // 8 digits (20261116)
-  const randomSuffix = Math.floor(100 + Math.random() * 900); // 3 digits
-  const orderId = `${datePrefix}${randomSuffix}`; // exactly 11 digits
+  // Resolve channel details either from the Admin-published package or fallback payment channel
+  let channelDetails = null;
+  let resolvedChannelId = channelId || 'CH-01';
+  let resolvedAmount = Number(packageAmount || pkg?.amount || 0);
+  let resolvedCommission = Number(pkg ? pkg.commissionPercent : bonusPercent);
+  let resolvedExtraReward = Number(pkg ? (pkg.extraReward || 0) : extraReward);
 
-  // 15-minute lock
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-
-  const newOrder = {
-    id: `ORD-${Date.now()}`,
-    orderId,
-    userId: user.id,
-    userName: user.fullName,
-    userEmail: user.email,
-    packageAmount: Number(packageAmount),
-    bonusPercent: Number(bonusPercent),
-    channelId: channel?.id || 'CH-01',
-    channelDetails: channel ? {
+  if (pkg) {
+    resolvedChannelId = pkg.id;
+    channelDetails = {
+      type: pkg.mode === 'CRYPTO' ? 'CRYPTO' : (pkg.mode === 'IMPS' ? 'BANK' : 'UPI'),
+      mode: pkg.mode,
+      label: pkg.label,
+      upiId: pkg.upiId,
+      receiverName: pkg.receiverName,
+      accountNumber: pkg.accountNumber,
+      ifscCode: pkg.ifscCode,
+      holderName: pkg.holderName,
+      bankName: pkg.bankName,
+      qrUrl: pkg.qrUrl || (pkg.upiId ? buildUpiQrUrl({ upiId: pkg.upiId, receiverName: pkg.receiverName, amount: resolvedAmount }) : null),
+      walletAddress: pkg.walletAddress,
+      cryptoChain: pkg.cryptoChain,
+      packageId: pkg.id,
+      extraReward: resolvedExtraReward,
+      selectedTool: selectedTool || ''
+    };
+  } else {
+    const channels = await getAllPaymentChannels();
+    const channel = channels.find(c => c.id === channelId) || channels[0];
+    resolvedChannelId = channel?.id || 'CH-01';
+    channelDetails = channel ? {
       type: channel.type,
+      mode: channel.type === 'BANK' ? 'IMPS' : channel.type,
       label: channel.label,
       upiId: channel.upiId,
+      receiverName: channel.holderName || 'The FamPay',
       accountNumber: channel.accountNumber,
       ifscCode: channel.ifscCode,
       holderName: channel.holderName,
       bankName: channel.bankName,
       qrUrl: channel.qrUrl,
       walletAddress: channel.walletAddress,
-      cryptoChain: channel.cryptoChain
-    } : null,
+      cryptoChain: channel.cryptoChain,
+      extraReward: resolvedExtraReward,
+      selectedTool: selectedTool || ''
+    } : null;
+  }
+
+  // Generate unique 11-digit numeric Order ID (e.g. 20261116001)
+  const datePrefix = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const randomSuffix = Math.floor(100 + Math.random() * 900);
+  const orderId = `${datePrefix}${randomSuffix}`;
+
+  const timerMinutes = Number(config.timerMinutes || 15);
+  const expiresAt = new Date(Date.now() + timerMinutes * 60 * 1000).toISOString();
+
+  const newOrder = {
+    id: `ORD-${Date.now()}`,
+    orderId,
+    packageId: pkg?.id || null,
+    userId: user.id,
+    userUid: user.uid || user.id,
+    userName: user.fullName,
+    userEmail: user.email,
+    packageAmount: resolvedAmount,
+    bonusPercent: resolvedCommission,
+    extraReward: resolvedExtraReward,
+    selectedTool: selectedTool || '',
+    timerMinutes,
+    channelId: resolvedChannelId,
+    channelDetails,
     status: 'RESERVED',
     expiresAt,
     utr: '',
@@ -2030,6 +2349,15 @@ export async function reserveDepositOrder({ userId, packageAmount, bonusPercent 
     createdAt: new Date().toISOString(),
     submittedAt: null
   };
+
+  if (pkg) {
+    pkg.status = 'RESERVED';
+    pkg.lockedByUserId = user.id;
+    pkg.lockedByOrderId = orderId;
+    pkg.lockedAt = new Date().toISOString();
+    pkg.expiresAt = expiresAt;
+    await saveDepositPackages(packages);
+  }
 
   if (sqlTablesAvailable) {
     try {
@@ -2052,11 +2380,26 @@ export async function reserveDepositOrder({ userId, packageAmount, bonusPercent 
   if (!dbState.depositOrders) dbState.depositOrders = [];
   dbState.depositOrders.unshift(newOrder);
   invalidateCache('depositOrders');
+
+  // Fire live Admin Notification: Someone picked the order!
+  await addAdminNotification({
+    type: 'ORDER_PICKED',
+    title: '🔔 Someone Picked an Order!',
+    message: `${user.fullName || user.uid || user.id} picked ${channelDetails?.mode || 'INR'} order #${orderId} (₹${resolvedAmount.toLocaleString('en-IN')})${selectedTool ? ` via ${selectedTool}` : ''}.`,
+    userId: user.id,
+    userUid: user.uid || user.id,
+    userName: user.fullName || 'FamPay User',
+    orderId,
+    packageAmount: resolvedAmount,
+    selectedTool: selectedTool || '',
+    mode: channelDetails?.mode || 'UPI'
+  });
+
   await persistStateToSupabase();
   return newOrder;
 }
 
-export async function submitDepositOrderProof({ orderId, userId, utr, proofUrl }) {
+export async function submitDepositOrderProof({ orderId, userId, utr, proofUrl, selectedTool }) {
   if (!utr || !utr.trim()) throw new Error('UTR / Reference number is required');
 
   const isDuplicate = await checkDuplicateUtr(utr);
@@ -2068,29 +2411,58 @@ export async function submitDepositOrderProof({ orderId, userId, utr, proofUrl }
   let order = all.find(o => (o.orderId === orderId || o.id === orderId) && o.userId === userId);
   if (!order) throw new Error('Deposit reservation order not found');
 
+  const config = await getDepositConfig();
+  const reviewMinutes = Number(config.reviewTimerMinutes || 10);
+  const reviewExpiresAt = new Date(Date.now() + reviewMinutes * 60 * 1000).toISOString();
+  const finalTool = selectedTool || order.selectedTool || order.channelDetails?.selectedTool || '';
+
   order.status = 'SUBMITTED';
   order.utr = utr.trim().toUpperCase();
   order.proofUrl = proofUrl || '';
   order.submittedAt = new Date().toISOString();
+  order.selectedTool = finalTool;
+  order.reviewExpiresAt = reviewExpiresAt;
+  order.reviewTimerMinutes = reviewMinutes;
+  if (order.channelDetails) {
+    order.channelDetails.selectedTool = finalTool;
+    order.channelDetails.reviewExpiresAt = reviewExpiresAt;
+  }
 
-  // Create pending deposit transaction in ledger
+  const extraReward = Number(order.extraReward ?? order.channelDetails?.extraReward ?? 0);
   const bonusAmount = Number(((order.packageAmount * order.bonusPercent) / 100).toFixed(2));
-  const totalCredit = order.packageAmount + bonusAmount;
+  const totalCredit = order.packageAmount + bonusAmount + extraReward;
+  const user = await findUserById(userId);
 
   await addTransaction({
     userId: order.userId,
-    userName: order.userName || 'FamPay User',
-    userEmail: order.userEmail || '',
+    userName: order.userName || user?.fullName || 'FamPay User',
+    userEmail: order.userEmail || user?.email || '',
     type: 'DEPOSIT',
     amount: totalCredit,
     currency: order.channelDetails?.type === 'CRYPTO' ? 'USDT' : 'INR',
-    method: order.channelDetails?.type || 'UPI',
+    method: order.channelDetails?.mode || order.channelDetails?.type || 'UPI',
     status: 'PENDING',
     refNumber: order.utr,
     proofUrl: order.proofUrl,
-    channelLabel: `${order.channelDetails?.label || 'Direct Deposit'} (Order #${order.orderId})`,
-    adminNotes: `Package: ₹${order.packageAmount} + ₹${bonusAmount} Bonus (${order.bonusPercent}%)`
+    selectedTool: finalTool,
+    packageId: order.packageId || order.channelDetails?.packageId || '',
+    orderId: order.orderId,
+    extraReward,
+    commissionPercent: order.bonusPercent,
+    channelLabel: `${order.channelDetails?.label || 'Direct Deposit'} (Order #${order.orderId})${finalTool ? ` • ${finalTool}` : ''}`,
+    adminNotes: `Package: ₹${order.packageAmount} + ${order.bonusPercent}% (₹${bonusAmount})${extraReward > 0 ? ` + ₹${extraReward} Extra Reward` : ''}${finalTool ? ` | Tool: ${finalTool}` : ''}`
   });
+
+  // Update linked package status to SUBMITTED
+  const pkgId = order.packageId || order.channelDetails?.packageId;
+  if (pkgId) {
+    const packages = await getDepositPackages();
+    const pkg = packages.find(p => p.id === pkgId);
+    if (pkg) {
+      pkg.status = 'SUBMITTED';
+      await saveDepositPackages(packages);
+    }
+  }
 
   if (sqlTablesAvailable) {
     try {
@@ -2098,7 +2470,8 @@ export async function submitDepositOrderProof({ orderId, userId, utr, proofUrl }
         status: order.status,
         utr: order.utr,
         proof_url: order.proofUrl,
-        submitted_at: order.submittedAt
+        submitted_at: order.submittedAt,
+        channel_details: order.channelDetails
       }).eq('id', order.id);
     } catch (err) {
       console.warn('SQL submit deposit_order warning:', err.message);
@@ -2110,8 +2483,58 @@ export async function submitDepositOrderProof({ orderId, userId, utr, proofUrl }
     dbState.depositOrders[memIdx] = { ...dbState.depositOrders[memIdx], ...order };
   }
   invalidateCache('depositOrders');
+
+  // Fire live Admin Notification for submitted UTR & Transaction Slip
+  await addAdminNotification({
+    type: 'DEPOSIT_SUBMITTED',
+    title: '📥 Deposit Slip & UTR Submitted!',
+    message: `${user?.fullName || order.userName || order.userId} submitted UTR ${order.utr} for ₹${order.packageAmount.toLocaleString('en-IN')}${finalTool ? ` via ${finalTool}` : ''}.`,
+    userId: order.userId,
+    userUid: user?.uid || order.userId,
+    userName: user?.fullName || order.userName || 'FamPay User',
+    orderId: order.orderId,
+    packageAmount: order.packageAmount,
+    selectedTool: finalTool,
+    mode: order.channelDetails?.mode || 'UPI',
+    utr: order.utr,
+    proofUrl: order.proofUrl
+  });
+
   await persistStateToSupabase();
   return order;
+}
+
+export async function deleteDepositRecord(txId) {
+  const txs = await getAllTransactions();
+  const tx = txs.find(t => t.id === txId);
+  if (!tx) return false;
+
+  dbState.transactions = (dbState.transactions || []).filter(t => t.id !== txId);
+
+  if (sqlTablesAvailable) {
+    try {
+      await supabase.from('transactions').delete().eq('id', txId);
+    } catch (err) {
+      console.warn('SQL delete transaction warning:', err.message);
+    }
+  }
+
+  // Also clean up proof/order record if linked
+  if (tx.orderId || tx.refNumber) {
+    dbState.depositOrders = (dbState.depositOrders || []).filter(o =>
+      o.orderId !== tx.orderId && (!tx.refNumber || o.utr !== tx.refNumber)
+    );
+    if (sqlTablesAvailable && tx.orderId) {
+      try {
+        await supabase.from('deposit_orders').delete().eq('order_id', tx.orderId);
+      } catch {}
+    }
+    invalidateCache('depositOrders');
+  }
+
+  invalidateCache('transactions');
+  await persistStateToSupabase();
+  return true;
 }
 
 // ==========================================
