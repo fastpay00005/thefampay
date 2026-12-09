@@ -5,7 +5,7 @@ import { ArrowUpRight, Check, X, Building2, CheckCircle2, Clock } from 'lucide-r
 
 export const AdminWithdrawalsPage = () => {
   const { isDark } = useAdminTheme();
-  const { transactions, loadAdminData, adminApproveWithdrawal } = useApp();
+  const { transactions, loadAdminData, adminApproveWithdrawal, adminRejectWithdrawal } = useApp();
 
   useEffect(() => {
     loadAdminData();
@@ -68,18 +68,30 @@ export const AdminWithdrawalsPage = () => {
               </div>
 
               {wth.status === 'PENDING' ? (
-                <button
-                  type="button"
-                  onClick={() => adminApproveWithdrawal(wth.id)}
-                  className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-1.5 active:scale-95 shrink-0"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Mark Settled & Complete</span>
-                </button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => adminRejectWithdrawal(wth.id)}
+                    className="px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 font-black text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Reject & Refund</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adminApproveWithdrawal(wth.id)}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span>Mark Settled & Complete</span>
+                  </button>
+                </div>
               ) : (
-                <span className="text-xs text-slate-400 font-semibold flex items-center gap-1.5 shrink-0">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                  <span>Settled & Paid</span>
+                <span className={`text-xs font-semibold flex items-center gap-1.5 shrink-0 ${
+                  wth.status === 'REJECTED' ? 'text-rose-500' : 'text-slate-400'
+                }`}>
+                  {wth.status === 'REJECTED' ? <X className="w-4 h-4 text-rose-500" /> : <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
+                  <span>{wth.status === 'REJECTED' ? 'Rejected & Refunded' : 'Settled & Paid'}</span>
                 </span>
               )}
             </div>

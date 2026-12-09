@@ -984,10 +984,12 @@ export const AppProvider = ({ children }) => {
   const adminApproveDeposit = async (txnId) => {
     try {
       const res = await apiService.adminUpdateTransactionStatus(txnId, 'COMPLETED', 'Approved by Admin');
-      if (res.success) {
+      if (res?.success) {
         showToast(`Deposit ${txnId} Approved & Balance Credited in Supabase!`, 'success');
         await loadAdminData();
         await refreshUserData();
+      } else {
+        showToast(res?.message || 'Failed to approve deposit', 'error');
       }
     } catch {
       showToast('Failed to approve deposit', 'error');
@@ -997,9 +999,11 @@ export const AppProvider = ({ children }) => {
   const adminRejectDeposit = async (txnId, reason = 'Invalid Reference or Proof') => {
     try {
       const res = await apiService.adminUpdateTransactionStatus(txnId, 'REJECTED', reason);
-      if (res.success) {
+      if (res?.success) {
         showToast(`Deposit ${txnId} Rejected in Supabase`, 'error');
         await loadAdminData();
+      } else {
+        showToast(res?.message || 'Failed to reject deposit', 'error');
       }
     } catch {
       showToast('Failed to reject deposit', 'error');
@@ -1009,13 +1013,30 @@ export const AppProvider = ({ children }) => {
   const adminApproveWithdrawal = async (txnId) => {
     try {
       const res = await apiService.adminUpdateTransactionStatus(txnId, 'COMPLETED', 'Payout settled by Admin');
-      if (res.success) {
+      if (res?.success) {
         showToast(`Withdrawal ${txnId} Approved & Settled in Supabase!`, 'success');
         await loadAdminData();
         await refreshUserData();
+      } else {
+        showToast(res?.message || 'Failed to approve withdrawal', 'error');
       }
     } catch {
       showToast('Failed to approve withdrawal', 'error');
+    }
+  };
+
+  const adminRejectWithdrawal = async (txnId, reason = 'Payout rejected & refunded by Admin') => {
+    try {
+      const res = await apiService.adminUpdateTransactionStatus(txnId, 'REJECTED', reason);
+      if (res?.success) {
+        showToast(`Withdrawal ${txnId} rejected & refunded to user wallet!`, 'info');
+        await loadAdminData();
+        await refreshUserData();
+      } else {
+        showToast(res?.message || 'Failed to reject withdrawal', 'error');
+      }
+    } catch {
+      showToast('Failed to reject withdrawal', 'error');
     }
   };
 
@@ -1160,6 +1181,7 @@ export const AppProvider = ({ children }) => {
         adminApproveDeposit,
         adminRejectDeposit,
         adminApproveWithdrawal,
+        adminRejectWithdrawal,
         adminSendNotification,
         adminTaskSubmissions,
         adminApproveSubmission,

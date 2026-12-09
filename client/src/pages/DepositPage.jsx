@@ -254,28 +254,28 @@ export const DepositPage = () => {
   const selectedToolObj = allowedPayTools.find(t => t.name === activeOrder?.selectedTool) || allowedPayTools[0];
 
   return (
-    <AppShell>
-      <div className="max-w-3xl mx-auto px-4 py-5 pb-28 space-y-5 animate-fade-up">
+    <AppShell title="Deposit">
+      <div className="px-4 py-4 pb-28 space-y-4 animate-fade-up">
         {/* Top Header */}
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-md ${
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-md shrink-0 ${
               isFamApp ? 'bg-[#F5A623]/20 text-[#F5A623]' : 'bg-blue-600/15 text-blue-500'
             }`}>
-              <ArrowDownLeft className="w-6 h-6" />
+              <ArrowDownLeft className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-black tracking-tight">Deposit & Buy Orders</h1>
-              <p className="text-xs opacity-65">Pick an order, pay via allowed UPI tool or IMPS, and earn commission + rewards</p>
+            <div className="min-w-0">
+              <h1 className="text-base font-black tracking-tight truncate">Collection Orders</h1>
+              <p className="text-[11px] opacity-65 truncate">Pick an order, pay via UPI/IMPS & earn rewards</p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => setShowHistory(prev => !prev)}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${cardBg}`}
+            className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all active:scale-95 ${cardBg}`}
           >
-            <History className="w-4 h-4 text-blue-500" />
+            <History className="w-3.5 h-3.5 text-blue-500" />
             <span>{showHistory ? 'Orders' : `History (${depositHistory.length})`}</span>
           </button>
         </div>
@@ -644,9 +644,9 @@ export const DepositPage = () => {
 
       {/* PARTNER TOOL SELECTION MODAL (Allowed Tools Only) */}
       {pickingPackage && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setPickingPackage(null)}>
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in" onClick={() => setPickingPackage(null)}>
           <div
-            className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-fade-up ${cardBg}`}
+            className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-modal-pop ${cardBg}`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -705,9 +705,9 @@ export const DepositPage = () => {
 
       {/* GO FOR PAY SHARE / DIRECT APP LAUNCHER SHEET */}
       {showGoPaySheet && activeOrder && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setShowGoPaySheet(false)}>
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in" onClick={() => setShowGoPaySheet(false)}>
           <div
-            className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-fade-up ${cardBg}`}
+            className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-modal-pop ${cardBg}`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
