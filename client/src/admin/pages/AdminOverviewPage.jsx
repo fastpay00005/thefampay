@@ -400,12 +400,12 @@ export const AdminOverviewPage = () => {
           {/* Interactive 7-Day Real Cashflow Bar Chart + Status Donut */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2">
             {/* 7-Day Bar Chart */}
-            <div className={`md:col-span-8 p-3.5 rounded-xl border relative ${
+            <div className={`md:col-span-8 p-3.5 rounded-xl border relative overflow-hidden ${
               isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50/70 border-slate-200/80'
             }`}>
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 mb-3">
                 <span className="text-xs font-black tracking-tight">7-Day Volume Trend</span>
-                <div className="flex items-center gap-3 text-[10px] font-bold">
+                <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-[10px] font-bold">
                   <span className="flex items-center gap-1 text-emerald-500">
                     <span className="w-2 h-2 rounded-sm bg-emerald-500" /> Deposits
                   </span>
@@ -434,7 +434,7 @@ export const AdminOverviewPage = () => {
                 </div>
               )}
 
-              <div className="h-40 flex items-end justify-between gap-2 pt-3 border-b border-slate-200 dark:border-slate-800 pb-1">
+              <div className="h-40 flex items-end justify-between gap-1 sm:gap-2 pt-3 border-b border-slate-200 dark:border-slate-800 pb-1">
                 {dailySeries.days.map((d, idx) => {
                   const depH = Math.max(d.deposits > 0 ? 6 : 2, Math.round((d.deposits / dailySeries.maxVal) * 100));
                   const wdrH = Math.max(d.withdrawals > 0 ? 6 : 2, Math.round((d.withdrawals / dailySeries.maxVal) * 100));
@@ -445,18 +445,18 @@ export const AdminOverviewPage = () => {
                       key={d.key}
                       onMouseEnter={() => setHoveredDayIdx(idx)}
                       onMouseLeave={() => setHoveredDayIdx(null)}
-                      className={`flex-1 h-full flex flex-col justify-end items-center gap-1 rounded-lg px-1 transition-colors cursor-pointer ${
+                      className={`flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1 rounded-lg px-0.5 sm:px-1 transition-colors cursor-pointer ${
                         isHovered ? (isDark ? 'bg-slate-800/60' : 'bg-slate-200/50') : ''
                       }`}
                     >
-                      <div className="w-full h-32 flex items-end justify-center gap-1">
+                      <div className="w-full h-32 flex items-end justify-center gap-0.5 sm:gap-1">
                         <div
                           style={{ height: `${depH}%` }}
-                          className="w-2 sm:w-2.5 rounded-t-sm bg-emerald-500/90 transition-all duration-300"
+                          className="w-1.5 sm:w-2.5 rounded-t-sm bg-emerald-500/90 transition-all duration-300"
                         />
                         <div
                           style={{ height: `${wdrH}%` }}
-                          className="w-2 sm:w-2.5 rounded-t-sm bg-amber-500/90 transition-all duration-300"
+                          className="w-1.5 sm:w-2.5 rounded-t-sm bg-amber-500/90 transition-all duration-300"
                         />
                         <div
                           style={{ height: `${trdH}%` }}

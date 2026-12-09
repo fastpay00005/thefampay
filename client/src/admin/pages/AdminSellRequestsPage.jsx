@@ -146,12 +146,12 @@ export const AdminSellRequestsPage = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {['ALL', 'PENDING', 'COMPLETED', 'REJECTED'].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                   statusFilter === st 
                     ? 'bg-purple-600 text-white shadow-sm' 
                     : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
@@ -163,36 +163,77 @@ export const AdminSellRequestsPage = () => {
           </div>
         </div>
 
-        {/* Requests Table */}
+        {/* Requests Table (Desktop) + Card List (Mobile) */}
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/80 text-slate-400 font-bold border-b border-slate-800 uppercase tracking-wider text-[10px]">
-                <tr>
-                  <th className="p-4">Request ID</th>
-                  <th className="p-4">User</th>
-                  <th className="p-4">Amount</th>
-                  <th className="p-4">Payout Account</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4">Settlement UTR</th>
-                  <th className="p-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800 text-slate-300 font-medium">
-                {loading ? (
-                  <tr>
-                    <td colSpan="7" className="p-8 text-center text-slate-500 animate-pulse">
-                      Loading cash out requests...
-                    </td>
-                  </tr>
-                ) : filteredRequests.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="p-8 text-center text-slate-500">
-                      No cash out requests found.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRequests.map((req) => (
+          {loading ? (
+            <div className="p-10 text-center text-xs text-slate-500 animate-pulse">
+              Loading cash out requests...
+            </div>
+          ) : filteredRequests.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-400">
+              No cash out requests found.
+            </div>
+          ) : (
+            <>
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-slate-800">
+                {filteredRequests.map((req) => (
+                  <div key={req.id} className="p-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-slate-300">#{req.id}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        req.status === 'COMPLETED' ? 'bg-emerald-500/15 text-emerald-400' :
+                        req.status === 'PENDING' ? 'bg-amber-500/15 text-amber-400' :
+                        'bg-rose-500/15 text-rose-400'
+                      }`}>
+                        {req.status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-white">{req.userName || req.userId}</span>
+                      <span className="font-black text-emerald-400">₹{Number(req.inrAmount || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                    {req.payoutUtr && (
+                      <p className="font-mono text-[11px] text-slate-400">UTR: {req.payoutUtr}</p>
+                    )}
+                    {req.status === 'PENDING' && (
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenModal(req, 'APPROVE')}
+                          className="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs"
+                        >
+                          Settle
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenModal(req, 'REJECT')}
+                          className="flex-1 py-2 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 font-bold text-xs"
+                        >
+                          Reject & Refund
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-950/80 text-slate-400 font-bold border-b border-slate-800 uppercase tracking-wider text-[10px] whitespace-nowrap">
+                    <tr>
+                      <th className="p-4">Request ID</th>
+                      <th className="p-4">User</th>
+                      <th className="p-4">Amount</th>
+                      <th className="p-4">Payout Account</th>
+                      <th className="p-4">Status</th>
+                      <th className="p-4">Settlement UTR</th>
+                      <th className="p-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800 text-slate-300 font-medium">
+                    {filteredRequests.map((req) => (
                     <tr key={req.id} className="hover:bg-slate-800/40 transition-colors">
                       <td className="p-4 font-mono font-bold text-purple-400">
                         {req.id}
@@ -250,11 +291,12 @@ export const AdminSellRequestsPage = () => {
                         )}
                       </td>
                     </tr>
-                  ))
-                )}
+                  ))}
               </tbody>
             </table>
           </div>
+            </>
+          )}
         </div>
 
       {/* Settle / Reject Modal */}

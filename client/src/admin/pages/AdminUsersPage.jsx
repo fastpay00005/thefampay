@@ -322,24 +322,23 @@ export const AdminUsersPage = () => {
       {/* Desktop Table View */}
       <div className={`hidden sm:block overflow-x-auto rounded-2xl border ${cardStyle}`}>
         <table className="w-full text-left text-xs">
-          <thead className={`border-b text-[11px] font-black uppercase tracking-wider ${
+          <thead className={`border-b text-[10px] font-black uppercase tracking-wider whitespace-nowrap ${
             isDark ? 'bg-slate-900/60 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
           }`}>
             <tr>
-              <th className="py-3.5 px-4">User Details</th>
-              <th className="py-3.5 px-4">Referral & Team</th>
-              <th className="py-3.5 px-4">Wallet Balances</th>
-              <th className="py-3.5 px-4">Account Status</th>
-              <th className="py-3.5 px-4">Trading Permissions</th>
-              <th className="py-3.5 px-4">Fund Security</th>
-              <th className="py-3.5 px-4">Security PIN</th>
-              <th className="py-3.5 px-4 text-right">Reset Action</th>
+              <th className="py-3 px-2 xl:px-3">User Details</th>
+              <th className="py-3 px-2 xl:px-3">Referral</th>
+              <th className="py-3 px-2 xl:px-3">Balances</th>
+              <th className="py-3 px-2 xl:px-3">Status</th>
+              <th className="py-3 px-2 xl:px-3">Permissions</th>
+              <th className="py-3 px-2 xl:px-3">Fund Lock</th>
+              <th className="py-3 px-2 xl:px-3 text-right">PIN & Reset</th>
             </tr>
           </thead>
           <tbody className={`divide-y font-medium ${isDark ? 'divide-slate-800' : 'divide-slate-100'}`}>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-10 text-center text-slate-400 text-xs">
+                <td colSpan={7} className="py-10 text-center text-slate-400 text-xs">
                   No users found matching your search.
                 </td>
               </tr>
@@ -348,37 +347,37 @@ export const AdminUsersPage = () => {
                 <tr key={u.id} className={`transition-colors ${isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'}`}>
                   
                   {/* User Details */}
-                  <td className="py-3.5 px-4">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 font-black text-xs flex items-center justify-center shrink-0">
+                  <td className="py-3 px-2 xl:px-3">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 font-black text-xs flex items-center justify-center shrink-0">
                         {(u.fullName || 'U').slice(0, 2).toUpperCase()}
                       </div>
-                      <div className="min-w-0">
+                      <div className="min-w-0 max-w-[130px] xl:max-w-[160px]">
                         <span className={`font-black block truncate text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           {u.fullName}
                         </span>
-                        <span className="text-[10px] text-blue-500 font-mono font-bold block">
+                        <span className="text-[10px] text-blue-500 font-mono font-bold block whitespace-nowrap">
                           UID: {u.uid}
                         </span>
                         <span className="text-[10px] text-slate-400 truncate block">
-                          {u.email} • {u.mobile}
+                          {u.email}
                         </span>
                       </div>
                     </div>
                   </td>
 
                   {/* Referral & Team Network */}
-                  <td className="py-3.5 px-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5">
+                  <td className="py-3 px-2 xl:px-3 whitespace-nowrap">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1">
                         <span className="text-[10px] text-slate-400 font-bold uppercase">Code:</span>
-                        <span className="text-xs font-mono font-black text-purple-600 dark:text-purple-400">
+                        <span className="text-[11px] font-mono font-black text-purple-600 dark:text-purple-400">
                           {u.referralCode || 'N/A'}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <span className="text-[10px] text-slate-400 font-bold uppercase">By:</span>
-                        <span className="text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300">
+                        <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
                           {u.referredBy || 'Direct'}
                         </span>
                       </div>
@@ -389,7 +388,7 @@ export const AdminUsersPage = () => {
                   </td>
 
                   {/* Wallet Balances */}
-                  <td className="py-3.5 px-4">
+                  <td className="py-3 px-2 xl:px-3 whitespace-nowrap">
                     <div className="flex items-center gap-3">
                       <div>
                         <span className="font-black text-emerald-500 block text-xs">
@@ -456,31 +455,31 @@ export const AdminUsersPage = () => {
                   </td>
 
                   {/* Trading Permissions (Sell & Deposit) */}
-                  <td className="py-3.5 px-4">
-                    <div className="flex flex-col gap-1.5">
+                  <td className="py-3 px-2 xl:px-3 whitespace-nowrap">
+                    <div className="flex flex-col gap-1.5 items-start">
                       <button
                         type="button"
                         onClick={() => adminToggleSellAllowed(u.id, u.sellAllowed ?? true)}
-                        className={`text-[10px] font-black px-2.5 py-0.5 rounded-lg border flex items-center gap-1 transition-all active:scale-95 ${
+                        className={`text-[10px] font-black px-2.5 py-0.5 rounded-lg border flex items-center gap-1 whitespace-nowrap transition-all active:scale-95 ${
                           u.sellAllowed !== false
                             ? 'bg-purple-500/10 text-purple-500 border-purple-500/30'
                             : 'bg-amber-500/10 text-amber-500 border-amber-500/30'
                         }`}
                       >
-                        <ShoppingCart className="w-3 h-3" />
+                        <ShoppingCart className="w-3 h-3 shrink-0" />
                         <span>Sell: {u.sellAllowed !== false ? 'ON' : 'OFF'}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => adminToggleDepositAllowed(u.id, u.depositAllowed ?? true)}
-                        className={`text-[10px] font-black px-2.5 py-0.5 rounded-lg border flex items-center gap-1 transition-all active:scale-95 ${
+                        className={`text-[10px] font-black px-2.5 py-0.5 rounded-lg border flex items-center gap-1 whitespace-nowrap transition-all active:scale-95 ${
                           u.depositAllowed !== false
                             ? 'bg-sky-500/10 text-sky-500 border-sky-500/30'
                             : 'bg-amber-500/10 text-amber-500 border-amber-500/30'
                         }`}
                       >
-                        <ArrowDownLeft className="w-3 h-3" />
+                        <ArrowDownLeft className="w-3 h-3 shrink-0" />
                         <span>Deposit: {u.depositAllowed !== false ? 'ON' : 'OFF'}</span>
                       </button>
                     </div>
@@ -502,31 +501,30 @@ export const AdminUsersPage = () => {
                     </button>
                   </td>
 
-                  {/* PIN State */}
-                  <td className="py-3.5 px-4">
-                    {u.pinLocked ? (
-                      <span className="text-[10px] font-black text-rose-500 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded-lg inline-flex items-center gap-1">
-                        <Lock className="w-2.5 h-2.5" />
-                        <span>LOCKED (3 Fails)</span>
-                      </span>
-                    ) : (
-                      <span className="text-[11px] text-slate-400 font-mono font-bold flex items-center gap-1">
-                        <KeyRound className="w-3 h-3 text-blue-500" />
-                        <span>{u.transactionPin || '1234'}</span>
-                      </span>
-                    )}
-                  </td>
-
-                  {/* 1-Click Reset PIN */}
-                  <td className="py-3.5 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => adminResetPin(u.id, '1234')}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[10px] px-3 py-1.5 rounded-xl shadow-xs transition-all flex items-center gap-1.5 ml-auto active:scale-95"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      <span>Reset</span>
-                    </button>
+                  {/* Security PIN + 1-Click Reset */}
+                  <td className="py-3 px-2 xl:px-3 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-2">
+                      {u.pinLocked ? (
+                        <span className="text-[10px] font-black text-rose-500 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded-lg inline-flex items-center gap-1">
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>LOCKED</span>
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-slate-400 font-mono font-bold inline-flex items-center gap-1">
+                          <KeyRound className="w-3 h-3 text-blue-500" />
+                          <span>{u.transactionPin || '1234'}</span>
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => adminResetPin(u.id, '1234')}
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[10px] px-2.5 py-1 rounded-lg shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
+                        title="Reset PIN to 1234"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </button>
+                    </div>
                   </td>
 
                 </tr>

@@ -119,8 +119,8 @@ export const RegisterPage = () => {
       }`}>
         
         {/* Top Hero Branded Header (Separated from top edge with rounded corners) */}
-        <div className="pt-3.5 sm:pt-4 px-3.5 sm:px-4 shrink-0">
-          <div className={`relative text-white pt-6 pb-5 px-5 rounded-[28px] sm:rounded-[32px] shadow-xl overflow-hidden border ${
+        <div className="pt-2.5 sm:pt-3 px-3.5 sm:px-4 shrink-0">
+          <div className={`relative text-white pt-4 pb-3.5 px-5 rounded-[24px] sm:rounded-[28px] shadow-xl overflow-hidden border ${
             isFamApp
               ? 'bg-gradient-to-br from-[#1F1F21] via-[#141416] to-[#080808] border-[#303033] shadow-black/50'
               : 'bg-gradient-to-br from-[#4C1D95] via-[#6D28D9] to-[#2E0854] shadow-purple-950/25 border-purple-400/25'
@@ -170,7 +170,7 @@ export const RegisterPage = () => {
         </div>
 
         {/* Form Body Area */}
-        <div className="px-5 sm:px-6 py-4 flex-1 flex flex-col justify-center space-y-3">
+        <div className="px-5 sm:px-6 py-3 flex-1 flex flex-col justify-center space-y-2.5">
           
           {/* Segmented Switcher (Sign In vs Register) */}
           <div className={`flex p-1 rounded-2xl ${isFamApp ? 'bg-[#1F1F21] border border-[#303033]' : 'bg-slate-200/80'}`}>
