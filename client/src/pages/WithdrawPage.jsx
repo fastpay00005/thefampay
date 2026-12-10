@@ -50,7 +50,10 @@ export const WithdrawPage = () => {
       ]);
 
       if (accRes.success) {
-        const approved = (accRes.accounts || []).filter(a => a.status === 'APPROVED');
+        // INR Withdrawals route to Personal or Business UPI only (Bank is reserved for USDT)
+        const approved = (accRes.accounts || []).filter(
+          a => a.status === 'APPROVED' && (a.accountType === 'UPI' || a.accountType === 'UPI_BUSINESS')
+        );
         setUserAccounts(approved);
         const primary = approved.find(a => a.isPrimary) || approved[0];
         if (primary) setSelectedAccountId(primary.id);
@@ -113,8 +116,8 @@ export const WithdrawPage = () => {
       setSubmitting(true);
 
       const targetAcc = userAccounts.find(a => a.id === selectedAccountId) || userAccounts[0];
-      const destinationDetails = targetAcc?.accountType === 'UPI' 
-        ? `UPI: ${targetAcc?.upiId} (${targetAcc?.holderName})` 
+      const destinationDetails = targetAcc?.accountType !== 'BANK'
+        ? `${targetAcc?.accountType === 'UPI_BUSINESS' ? 'Business UPI' : 'UPI'}: ${targetAcc?.upiId} (${targetAcc?.holderName})`
         : `Bank: ••${targetAcc?.accountNumber?.slice(-4)} (${targetAcc?.holderName})`;
 
       // 2. Submit Withdrawal

@@ -1617,19 +1617,39 @@ export async function getUserUpiAccounts(userId) {
   return all.filter(a => a.userId === userId);
 }
 
-export async function addUpiAccount({ userId, accountType = 'UPI', upiId, accountNumber, ifscCode, holderName, bankName }) {
+export async function addUpiAccount({
+  userId,
+  accountType = 'UPI',
+  upiId,
+  accountNumber,
+  ifscCode,
+  holderName,
+  bankName,
+  mobile = '',
+  merchantName = '',
+  businessCategory = '',
+  providerId = '',
+  providerName = '',
+  providerLogoUrl = ''
+}) {
   const existingUserAccounts = await getUserUpiAccounts(userId);
   const isFirst = existingUserAccounts.length === 0;
 
   const newAccount = {
     id: `ACC-${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 90)}`,
     userId,
-    accountType: accountType.toUpperCase(),
+    accountType: accountType.toUpperCase(), // 'UPI' | 'UPI_BUSINESS' | 'BANK'
     upiId: upiId || null,
     accountNumber: accountNumber || null,
     ifscCode: ifscCode || null,
     holderName: holderName.trim(),
     bankName: bankName || null,
+    mobile: mobile ? String(mobile).trim() : null,
+    merchantName: merchantName ? String(merchantName).trim() : null,
+    businessCategory: businessCategory ? String(businessCategory).trim() : null,
+    providerId: providerId || null,
+    providerName: providerName || null,
+    providerLogoUrl: providerLogoUrl || null,
     status: 'PENDING_REVIEW', // PENDING_REVIEW, APPROVED, REJECTED, CODE_REQUIRED
     verificationCode: null,
     isPrimary: isFirst,
@@ -1965,17 +1985,77 @@ export const DEPOSIT_PACKAGES = [
 ];
 
 export const DEFAULT_PARTNER_TOOLS = [
-  { id: 'freecharge', name: 'Freecharge', shortCode: 'FC', accent: '#f97316', upiScheme: 'freecharge://upi/pay', allowForPay: true, allowForPayout: true },
-  { id: 'mobikwik', name: 'MobiKwik', shortCode: 'MK', accent: '#0ea5e9', upiScheme: 'mobikwik://upi/pay', allowForPay: true, allowForPayout: true },
-  { id: 'phonepe', name: 'PhonePe', shortCode: 'PP', accent: '#7c3aed', upiScheme: 'phonepe://pay', allowForPay: false, allowForPayout: true },
-  { id: 'gpay', name: 'Google Pay', shortCode: 'GP', accent: '#2563eb', upiScheme: 'tez://upi/pay', allowForPay: false, allowForPayout: true },
-  { id: 'paytm', name: 'Paytm', shortCode: 'PT', accent: '#0284c7', upiScheme: 'paytmmp://pay', allowForPay: false, allowForPayout: true },
-  { id: 'bhim', name: 'BHIM UPI', shortCode: 'BH', accent: '#16a34a', upiScheme: 'bhim://upi/pay', allowForPay: false, allowForPayout: true },
-  { id: 'amazonpay', name: 'Amazon Pay', shortCode: 'AZ', accent: '#d97706', upiScheme: 'amazonpay://upi/pay', allowForPay: false, allowForPayout: true },
-  { id: 'cred', name: 'CRED Pay', shortCode: 'CR', accent: '#334155', upiScheme: 'credpay://upi/pay', allowForPay: false, allowForPayout: true },
-  { id: 'fampay', name: 'FamPay', shortCode: 'FP', accent: '#eab308', upiScheme: 'fampay://upi/pay', allowForPay: false, allowForPayout: true },
-  { id: 'airtel', name: 'Airtel Money', shortCode: 'AM', accent: '#dc2626', upiScheme: 'airtelmoney://upi/pay', allowForPay: false, allowForPayout: true }
+  { id: 'freecharge', name: 'Freecharge', shortCode: 'FC', accent: '#f97316', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'freecharge://upi/pay', allowForPay: true, allowForPayout: true },
+  { id: 'mobikwik', name: 'MobiKwik', shortCode: 'MK', accent: '#0ea5e9', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'mobikwik://upi/pay', allowForPay: true, allowForPayout: true },
+  { id: 'phonepe', name: 'PhonePe', shortCode: 'PP', accent: '#7c3aed', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'phonepe://pay', allowForPay: false, allowForPayout: true },
+  { id: 'gpay', name: 'Google Pay', shortCode: 'GP', accent: '#2563eb', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'tez://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'paytm', name: 'Paytm', shortCode: 'PT', accent: '#0284c7', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'paytmmp://pay', allowForPay: false, allowForPayout: true },
+  { id: 'bhim', name: 'BHIM UPI', shortCode: 'BH', accent: '#16a34a', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'bhim://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'amazonpay', name: 'Amazon Pay', shortCode: 'AZ', accent: '#d97706', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'amazonpay://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'cred', name: 'CRED Pay', shortCode: 'CR', accent: '#334155', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'credpay://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'fampay', name: 'FamPay', shortCode: 'FP', accent: '#eab308', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'fampay://upi/pay', allowForPay: false, allowForPayout: true },
+  { id: 'airtel', name: 'Airtel Money', shortCode: 'AM', accent: '#dc2626', logoUrl: '', accountForm: 'UPI', payinRange: '100-50000', payoutRange: '100-50000', tutorialUrl: '', downloadUrl: '', upiScheme: 'airtelmoney://upi/pay', allowForPay: false, allowForPayout: true }
 ];
+
+export async function addPartnerTool(toolData = {}) {
+  const config = await getDepositConfig();
+  const tools = Array.isArray(config.partnerTools) ? [...config.partnerTools] : [...DEFAULT_PARTNER_TOOLS];
+  const cleanName = String(toolData.name || '').trim();
+  if (!cleanName) throw new Error('Provider name is required');
+  const id = String(toolData.id || cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')).replace(/(^-|-$)/g, '') + '-' + Date.now().toString().slice(-4);
+  const newTool = {
+    id,
+    name: cleanName,
+    shortCode: String(toolData.shortCode || cleanName.slice(0, 2)).trim().slice(0, 3).toUpperCase(),
+    accent: String(toolData.accent || '#0bb6c6').trim(),
+    logoUrl: String(toolData.logoUrl || '').trim(),
+    accountForm: ['UPI', 'UPI_BUSINESS', 'BANK'].includes(String(toolData.accountForm).toUpperCase())
+      ? String(toolData.accountForm).toUpperCase()
+      : 'UPI',
+    payinRange: String(toolData.payinRange || '100-50000').trim(),
+    payoutRange: String(toolData.payoutRange || '100-50000').trim(),
+    tutorialUrl: String(toolData.tutorialUrl || '').trim(),
+    downloadUrl: String(toolData.downloadUrl || '').trim(),
+    upiScheme: String(toolData.upiScheme || 'upi://pay').trim(),
+    allowForPay: toolData.allowForPay !== false && toolData.allowForPay !== 'false',
+    allowForPayout: toolData.allowForPayout !== false && toolData.allowForPayout !== 'false'
+  };
+  tools.push(newTool);
+  await updateDepositConfig({ partnerTools: tools });
+  return newTool;
+}
+
+export async function updatePartnerTool(toolId, updates = {}) {
+  const config = await getDepositConfig();
+  const tools = Array.isArray(config.partnerTools) ? [...config.partnerTools] : [...DEFAULT_PARTNER_TOOLS];
+  const idx = tools.findIndex(t => t.id === toolId);
+  if (idx < 0) return null;
+  const cur = tools[idx];
+  tools[idx] = {
+    ...cur,
+    ...(updates.name !== undefined ? { name: String(updates.name).trim() } : {}),
+    ...(updates.shortCode !== undefined ? { shortCode: String(updates.shortCode).trim().slice(0, 3).toUpperCase() } : {}),
+    ...(updates.accent !== undefined ? { accent: String(updates.accent).trim() } : {}),
+    ...(updates.logoUrl !== undefined ? { logoUrl: String(updates.logoUrl).trim() } : {}),
+    ...(updates.accountForm !== undefined ? { accountForm: String(updates.accountForm).toUpperCase() } : {}),
+    ...(updates.payinRange !== undefined ? { payinRange: String(updates.payinRange).trim() } : {}),
+    ...(updates.payoutRange !== undefined ? { payoutRange: String(updates.payoutRange).trim() } : {}),
+    ...(updates.tutorialUrl !== undefined ? { tutorialUrl: String(updates.tutorialUrl).trim() } : {}),
+    ...(updates.downloadUrl !== undefined ? { downloadUrl: String(updates.downloadUrl).trim() } : {}),
+    ...(updates.upiScheme !== undefined ? { upiScheme: String(updates.upiScheme).trim() } : {}),
+    ...(updates.allowForPay !== undefined ? { allowForPay: updates.allowForPay === true || updates.allowForPay === 'true' } : {}),
+    ...(updates.allowForPayout !== undefined ? { allowForPayout: updates.allowForPayout === true || updates.allowForPayout === 'true' } : {})
+  };
+  await updateDepositConfig({ partnerTools: tools });
+  return tools[idx];
+}
+
+export async function deletePartnerTool(toolId) {
+  const config = await getDepositConfig();
+  const tools = (config.partnerTools || []).filter(t => t.id !== toolId);
+  await updateDepositConfig({ partnerTools: tools });
+  return true;
+}
 
 export const DEFAULT_DEPOSIT_CONFIG = {
   timerMinutes: 15,

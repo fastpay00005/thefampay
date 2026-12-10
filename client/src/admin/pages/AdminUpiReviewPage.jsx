@@ -194,7 +194,11 @@ export const AdminUpiReviewPage = () => {
                     </span>
                   </div>
                   <div className="font-mono text-[11px] text-slate-500 dark:text-slate-300">
-                    {acc.accountType === 'UPI' ? acc.upiId : `${acc.bankName} • ${acc.accountNumber} (${acc.ifscCode})`}
+                    {acc.accountType === 'BANK'
+                      ? `${acc.bankName} • ${acc.accountNumber} (${acc.ifscCode})`
+                      : acc.accountType === 'UPI_BUSINESS'
+                      ? `${acc.merchantName || 'Merchant'} • ${acc.upiId}${acc.mobile ? ` • ${acc.mobile}` : ''}`
+                      : `${acc.upiId}${acc.mobile ? ` • ${acc.mobile}` : ''}`}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
                     {acc.status !== 'APPROVED' && (
@@ -262,27 +266,35 @@ export const AdminUpiReviewPage = () => {
                   filteredAccounts.map((acc) => (
                     <tr key={acc.id} className="hover:bg-slate-800/40 transition-colors">
                       <td className="p-4">
-                        <div className="font-bold text-white">{acc.userName}</div>
+                        <div className={`font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>{acc.userName}</div>
                         <div className="text-[10px] text-slate-400 font-mono">{acc.userEmail || acc.userUid}</div>
                       </td>
                       <td className="p-4">
                         <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
-                          acc.accountType === 'BANK' ? 'bg-blue-500/15 text-blue-400' : 'bg-purple-500/15 text-purple-400'
+                          acc.accountType === 'BANK'
+                            ? 'bg-blue-500/15 text-blue-500'
+                            : acc.accountType === 'UPI_BUSINESS'
+                            ? 'bg-amber-500/15 text-amber-500'
+                            : 'bg-purple-500/15 text-purple-500'
                         }`}>
-                          {acc.accountType}
+                          {acc.accountType === 'UPI_BUSINESS' ? 'BUSINESS UPI' : acc.accountType}
                         </span>
                       </td>
-                      <td className="p-4 font-bold text-white">
+                      <td className={`p-4 font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
                         {acc.holderName}
                         {acc.isPrimary && (
-                          <span className="ml-2 px-1.5 py-0.5 rounded text-[9px] bg-amber-500/15 text-amber-400 font-black">
+                          <span className="ml-2 px-1.5 py-0.5 rounded text-[9px] bg-amber-500/15 text-amber-500 font-black">
                             PRIMARY
                           </span>
                         )}
                       </td>
                       <td className="p-4 font-mono">
-                        {acc.accountType === 'UPI' ? (
-                          <span className="text-purple-300 font-bold">{acc.upiId}</span>
+                        {acc.accountType !== 'BANK' ? (
+                          <div>
+                            <span className="text-purple-500 font-bold">{acc.upiId}</span>
+                            {acc.merchantName && <div className="text-[10px] text-amber-500">{acc.merchantName}</div>}
+                            {acc.mobile && <div className="text-[10px] text-slate-400">{acc.mobile}</div>}
+                          </div>
                         ) : (
                           <div>
                             <div>{acc.bankName} - {acc.accountNumber}</div>

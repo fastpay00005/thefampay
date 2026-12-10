@@ -46,6 +46,9 @@ import {
   DEPOSIT_PACKAGES,
   getDepositConfig,
   updateDepositConfig,
+  addPartnerTool,
+  updatePartnerTool,
+  deletePartnerTool,
   getDepositPackages,
   createDepositPackage,
   updateDepositPackage,
@@ -1664,9 +1667,21 @@ app.post('/api/user/withdraw', requireUserAuth, async (req, res) => {
   }
 
   const userAccounts = await getUserUpiAccounts(user.id);
-  const hasApprovedPayout = userAccounts.some(a => a.status === 'APPROVED');
-  if (!hasApprovedPayout) {
+  const approvedAccounts = userAccounts.filter(a => a.status === 'APPROVED');
+  if (approvedAccounts.length === 0) {
     return res.status(403).json({ success: false, message: 'Admin Approval Required: Please add and verify a payout account in the Tool tab first.' });
+  }
+  // Payout routing rule: USDT sale/withdraw -> Bank Account only; INR -> UPI / Business UPI only
+  if (currency === 'USDT') {
+    const hasBank = approvedAccounts.some(a => a.accountType === 'BANK');
+    if (!hasBank) {
+      return res.status(403).json({ success: false, message: 'USDT withdrawals require an approved Bank Account in the Tool tab.' });
+    }
+  } else {
+    const hasUpi = approvedAccounts.some(a => a.accountType === 'UPI' || a.accountType === 'UPI_BUSINESS');
+    if (!hasUpi) {
+      return res.status(403).json({ success: false, message: 'INR withdrawals require an approved Personal or Business UPI account in the Tool tab.' });
+    }
   }
 
   const expectedPin = user.transactionPin || user.securityPin;
@@ -1736,9 +1751,21 @@ app.post('/api/withdrawals', requireUserAuth, async (req, res) => {
   }
 
   const userAccounts = await getUserUpiAccounts(user.id);
-  const hasApprovedPayout = userAccounts.some(a => a.status === 'APPROVED');
-  if (!hasApprovedPayout) {
+  const approvedAccounts = userAccounts.filter(a => a.status === 'APPROVED');
+  if (approvedAccounts.length === 0) {
     return res.status(403).json({ success: false, message: 'Admin Approval Required: Please add and verify a payout account in the Tool tab first.' });
+  }
+  // Payout routing rule: USDT sale/withdraw -> Bank Account only; INR -> UPI / Business UPI only
+  if (currency === 'USDT') {
+    const hasBank = approvedAccounts.some(a => a.accountType === 'BANK');
+    if (!hasBank) {
+      return res.status(403).json({ success: false, message: 'USDT withdrawals require an approved Bank Account in the Tool tab.' });
+    }
+  } else {
+    const hasUpi = approvedAccounts.some(a => a.accountType === 'UPI' || a.accountType === 'UPI_BUSINESS');
+    if (!hasUpi) {
+      return res.status(403).json({ success: false, message: 'INR withdrawals require an approved Personal or Business UPI account in the Tool tab.' });
+    }
   }
 
   // Always validate 4-digit Transaction PIN
@@ -2986,20 +3013,100 @@ app.get('/api/tool/accounts', requireUserAuth, async (req, res) => {
 });
 
 app.post('/api/tool/accounts', requireUserAuth, async (req, res) => {
-  const { userId, accountType, upiId, accountNumber, ifscCode, holderName, bankName } = req.body;
+  const {
+    userId,
+    accountType = 'UPI',
+    upiId,
+    accountNumber,
+    ifscCode,
+    holderName,
+    bankName,
+    mobile,
+    merchantName,
+    businessCategory,
+    providerId,
+    providerName,
+    providerLogoUrl
+  } = req.body;
   if (!userId || !holderName) {
     return res.status(400).json({ success: false, message: 'userId and holderName are required' });
   }
   if (!assertSelfOrAdmin(req, res, userId)) return;
-  if (accountType === 'BANK' && (!accountNumber || !ifscCode)) {
+  const cleanType = String(accountType).toUpperCase();
+  if (cleanType === 'BANK' && (!accountNumber || !ifscCode)) {
     return res.status(400).json({ success: false, message: 'Account Number and IFSC code are required for Bank accounts' });
   }
-  if (accountType !== 'BANK' && !upiId) {
+  if (cleanType !== 'BANK' && !upiId) {
     return res.status(400).json({ success: false, message: 'Valid UPI ID is required' });
   }
+  if (cleanType === 'UPI_BUSINESS' && !merchantName) {
+    return res.status(400).json({ success: false, message: 'Merchant / Business Name is required for Business UPI' });
+  }
 
-  const account = await addUpiAccount({ userId, accountType, upiId, accountNumber, ifscCode, holderName, bankName });
+  const account = await addUpiAccount({
+    userId,
+    accountType: cleanType,
+    upiId,
+    accountNumber,
+    ifscCode,
+    holderName,
+    bankName,
+    mobile,
+    merchantName,
+    businessCategory,
+    providerId,
+    providerName,
+    providerLogoUrl
+  });
   return res.json({ success: true, message: 'Provider account submitted for verification!', account });
+});
+
+// Partner Tools Public Read + Admin CRUD (with PNG Logo Upload)
+app.get('/api/partner-tools', async (req, res) => {
+  try {
+    const config = await getDepositConfig();
+    return res.json({ success: true, tools: config.partnerTools || [] });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/partner-tools', requireAdminAuth, upload.single('logo'), async (req, res) => {
+  try {
+    let logoUrl = req.body?.logoUrl || '';
+    if (req.file) {
+      const uploadRes = await uploadProofToSupabase(req.file.buffer, req.file.originalname, req.file.mimetype);
+      logoUrl = uploadRes.publicUrl;
+    }
+    const tool = await addPartnerTool({ ...req.body, logoUrl });
+    return res.json({ success: true, message: `${tool.name} provider added!`, tool });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/admin/partner-tools/:id', requireAdminAuth, upload.single('logo'), async (req, res) => {
+  try {
+    const updates = { ...req.body };
+    if (req.file) {
+      const uploadRes = await uploadProofToSupabase(req.file.buffer, req.file.originalname, req.file.mimetype);
+      updates.logoUrl = uploadRes.publicUrl;
+    }
+    const updated = await updatePartnerTool(req.params.id, updates);
+    if (!updated) return res.status(404).json({ success: false, message: 'Provider tool not found' });
+    return res.json({ success: true, message: `${updated.name} updated!`, tool: updated });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/admin/partner-tools/:id', requireAdminAuth, async (req, res) => {
+  try {
+    await deletePartnerTool(req.params.id);
+    return res.json({ success: true, message: 'Provider tool removed!' });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
 });
 
 app.post('/api/tool/verify-code', requireUserAuth, async (req, res) => {
@@ -3124,9 +3231,17 @@ app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
     }
 
     const userAccounts = await getUserUpiAccounts(user.id);
-    const approvedAccount = userAccounts.find(a => a.status === 'APPROVED' && (!payoutAccountId || a.id === payoutAccountId));
+    // INR Token Cash-Out -> Personal or Business UPI only (Bank is reserved for USDT)
+    const approvedAccount = userAccounts.find(a =>
+      a.status === 'APPROVED' &&
+      (a.accountType === 'UPI' || a.accountType === 'UPI_BUSINESS') &&
+      (!payoutAccountId || a.id === payoutAccountId)
+    );
     if (!approvedAccount) {
-      return res.status(403).json({ success: false, message: 'Admin Approval Required: Select an approved payout account.' });
+      return res.status(403).json({
+        success: false,
+        message: 'INR Token Cash-Out requires an approved Personal or Business UPI account in the Tool tab.'
+      });
     }
 
     const currentRate = settings?.rates?.tokenSellPrice || tokenRate || 1.0;

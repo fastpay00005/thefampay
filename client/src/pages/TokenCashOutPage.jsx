@@ -64,7 +64,10 @@ export const TokenCashOutPage = () => {
         setMinSellLimit(Number(pkgRes.config.minSellLimit));
       }
       if (accRes.success) {
-        const approved = (accRes.accounts || []).filter(a => a.status === 'APPROVED');
+        // INR Token Cash-Out uses Personal or Business UPI only (Bank is reserved for USDT)
+        const approved = (accRes.accounts || []).filter(
+          a => a.status === 'APPROVED' && (a.accountType === 'UPI' || a.accountType === 'UPI_BUSINESS')
+        );
         setUserAccounts(approved);
         const primary = approved.find(a => a.isPrimary) || approved[0];
         if (primary) setSelectedAccountId(primary.id);

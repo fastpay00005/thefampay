@@ -577,6 +577,31 @@ export const apiService = {
     });
   },
 
+  // Partner Tools (Dynamic Provider List + PNG Logo)
+  async getPartnerTools() {
+    return await safeFetchJson(`${BASE_URL}/partner-tools`);
+  },
+
+  async adminAddPartnerTool(formData) {
+    return await safeFetchJson(`${BASE_URL}/admin/partner-tools`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  async adminUpdatePartnerTool(toolId, formData) {
+    return await safeFetchJson(`${BASE_URL}/admin/partner-tools/${toolId}`, {
+      method: 'PUT',
+      body: formData,
+    });
+  },
+
+  async adminDeletePartnerTool(toolId) {
+    return await safeFetchJson(`${BASE_URL}/admin/partner-tools/${toolId}`, {
+      method: 'DELETE',
+    });
+  },
+
   // ==========================================
   // BANNERS & ANNOUNCEMENTS
   // ==========================================

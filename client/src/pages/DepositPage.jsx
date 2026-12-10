@@ -675,12 +675,16 @@ export const DepositPage = () => {
                         : isDark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-50'
                     }`}
                   >
-                    <span
-                      className="w-8 h-8 rounded-xl text-xs font-black text-white flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: tool.accent || '#3b82f6' }}
-                    >
-                      {tool.shortCode}
-                    </span>
+                    {tool.logoUrl ? (
+                      <img src={tool.logoUrl} alt={tool.name} className="w-8 h-8 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0" />
+                    ) : (
+                      <span
+                        className="w-8 h-8 rounded-xl text-xs font-black text-white flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: tool.accent || '#3b82f6' }}
+                      >
+                        {tool.shortCode}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <p className="text-xs font-black truncate">{tool.name}</p>
                       <p className="text-[10px] opacity-60">Payin Allowed</p>

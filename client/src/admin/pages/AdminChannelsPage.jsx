@@ -5,7 +5,7 @@ import { apiService } from '../../services/apiService';
 import {
   Building2, QrCode, Coins, Plus, Trash2, Save, Zap, Clock,
   Smartphone, CheckCircle2, Eye, EyeOff, RotateCcw, Sparkles,
-  IndianRupee, Layers, ShieldCheck, Sliders
+  IndianRupee, Layers, ShieldCheck, Sliders, Edit2, Upload, X
 } from 'lucide-react';
 
 export const AdminChannelsPage = () => {
@@ -58,6 +58,119 @@ export const AdminChannelsPage = () => {
   const [reviewTimerMinutes, setReviewTimerMinutes] = useState(10);
   const [minSellLimit, setMinSellLimit] = useState(500);
   const [partnerTools, setPartnerTools] = useState([]);
+
+  // Add / Edit Partner Provider Modal State
+  const [showToolModal, setShowToolModal] = useState(false);
+  const [editingToolId, setEditingToolId] = useState(null);
+  const [toolName, setToolName] = useState('');
+  const [toolShortCode, setToolShortCode] = useState('');
+  const [toolAccent, setToolAccent] = useState('#0bb6c6');
+  const [toolLogoUrl, setToolLogoUrl] = useState('');
+  const [toolLogoFile, setToolLogoFile] = useState(null);
+  const [toolLogoPreview, setToolLogoPreview] = useState('');
+  const [toolPayinRange, setToolPayinRange] = useState('100-50000');
+  const [toolPayoutRange, setToolPayoutRange] = useState('100-50000');
+  const [toolAccountForm, setToolAccountForm] = useState('UPI'); // 'UPI' | 'UPI_BUSINESS' | 'BANK'
+  const [toolTutorialUrl, setToolTutorialUrl] = useState('');
+  const [toolDownloadUrl, setToolDownloadUrl] = useState('');
+  const [toolAllowPay, setToolAllowPay] = useState(true);
+  const [toolAllowPayout, setToolAllowPayout] = useState(true);
+  const [savingTool, setSavingTool] = useState(false);
+
+  const openAddToolModal = () => {
+    setEditingToolId(null);
+    setToolName('');
+    setToolShortCode('');
+    setToolAccent('#0bb6c6');
+    setToolLogoUrl('');
+    setToolLogoFile(null);
+    setToolLogoPreview('');
+    setToolPayinRange('100-50000');
+    setToolPayoutRange('100-50000');
+    setToolAccountForm('UPI');
+    setToolTutorialUrl('');
+    setToolDownloadUrl('');
+    setToolAllowPay(true);
+    setToolAllowPayout(true);
+    setShowToolModal(true);
+  };
+
+  const openEditToolModal = (tool) => {
+    setEditingToolId(tool.id);
+    setToolName(tool.name || '');
+    setToolShortCode(tool.shortCode || '');
+    setToolAccent(tool.accent || '#0bb6c6');
+    setToolLogoUrl(tool.logoUrl || '');
+    setToolLogoFile(null);
+    setToolLogoPreview(tool.logoUrl || '');
+    setToolPayinRange(tool.payinRange || '100-50000');
+    setToolPayoutRange(tool.payoutRange || '100-50000');
+    setToolAccountForm(tool.accountForm || 'UPI');
+    setToolTutorialUrl(tool.tutorialUrl || '');
+    setToolDownloadUrl(tool.downloadUrl || '');
+    setToolAllowPay(tool.allowForPay !== false);
+    setToolAllowPayout(tool.allowForPayout !== false);
+    setShowToolModal(true);
+  };
+
+  const handleToolLogoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setToolLogoFile(file);
+      setToolLogoPreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleSaveToolModal = async (e) => {
+    e.preventDefault();
+    if (!toolName.trim()) {
+      showToast('Provider name is required', 'error');
+      return;
+    }
+    setSavingTool(true);
+    try {
+      const fd = new FormData();
+      fd.append('name', toolName.trim());
+      fd.append('shortCode', (toolShortCode.trim() || toolName.trim().slice(0, 2)).toUpperCase());
+      fd.append('accent', toolAccent.trim() || '#0bb6c6');
+      fd.append('logoUrl', toolLogoUrl.trim());
+      fd.append('payinRange', toolPayinRange.trim());
+      fd.append('payoutRange', toolPayoutRange.trim());
+      fd.append('accountForm', toolAccountForm);
+      fd.append('tutorialUrl', toolTutorialUrl.trim());
+      fd.append('downloadUrl', toolDownloadUrl.trim());
+      fd.append('allowForPay', String(toolAllowPay));
+      fd.append('allowForPayout', String(toolAllowPayout));
+      if (toolLogoFile) {
+        fd.append('logo', toolLogoFile);
+      }
+
+      const res = editingToolId
+        ? await apiService.adminUpdatePartnerTool(editingToolId, fd)
+        : await apiService.adminAddPartnerTool(fd);
+
+      if (res?.success) {
+        showToast(res.message || 'Provider saved!', 'success');
+        setShowToolModal(false);
+        loadData();
+      } else {
+        showToast(res?.message || 'Failed to save provider', 'error');
+      }
+    } finally {
+      setSavingTool(false);
+    }
+  };
+
+  const handleDeleteTool = async (tool) => {
+    if (!window.confirm(`Remove "${tool.name}" from partner tools?`)) return;
+    const res = await apiService.adminDeletePartnerTool(tool.id);
+    if (res?.success) {
+      showToast(`${tool.name} removed!`, 'info');
+      loadData();
+    } else {
+      showToast(res?.message || 'Could not remove provider', 'error');
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -804,19 +917,27 @@ export const AdminChannelsPage = () => {
             </div>
           </div>
 
-          {/* 10 Partner Tools Toggle Grid */}
+          {/* Partner Tools List + Add/Edit/Delete/PNG */}
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase mb-2 flex items-center gap-1.5">
-              <Smartphone className="w-3.5 h-3.5 text-blue-500" />
-              <span>Partner UPI Tools — Allow for Pay ({allowedPayCount}/{partnerTools.length})</span>
-            </p>
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <p className="text-[11px] font-bold text-slate-400 uppercase flex items-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 text-blue-500" />
+                <span>Partner Tools ({allowedPayCount}/{partnerTools.length} Payin)</span>
+              </p>
+              <button
+                type="button"
+                onClick={openAddToolModal}
+                className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center gap-1 shadow-xs whitespace-nowrap transition-all active:scale-95"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Provider</span>
+              </button>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {partnerTools.map(tool => (
-                <button
+                <div
                   key={tool.id}
-                  type="button"
-                  onClick={() => handleToggleToolPay(tool.id)}
-                  className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 text-left transition-all active:scale-95 ${
+                  className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all ${
                     tool.allowForPay
                       ? isDark
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-white'
@@ -826,26 +947,60 @@ export const AdminChannelsPage = () => {
                       : 'bg-slate-50 border-slate-200 text-slate-500'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className="w-6 h-6 rounded-lg text-[10px] font-black text-white flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: tool.accent || '#3b82f6' }}
-                    >
-                      {tool.shortCode}
-                    </span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleToolPay(tool.id)}
+                    className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                  >
+                    {tool.logoUrl ? (
+                      <img src={tool.logoUrl} alt={tool.name} className="w-7 h-7 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0" />
+                    ) : (
+                      <span
+                        className="w-7 h-7 rounded-lg text-[10px] font-black text-white flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: tool.accent || '#3b82f6' }}
+                      >
+                        {tool.shortCode}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <p className="text-xs font-bold truncate">{tool.name}</p>
-                      <p className="text-[9px] opacity-75">{tool.allowForPay ? 'Allow for Pay' : 'Payout Only'}</p>
+                      <p className="text-[9px] opacity-75 truncate">
+                        {tool.allowForPay ? 'Payin ON' : 'Payout'} • {tool.accountForm === 'UPI_BUSINESS' ? 'Business' : tool.accountForm || 'UPI'}
+                      </p>
                     </div>
+                  </button>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleToolPay(tool.id)}
+                      className={`w-7 h-4 rounded-full p-0.5 transition-colors ${
+                        tool.allowForPay ? 'bg-emerald-500' : 'bg-slate-500/40'
+                      }`}
+                      title="Toggle Allow for Pay"
+                    >
+                      <div className={`w-3 h-3 rounded-full bg-white transition-transform ${
+                        tool.allowForPay ? 'translate-x-3' : 'translate-x-0'
+                      }`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditToolModal(tool)}
+                      className="p-1 rounded-lg hover:bg-blue-500/15 text-blue-500"
+                      title="Edit Provider / PNG"
+                    >
+                      <Edit2 className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteTool(tool)}
+                      className="p-1 rounded-lg hover:bg-rose-500/15 text-rose-500"
+                      title="Remove Provider"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
                   </div>
-                  <div className={`w-8 h-4 rounded-full p-0.5 transition-colors shrink-0 ${
-                    tool.allowForPay ? 'bg-emerald-500' : 'bg-slate-500/40'
-                  }`}>
-                    <div className={`w-3 h-3 rounded-full bg-white transition-transform ${
-                      tool.allowForPay ? 'translate-x-4' : 'translate-x-0'
-                    }`} />
-                  </div>
-                </button>
+                </div>
               ))}
             </div>
           </div>
@@ -993,6 +1148,174 @@ export const AdminChannelsPage = () => {
           </div>
         )}
       </div>
+
+      {/* ADD / EDIT PARTNER PROVIDER MODAL (Matching Client Spec + PNG Upload) */}
+      {showToolModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in" onClick={() => setShowToolModal(false)}>
+          <div
+            className={`w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl border p-5 sm:p-6 space-y-4 shadow-2xl animate-modal-pop ${cardStyle}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black">{editingToolId ? 'Edit Provider' : 'Add New Provider / UPI App'}</h3>
+              <button type="button" onClick={() => setShowToolModal(false)} className="p-1.5 rounded-xl hover:bg-slate-500/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveToolModal} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={toolName}
+                    onChange={(e) => setToolName(e.target.value)}
+                    placeholder="e.g. MoneyView / PhonePe"
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Short label</label>
+                  <input
+                    type="text"
+                    maxLength={3}
+                    value={toolShortCode}
+                    onChange={(e) => setToolShortCode(e.target.value)}
+                    placeholder="e.g. MV"
+                    className={inputStyle}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-12 gap-3 items-center">
+                <div className="col-span-5">
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Brand colour</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={toolAccent}
+                      onChange={(e) => setToolAccent(e.target.value)}
+                      className="w-10 h-9 rounded-xl border border-slate-300 cursor-pointer bg-transparent p-0.5"
+                    />
+                    <input
+                      type="text"
+                      value={toolAccent}
+                      onChange={(e) => setToolAccent(e.target.value)}
+                      className={inputStyle}
+                    />
+                  </div>
+                </div>
+                <div className="col-span-7">
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">PNG App Logo (Upload or URL)</label>
+                  <div className="flex items-center gap-2">
+                    {toolLogoPreview && (
+                      <img src={toolLogoPreview} alt="Logo" className="w-9 h-9 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0" />
+                    )}
+                    <label className="flex-1 px-3 py-2 rounded-xl border border-dashed border-blue-500/40 bg-blue-500/5 text-blue-500 text-[11px] font-bold cursor-pointer flex items-center justify-center gap-1.5 hover:bg-blue-500/10">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Upload PNG</span>
+                      <input type="file" accept="image/png,image/webp,image/jpeg" onChange={handleToolLogoFileChange} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">Or PNG Logo URL (Optional)</label>
+                <input
+                  type="url"
+                  value={toolLogoUrl}
+                  onChange={(e) => {
+                    setToolLogoUrl(e.target.value);
+                    if (!toolLogoFile) setToolLogoPreview(e.target.value);
+                  }}
+                  placeholder="https://.../icon.png"
+                  className={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">Account form</label>
+                <select
+                  value={toolAccountForm}
+                  onChange={(e) => setToolAccountForm(e.target.value)}
+                  className={inputStyle}
+                >
+                  <option value="UPI">UPI — UPI ID, mobile, holder</option>
+                  <option value="UPI_BUSINESS">UPI Business — merchant fields</option>
+                  <option value="BANK">Bank — account number, IFSC</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Payin range (optional)</label>
+                  <input
+                    type="text"
+                    value={toolPayinRange}
+                    onChange={(e) => setToolPayinRange(e.target.value)}
+                    placeholder="100-50000"
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Payout range (optional)</label>
+                  <input
+                    type="text"
+                    value={toolPayoutRange}
+                    onChange={(e) => setToolPayoutRange(e.target.value)}
+                    placeholder="100-50000"
+                    className={inputStyle}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">Tutorial video link (optional)</label>
+                <input
+                  type="url"
+                  value={toolTutorialUrl}
+                  onChange={(e) => setToolTutorialUrl(e.target.value)}
+                  placeholder="https://..."
+                  className={inputStyle}
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 block mb-1">App download / set link (optional)</label>
+                <input
+                  type="url"
+                  value={toolDownloadUrl}
+                  onChange={(e) => setToolDownloadUrl(e.target.value)}
+                  placeholder="https://..."
+                  className={inputStyle}
+                />
+              </div>
+
+              <div className="flex items-center gap-4 pt-1 text-xs font-bold">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={toolAllowPay} onChange={(e) => setToolAllowPay(e.target.checked)} className="rounded" />
+                  <span>Allow for Pay (Deposit)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={toolAllowPayout} onChange={(e) => setToolAllowPayout(e.target.checked)} className="rounded" />
+                  <span>Allow for Payout</span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingTool}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-black shadow-lg active:scale-[0.98]"
+              >
+                {savingTool ? 'Saving Provider...' : editingToolId ? 'Save Provider Changes' : 'Add Provider'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

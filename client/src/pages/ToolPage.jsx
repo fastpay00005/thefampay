@@ -15,7 +15,9 @@ import {
   Star, 
   Info,
   ChevronRight,
-  ArrowRight
+  ArrowRight,
+  Briefcase,
+  ExternalLink
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -23,13 +25,19 @@ export const ToolPage = () => {
   const { user, isDark, isFamApp, themeTokens, showToast } = useApp();
   const navigate = useNavigate();
   const [accounts, setAccounts] = useState([]);
+  const [partnerTools, setPartnerTools] = useState([]);
+  const [activeToolTab, setActiveToolTab] = useState('UPI'); // 'UPI' | 'UPI_BUSINESS' | 'BANK'
   const [loading, setLoading] = useState(true);
 
   // Add Account Modal State
   const [showAddModal, setShowAddModal] = useState(false);
-  const [accountType, setAccountType] = useState('UPI'); // 'UPI' or 'BANK'
+  const [accountType, setAccountType] = useState('UPI'); // 'UPI' | 'UPI_BUSINESS' | 'BANK'
+  const [selectedProviderId, setSelectedProviderId] = useState('');
   const [holderName, setHolderName] = useState(user?.fullName || '');
   const [upiId, setUpiId] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [merchantName, setMerchantName] = useState('');
+  const [businessCategory, setBusinessCategory] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [ifscCode, setIfscCode] = useState('');
   const [bankName, setBankName] = useState('');
@@ -43,9 +51,15 @@ export const ToolPage = () => {
   const fetchAccounts = async () => {
     if (!user?.id) return;
     try {
-      const res = await apiService.getToolAccounts(user.id);
+      const [res, toolsRes] = await Promise.all([
+        apiService.getToolAccounts(user.id),
+        apiService.getPartnerTools()
+      ]);
       if (res.success) {
         setAccounts(res.accounts || []);
+      }
+      if (toolsRes?.success) {
+        setPartnerTools(toolsRes.tools || []);
       }
     } catch (e) {
       console.error('Fetch accounts error:', e);
@@ -64,8 +78,12 @@ export const ToolPage = () => {
       showToast('Please enter account holder name', 'error');
       return;
     }
-    if (accountType === 'UPI' && !upiId.trim()) {
+    if (accountType !== 'BANK' && !upiId.trim()) {
       showToast('Please enter a valid UPI ID (e.g. name@okhdfcbank)', 'error');
+      return;
+    }
+    if (accountType === 'UPI_BUSINESS' && !merchantName.trim()) {
+      showToast('Please enter Business / Merchant Name', 'error');
       return;
     }
     if (accountType === 'BANK' && (!accountNumber.trim() || !ifscCode.trim())) {
@@ -73,25 +91,36 @@ export const ToolPage = () => {
       return;
     }
 
+    const chosenProvider = partnerTools.find(t => t.id === selectedProviderId);
     setSubmitting(true);
     try {
       const res = await apiService.addToolAccount({
         userId: user.id,
         accountType,
-        upiId: accountType === 'UPI' ? upiId.trim() : null,
+        upiId: accountType !== 'BANK' ? upiId.trim() : null,
+        mobile: mobile.trim(),
+        merchantName: accountType === 'UPI_BUSINESS' ? merchantName.trim() : '',
+        businessCategory: accountType === 'UPI_BUSINESS' ? businessCategory.trim() : '',
         accountNumber: accountType === 'BANK' ? accountNumber.trim() : null,
         ifscCode: accountType === 'BANK' ? ifscCode.trim().toUpperCase() : null,
         holderName: holderName.trim(),
-        bankName: accountType === 'BANK' ? bankName.trim() : null
+        bankName: accountType === 'BANK' ? bankName.trim() : null,
+        providerId: chosenProvider?.id || '',
+        providerName: chosenProvider?.name || '',
+        providerLogoUrl: chosenProvider?.logoUrl || ''
       });
 
       if (res.success) {
         showToast('Payout account submitted for verification!', 'success');
         setShowAddModal(false);
         setUpiId('');
+        setMobile('');
+        setMerchantName('');
+        setBusinessCategory('');
         setAccountNumber('');
         setIfscCode('');
         setBankName('');
+        setActiveToolTab(accountType);
         await fetchAccounts();
       } else {
         showToast(res.message || 'Failed to add account', 'error');
@@ -184,17 +213,94 @@ export const ToolPage = () => {
           </div>
         </div>
 
+        {/* 3-TAB TOOL SEGMENTER (Personal UPI | Business Tool | Bank Account) */}
+        <div className={`grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl border ${
+          isFamApp ? 'bg-[#121214] border-[#2D2D32]' : isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
+        }`}>
+          {[
+            { id: 'UPI', label: 'Personal Tool', sub: 'INR UPI' },
+            { id: 'UPI_BUSINESS', label: 'Business Tool', sub: 'Merchant' },
+            { id: 'BANK', label: 'Bank Account', sub: 'USDT Sale' }
+          ].map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                setActiveToolTab(tab.id);
+                setAccountType(tab.id);
+              }}
+              className={`py-2.5 px-2 rounded-xl text-center transition-all ${
+                activeToolTab === tab.id
+                  ? isFamApp
+                    ? 'bg-[#F5A623] text-black font-black shadow-sm'
+                    : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black shadow-md'
+                  : isDark ? 'text-slate-400 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span className="text-[11px] font-black block leading-tight">{tab.label}</span>
+              <span className="text-[9px] opacity-75 block">{tab.sub}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Supported Partner Providers Strip for Active Tab */}
+        {partnerTools.filter(t => t.allowForPayout !== false && (t.accountForm || 'UPI') === activeToolTab).length > 0 && (
+          <div className={`p-3.5 rounded-2xl border space-y-2 ${
+            isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
+          }`}>
+            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              Available {activeToolTab === 'UPI_BUSINESS' ? 'Business' : activeToolTab === 'BANK' ? 'Bank' : 'Personal'} Providers
+            </p>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+              {partnerTools
+                .filter(t => t.allowForPayout !== false && (t.accountForm || 'UPI') === activeToolTab)
+                .map(tool => (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={() => {
+                      setAccountType(activeToolTab);
+                      setSelectedProviderId(tool.id);
+                      setShowAddModal(true);
+                    }}
+                    className={`px-3 py-2 rounded-xl border flex items-center gap-2 shrink-0 transition-all active:scale-95 ${
+                      isDark ? 'bg-slate-950/70 border-slate-800 hover:border-purple-500/40' : 'bg-slate-50 border-slate-200 hover:border-purple-300'
+                    }`}
+                  >
+                    {tool.logoUrl ? (
+                      <img src={tool.logoUrl} alt={tool.name} className="w-6 h-6 rounded-lg object-contain bg-white p-0.5" />
+                    ) : (
+                      <span
+                        className="w-6 h-6 rounded-lg text-[9px] font-black text-white flex items-center justify-center"
+                        style={{ backgroundColor: tool.accent || '#6d28d9' }}
+                      >
+                        {tool.shortCode}
+                      </span>
+                    )}
+                    <div className="text-left">
+                      <span className="text-[11px] font-black block leading-none">{tool.name}</span>
+                      {tool.payoutRange && <span className="text-[9px] text-slate-400">₹{tool.payoutRange}</span>}
+                    </div>
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
+
         {/* Account List Section */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <h2 className={`text-sm font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              Registered Accounts ({accounts.length})
+              {activeToolTab === 'UPI_BUSINESS' ? 'Business Tools' : activeToolTab === 'BANK' ? 'Bank Accounts (USDT)' : 'Personal UPI Tools'} ({accounts.filter(a => (a.accountType || 'UPI') === activeToolTab).length})
             </h2>
             <button 
-              onClick={() => setShowAddModal(true)}
+              onClick={() => {
+                setAccountType(activeToolTab);
+                setShowAddModal(true);
+              }}
               className="text-xs font-bold text-purple-500 hover:text-purple-400 flex items-center gap-1"
             >
-              + New Account
+              + New {activeToolTab === 'UPI_BUSINESS' ? 'Business Tool' : activeToolTab === 'BANK' ? 'Bank' : 'UPI'}
             </button>
           </div>
 
@@ -202,29 +308,38 @@ export const ToolPage = () => {
             <div className="p-8 text-center text-xs text-slate-400 animate-pulse">
               Loading verified provider accounts...
             </div>
-          ) : accounts.length === 0 ? (
+          ) : accounts.filter(a => (a.accountType || 'UPI') === activeToolTab).length === 0 ? (
             <div className={`p-8 rounded-3xl border border-dashed text-center ${
               isDark ? 'bg-slate-900/40 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
             }`}>
               <Smartphone className="w-10 h-10 mx-auto text-purple-500/70 mb-3" />
-              <h3 className="font-black text-sm text-slate-300">No Payout Accounts Linked</h3>
+              <h3 className={`font-black text-sm ${isDark ? 'text-slate-300' : 'text-slate-800'}`}>
+                No {activeToolTab === 'UPI_BUSINESS' ? 'Business Tool' : activeToolTab === 'BANK' ? 'Bank Account' : 'Personal UPI'} Linked
+              </h3>
               <p className="text-xs mt-1 max-w-[260px] mx-auto text-slate-400">
-                Add your UPI ID or Bank account to enable instant cash-outs and withdrawals.
+                {activeToolTab === 'BANK'
+                  ? 'Link a Bank Account for USDT Sale & Crypto withdrawals.'
+                  : activeToolTab === 'UPI_BUSINESS'
+                  ? 'Link your Business / Merchant UPI tool for high-volume INR cash-outs.'
+                  : 'Link your Personal UPI ID for instant INR token buy/sell withdrawals.'}
               </p>
               <button
-                onClick={() => setShowAddModal(true)}
+                onClick={() => {
+                  setAccountType(activeToolTab);
+                  setShowAddModal(true);
+                }}
                 className={`mt-4 px-5 py-2.5 rounded-2xl font-black text-xs active:scale-95 transition-all ${
                   isFamApp
                     ? 'bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-[0_6px_18px_rgba(245,166,35,0.22)]'
                     : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30'
                 }`}
               >
-                + Add Payout Account
+                + Link {activeToolTab === 'UPI_BUSINESS' ? 'Business Tool' : activeToolTab === 'BANK' ? 'Bank Account' : 'Personal UPI'}
               </button>
             </div>
           ) : (
             <div className="space-y-3">
-              {accounts.map((acc) => {
+              {accounts.filter(a => (a.accountType || 'UPI') === activeToolTab).map((acc) => {
                 const isApproved = acc.status === 'APPROVED';
                 const isCodeReq = acc.status === 'CODE_REQUIRED';
                 const isPending = acc.status === 'PENDING_REVIEW';
@@ -260,7 +375,11 @@ export const ToolPage = () => {
                             )}
                           </div>
                           <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                            {acc.accountType === 'UPI' ? acc.upiId : `${acc.bankName || 'Bank'} A/C ••${acc.accountNumber?.slice(-4)} (${acc.ifscCode})`}
+                            {acc.accountType === 'BANK'
+                              ? `${acc.bankName || 'Bank'} A/C ••${acc.accountNumber?.slice(-4)} (${acc.ifscCode})`
+                              : acc.accountType === 'UPI_BUSINESS'
+                              ? `${acc.merchantName || 'Merchant'} • ${acc.upiId}`
+                              : `${acc.providerName ? `${acc.providerName} • ` : ''}${acc.upiId}`}
                           </p>
                         </div>
                       </div>
@@ -379,36 +498,30 @@ export const ToolPage = () => {
             </div>
 
             <form onSubmit={handleAddAccount} className="space-y-4 mt-4">
-              {/* Account Type Toggle */}
-              <div className={`grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl border transition-all ${
+              {/* 3-Way Account Type Toggle */}
+              <div className={`grid grid-cols-3 gap-1 p-1.5 rounded-2xl border transition-all ${
                 isFamApp ? 'bg-[#121214] border-[#2D2D32]' : isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-100 border-slate-200'
               }`}>
-                <button
-                  type="button"
-                  onClick={() => setAccountType('UPI')}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                    accountType === 'UPI' 
-                      ? isFamApp
-                        ? 'bg-[#F5A623] text-black shadow-sm'
-                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30' 
-                      : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-900' : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
-                  }`}
-                >
-                  <span>⚡</span> UPI (Instant)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAccountType('BANK')}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 ${
-                    accountType === 'BANK' 
-                      ? isFamApp
-                        ? 'bg-[#F5A623] text-black shadow-sm'
-                        : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30' 
-                      : isDark ? 'text-slate-300 hover:text-white hover:bg-slate-900' : 'text-slate-700 hover:text-slate-950 hover:bg-white/80'
-                  }`}
-                >
-                  <span>🏦</span> Bank Account
-                </button>
+                {[
+                  { id: 'UPI', label: 'Personal UPI' },
+                  { id: 'UPI_BUSINESS', label: 'Business UPI' },
+                  { id: 'BANK', label: 'Bank (USDT)' }
+                ].map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setAccountType(opt.id)}
+                    className={`py-2 px-2 rounded-xl text-[11px] font-black transition-all flex items-center justify-center ${
+                      accountType === opt.id
+                        ? isFamApp
+                          ? 'bg-[#F5A623] text-black shadow-sm'
+                          : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/30'
+                        : isDark ? 'text-slate-300 hover:text-white' : 'text-slate-700 hover:text-slate-950'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
 
               {/* Account Holder Name */}
@@ -432,28 +545,75 @@ export const ToolPage = () => {
                 />
               </div>
 
-              {accountType === 'UPI' ? (
-                <div>
-                  <label className={`text-[11px] font-bold block mb-1.5 ${
-                    isDark ? 'text-slate-300' : 'text-slate-700'
-                  }`}>
-                    UPI ID (Virtual Payment Address)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. mobile@paytm or name@okaxis"
-                    value={upiId}
-                    onChange={(e) => setUpiId(e.target.value)}
-                    className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
-                      isDark 
-                        ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' 
-                        : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
-                    }`}
-                  />
-                  <span className="text-[10px] text-slate-400 mt-1 block">
-                    Supported: GPay, PhonePe, Paytm, BHIM, Bank UPI.
-                  </span>
+              {accountType === 'UPI_BUSINESS' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className={`text-[11px] font-bold block mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      Merchant / Business Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Sharma Traders"
+                      value={merchantName}
+                      onChange={(e) => setMerchantName(e.target.value)}
+                      className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
+                        isDark ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`text-[11px] font-bold block mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      Business Category (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Retail / Services"
+                      value={businessCategory}
+                      onChange={(e) => setBusinessCategory(e.target.value)}
+                      className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
+                        isDark ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
+                      }`}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {accountType !== 'BANK' ? (
+                <div className="space-y-3">
+                  <div>
+                    <label className={`text-[11px] font-bold block mb-1.5 ${
+                      isDark ? 'text-slate-300' : 'text-slate-700'
+                    }`}>
+                      {accountType === 'UPI_BUSINESS' ? 'Merchant UPI ID *' : 'UPI ID (Virtual Payment Address) *'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. mobile@paytm or name@okaxis"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
+                        isDark 
+                          ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' 
+                          : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`text-[11px] font-bold block mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                      Registered Mobile Number (Optional)
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="+91 98765 43210"
+                      value={mobile}
+                      onChange={(e) => setMobile(e.target.value)}
+                      className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
+                        isDark ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
+                      }`}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-3">
