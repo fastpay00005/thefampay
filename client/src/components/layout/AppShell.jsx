@@ -5,7 +5,7 @@ import { NavHome3D, NavDeposit3D, NavTools3D, NavTeams3D, NavAssets3D } from '..
 import { WarningModal } from '../common/WarningModal';
 import { 
   Bell, ArrowLeft, Coins, Headphones, Send, MessageCircle, X, ExternalLink,
-  ChevronRight, Crown
+  ChevronRight, Crown, Home, ArrowDownLeft, Wrench, Users, Wallet
 } from 'lucide-react';
 
 export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, title }) => {
@@ -34,11 +34,11 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
     : (user.username ? user.username.trim().charAt(0).toUpperCase() : 'H');
 
   const navItems = [
-    { to: '/', label: 'Home', IconComponent: NavHome3D },
-    { to: '/deposit', label: 'Deposit', IconComponent: NavDeposit3D },
-    { to: '/tool', label: 'Tool', IconComponent: NavTools3D },
-    { to: '/teams', label: 'Teams', IconComponent: NavTeams3D },
-    { to: '/assets', label: 'Assets', IconComponent: NavAssets3D },
+    { to: '/', label: 'Home', IconComponent: NavHome3D, FamIcon: Home },
+    { to: '/deposit', label: 'Deposit', IconComponent: NavDeposit3D, FamIcon: ArrowDownLeft },
+    { to: '/tool', label: 'Tool', IconComponent: NavTools3D, FamIcon: Wrench },
+    { to: '/teams', label: 'Teams', IconComponent: NavTeams3D, FamIcon: Users },
+    { to: '/assets', label: 'Assets', IconComponent: NavAssets3D, FamIcon: Wallet },
   ];
 
   return (
@@ -309,29 +309,38 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
           }`}>
             {navItems.map((item) => {
               const IconComp = item.IconComponent;
+              const FamIconComp = item.FamIcon;
               const isActive = location.pathname === item.to || (item.to.includes('?') && location.pathname + location.search === item.to);
               return (
                 <NavLink
                   key={item.label}
                   to={item.to}
-                  className={`flex flex-col items-center justify-center py-1 px-3 rounded-2xl transition-all duration-200 ${
+                  className={`flex flex-col items-center justify-center py-1 px-3 rounded-2xl transition-all duration-200 group ${
                     isActive
                       ? isFamApp
-                        ? 'scale-105 bg-[#F5A623]/10'
+                        ? 'scale-105 bg-[#FFAD00]/12'
                         : 'scale-105'
-                      : 'opacity-70 hover:opacity-100'
+                      : isFamApp
+                        ? 'opacity-80 hover:opacity-100 active:scale-95'
+                        : 'opacity-70 hover:opacity-100'
                   }`}
                 >
                   <div className="mb-0.5">
-                    <IconComp active={isActive} />
+                    {isFamApp ? (
+                      <FamIconComp className={`w-5 h-5 transition-colors ${
+                        isActive ? 'text-[#FFAD00] stroke-[2.5]' : 'text-zinc-400 group-hover:text-white group-active:text-[#FFAD00] stroke-[2]'
+                      }`} />
+                    ) : (
+                      <IconComp active={isActive} />
+                    )}
                   </div>
                   <span className={`text-[10.5px] tracking-tight leading-none ${
                     isActive 
                       ? isFamApp
-                        ? 'text-[#F5A623] font-black'
+                        ? 'text-[#FFAD00] font-black'
                         : isDark ? 'text-purple-400 font-black' : 'text-[#6D28D9] font-black' 
                       : isFamApp
-                        ? 'text-[#8E8E93] font-bold'
+                        ? 'text-zinc-400 group-hover:text-white group-active:text-[#FFAD00] font-bold'
                         : isDark ? 'text-slate-400 font-bold' : 'text-slate-500 font-bold'
                   }`}>
                     {item.label}

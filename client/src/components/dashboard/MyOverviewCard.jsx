@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { MoneyBag3D, ChartTrend3D } from '../common/Icons3D';
+import { ArrowDownLeft, TrendingUp } from 'lucide-react';
 
 export const MyOverviewCard = () => {
   const { portfolio, isDark, isFamApp, themeTokens } = useApp();
@@ -34,10 +35,10 @@ export const MyOverviewCard = () => {
           onClick={() => navigate('/deposit')}
           className={`p-3.5 rounded-2xl border cursor-pointer transition-all duration-150 group flex flex-col justify-between overflow-hidden ${themeTokens.cardInteractive}`}
         >
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-            isFamApp ? 'bg-[#121215] border border-[#2A2A30]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-[#F8F5FF] border border-purple-100/80'
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+            isFamApp ? 'bg-white/[0.07] border border-white/[0.1] text-white group-hover:text-[#FFAD00]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-[#F8F5FF] border border-purple-100/80'
           }`}>
-            <MoneyBag3D className="w-8 h-8" />
+            {isFamApp ? <ArrowDownLeft className="w-5 h-5 stroke-[2.2]" /> : <MoneyBag3D className="w-8 h-8" />}
           </div>
 
           <div className="mt-2.5">
@@ -59,15 +60,15 @@ export const MyOverviewCard = () => {
           onClick={() => navigate('/assets')}
           className={`p-3.5 rounded-2xl border cursor-pointer transition-all duration-150 group flex flex-col justify-between overflow-hidden ${themeTokens.cardInteractive}`}
         >
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-            isFamApp ? 'bg-[#121215] border border-[#2A2A30]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-emerald-50/80 border border-emerald-100/80'
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
+            isFamApp ? 'bg-white/[0.07] border border-white/[0.1] text-white group-hover:text-[#02B377]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-emerald-50/80 border border-emerald-100/80'
           }`}>
-            <ChartTrend3D className="w-8 h-8" />
+            {isFamApp ? <TrendingUp className="w-5 h-5 stroke-[2.2]" /> : <ChartTrend3D className="w-8 h-8" />}
           </div>
 
           <div className="mt-2.5">
             <h4 className={`text-lg font-black tracking-tight tabular-nums leading-tight truncate ${
-              isFamApp ? 'text-[#4FD6A8]' : isDark ? 'text-white' : 'text-slate-900'
+              isFamApp ? 'text-[#02B377]' : isDark ? 'text-white' : 'text-slate-900'
             }`}>
               ₹{totalEarnings.toLocaleString('en-IN')}
             </h4>

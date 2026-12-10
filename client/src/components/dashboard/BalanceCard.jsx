@@ -13,7 +13,7 @@ export const BalanceCard = () => {
       {/* Main Hero Balance Card */}
       <div className={`rounded-3xl p-5 text-white shadow-xl relative overflow-hidden transition-all duration-200 ${
         isFamApp
-          ? 'bg-[#141417] border border-[#27272E] shadow-[0_14px_36px_rgba(0,0,0,0.65)]'
+          ? 'bg-gradient-to-br from-[#1E1E24] via-[#131317] to-[#0A0A0D] border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_42px_rgba(0,0,0,0.72)]'
           : isDark 
           ? 'bg-gradient-to-br from-[#1E113E] via-[#2D1663] to-[#140B2D] border border-purple-800/40 shadow-purple-950/40' 
           : 'bg-gradient-to-br from-[#6820DA] via-[#5B1EB7] to-[#431093] shadow-purple-900/25'
@@ -32,11 +32,18 @@ export const BalanceCard = () => {
         <div className="relative z-10">
           {/* Header Row */}
           <div className="flex items-center justify-between">
-            <span className={`text-[11px] font-bold uppercase tracking-wider ${
-              isFamApp ? 'text-[#A1A1AA]' : 'text-purple-200'
-            }`}>
-              Wallet Balance
-            </span>
+            <div className="flex items-center gap-2">
+              <span className={`text-[11px] font-bold uppercase tracking-wider ${
+                isFamApp ? 'text-[#9CA3AF]' : 'text-purple-200'
+              }`}>
+                Wallet Balance
+              </span>
+              {isFamApp && (
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-black tracking-wider bg-white/[0.08] text-white/90 border border-white/[0.1]">
+                  FAMX
+                </span>
+              )}
+            </div>
             <button 
               onClick={() => setShowBalance(!showBalance)}
               className={`p-1.5 rounded-xl backdrop-blur-md border active:scale-95 transition-all ${
@@ -98,7 +105,7 @@ export const BalanceCard = () => {
             </div>
             <div className="flex items-center justify-between text-[11px]">
               <span className={isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}>
-                Commission: <strong className="text-[#4FD6A8]">{Number(marketSettings?.extraBonusPercent ?? 5)}%</strong>
+                Commission: <strong className={isFamApp ? 'text-[#02B377]' : 'text-[#4FD6A8]'}>{Number(marketSettings?.extraBonusPercent ?? 5)}%</strong>
               </span>
               <span className={isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}>
                 USDT Market: <strong className="text-white font-mono">₹{Number(marketSettings?.usdtInrRate || 88.5).toFixed(2)}</strong> • Platform: <strong className="text-white font-mono">₹{Number(marketSettings?.appRate || 100).toFixed(0)}</strong>
