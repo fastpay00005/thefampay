@@ -22,12 +22,7 @@ export const AdminLoginPage = () => {
     setError('');
 
     try {
-      const resp = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: email.trim(), password }),
-      });
-      const res = await resp.json();
+      const res = await authService.login(email.trim(), password);
       setLoading(false);
 
       if (res.success && res.user && ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(res.user.role) && res.token && res.token.startsWith('fp.')) {
