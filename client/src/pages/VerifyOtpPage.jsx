@@ -335,7 +335,7 @@ export const VerifyOtpPage = () => {
         <div className="px-6 pb-6 pt-2 text-center shrink-0">
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 font-medium">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>256-Bit SSL Encrypted • Zero-KYC Protected</span>
+            <span>Protected with 256-bit Encryption</span>
           </div>
         </div>
 

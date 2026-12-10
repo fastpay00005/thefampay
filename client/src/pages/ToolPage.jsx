@@ -278,7 +278,7 @@ export const ToolPage = () => {
                 isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-white/20 backdrop-blur-md text-white border border-white/30'
               }`}>
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Zero-KYC Verified
+                Instant Payouts
               </span>
               <button 
                 onClick={() => setShowAddModal(true)}
@@ -292,7 +292,7 @@ export const ToolPage = () => {
             </div>
 
             <h1 className={`text-xl font-black tracking-tight mt-3 ${isFamApp ? 'fam-metallic-text' : 'text-white'}`}>
-              Payout &amp; Provider Tool
+              Payout Accounts
             </h1>
             <p className={`text-xs mt-1 leading-relaxed ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100/90'}`}>
               Link your Personal or Business UPI for fast 24/7 INR withdrawals, and link a Bank Account for USDT sales.

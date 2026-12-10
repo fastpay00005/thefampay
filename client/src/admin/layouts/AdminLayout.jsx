@@ -6,11 +6,11 @@ import { apiService } from '../../services/apiService';
 import { playAdminAlertTone } from '../../utils/soundEffects';
 import { 
   LayoutDashboard, Users, ArrowLeftRight, 
-  ArrowDownLeft, ArrowUpRight, Bell, FileText, 
-  Settings, ChevronLeft, ChevronRight, LogOut, 
-  Zap, RefreshCw, Menu, X, Shield, CheckCircle2,
-  ChevronDown, CreditCard, ShieldCheck, Image, AlertTriangle, RotateCw, ExternalLink, Gift,
-  Eye, Smartphone, Clock, Sun, Moon
+  ArrowDownLeft, ArrowUpRight, Bell, ReceiptText, 
+  SlidersHorizontal, ChevronLeft, ChevronRight, LogOut, 
+  Zap, Menu, X, Shield, CheckCircle2,
+  ChevronDown, Landmark, ShieldCheck, Megaphone, Wrench, Sparkles, ExternalLink, Gift,
+  Eye, WalletCards, Clock, Sun, Moon, UserCheck, Coins, ClipboardCheck, Radio
 } from 'lucide-react';
 
 export const AdminLayout = ({ children }) => {
@@ -129,27 +129,27 @@ export const AdminLayout = ({ children }) => {
     const path = location.pathname;
     const filter = new URLSearchParams(location.search).get('filter');
     if (path === '/admin') {
-      if (filter === 'buy') return { title: 'Buy Orders Queue', desc: 'Real-time user token purchase executions' };
-      if (filter === 'sell') return { title: 'Sell Orders Queue', desc: 'Real-time user token liquidation records' };
-      return { title: 'Dashboard Overview', desc: 'Real-time metrics, platform reserves & live liquidity' };
+      if (filter === 'buy') return { title: 'Buy Orders', desc: 'Live user token purchase orders' };
+      if (filter === 'sell') return { title: 'Sell Orders', desc: 'Live user token sell orders' };
+      return { title: 'Overview', desc: 'Live users, reserves & platform activity' };
     }
-    if (path === '/admin/users') return { title: 'User Management', desc: 'Manage users, balances, locks & permissions' };
-    if (path === '/admin/deposits') return { title: 'Deposit Approvals', desc: 'Review proof of payments & approve INR/USDT deposits' };
-    if (path === '/admin/withdrawals') return { title: 'Withdrawal Payouts', desc: 'Settle user withdrawal requests & mark completed' };
-    if (path === '/admin/sell-requests') return { title: 'Sell Requests Queue', desc: 'Settle token cash-outs & refund rejected orders' };
-    if (path === '/admin/upi-review') return { title: 'UPI & Provider Accounts', desc: 'Approve user payout accounts or issue challenge codes' };
-    if (path === '/admin/channels') return { title: 'Payment Gateways', desc: 'Manage Bank, UPI QR & Digital receiving accounts' };
-    if (path === '/admin/tasks') return { title: 'Verification Tasks', desc: 'Create tasks & audit user proof submissions' };
-    if (path === '/admin/banners') return { title: 'Announcement Banners', desc: 'Manage home announcement and promo popup modals' };
-    if (path === '/admin/spin') return { title: 'Lucky Spin Wheel', desc: 'Price per spin, welcome free spin & prize segment controls' };
-    if (path === '/admin/maintenance') return { title: 'Maintenance Mode', desc: 'Configure platform maintenance schedule and messaging' };
-    if (path === '/admin/broadcast') return { title: 'Notification Broadcast', desc: 'Send targeted and system-wide announcements' };
-    if (path === '/admin/settings') return { title: 'Platform Settings', desc: 'Exchange rates, themes, sell toggles & support links' };
-    if (path === '/admin/transactions') return { title: 'Completed Transactions', desc: 'Global read-only settled financial ledger' };
-    if (path === '/admin/sell-users') return { title: 'Active Sell Users', desc: 'Enable or force-disable user Cash Out access' };
-    if (path === '/admin/rewards') return { title: 'Rewards Management', desc: 'Send INR cash rewards to one or all active users' };
-    if (path === '/admin/sub-admins') return { title: 'Sub-Admins & RBAC', desc: 'Manage role-scoped sub-admins and permissions' };
-    return { title: 'Admin Portal', desc: `${currentAppName} Super-Admin Workspace` };
+    if (path === '/admin/users') return { title: 'Users', desc: 'Manage accounts, balances, locks & permissions' };
+    if (path === '/admin/deposits') return { title: 'Deposits', desc: 'Verify payment proofs & approve INR/USDT deposits' };
+    if (path === '/admin/withdrawals') return { title: 'Withdrawals', desc: 'Process user payout requests' };
+    if (path === '/admin/sell-requests') return { title: 'Sell Requests', desc: 'Process token cash-outs & refunds' };
+    if (path === '/admin/upi-review') return { title: 'UPI & Tools', desc: 'Approve, relink or manage user payout tools' };
+    if (path === '/admin/channels') return { title: 'Payment Channels', desc: 'Manage UPI, IMPS & Crypto deposit orders' };
+    if (path === '/admin/tasks') return { title: 'Tasks', desc: 'Create tasks & review user submissions' };
+    if (path === '/admin/banners') return { title: 'Banners & Popups', desc: 'Manage home banners & announcement popups' };
+    if (path === '/admin/spin') return { title: 'Lucky Spin', desc: 'Spin price, free spins & prize settings' };
+    if (path === '/admin/maintenance') return { title: 'Maintenance Mode', desc: 'Schedule downtime & user maintenance notice' };
+    if (path === '/admin/broadcast') return { title: 'Broadcasts', desc: 'Send alerts to all or selected users' };
+    if (path === '/admin/settings') return { title: 'Settings', desc: 'Rates, commission, theme, 2FA & support links' };
+    if (path === '/admin/transactions') return { title: 'Transactions', desc: 'Complete history of settled transactions' };
+    if (path === '/admin/sell-users') return { title: 'Sell Access', desc: 'Enable or pause Cash Out access for users' };
+    if (path === '/admin/rewards') return { title: 'Rewards', desc: 'Send instant INR rewards to users' };
+    if (path === '/admin/sub-admins') return { title: 'Team & Roles', desc: 'Manage sub-admins & access permissions' };
+    return { title: 'Admin Panel', desc: `${currentAppName} Management` };
   };
 
   const headerMeta = getHeaderMeta();
@@ -169,22 +169,23 @@ export const AdminLayout = ({ children }) => {
   // Navigation Structure organized by functional sections (RBAC-filtered)
   const navSections = [
     {
-      title: 'CORE OVERVIEW',
+      title: 'OVERVIEW',
       items: [
-        { to: '/admin', icon: LayoutDashboard, label: 'Dashboard', isActive: isNavActive('/admin'), show: true },
-        { to: '/admin/transactions', icon: FileText, label: 'Transactions', isActive: isNavActive('/admin/transactions'), show: hasPerm('FULL') },
-        { to: '/admin/users', icon: Users, label: 'User Accounts', badge: realUsersCount > 0 ? realUsersCount : null, isActive: isNavActive('/admin/users'), show: hasPerm('DEPOSIT') },
-        { to: '/admin/sell-users', icon: RefreshCw, label: 'Active Sell Users', isActive: isNavActive('/admin/sell-users'), show: hasPerm('FULL') },
-        { to: '/admin/sub-admins', icon: Shield, label: 'Sub-Admins (RBAC)', isActive: isNavActive('/admin/sub-admins'), show: hasPerm('FULL') },
+        { to: '/admin', icon: LayoutDashboard, iconTone: 'text-indigo-500 bg-indigo-500/12', label: 'Dashboard', isActive: isNavActive('/admin'), show: true },
+        { to: '/admin/transactions', icon: ReceiptText, iconTone: 'text-sky-500 bg-sky-500/12', label: 'Transactions', isActive: isNavActive('/admin/transactions'), show: hasPerm('FULL') },
+        { to: '/admin/users', icon: Users, iconTone: 'text-blue-500 bg-blue-500/12', label: 'Users', badge: realUsersCount > 0 ? realUsersCount : null, isActive: isNavActive('/admin/users'), show: hasPerm('DEPOSIT') },
+        { to: '/admin/sell-users', icon: UserCheck, iconTone: 'text-emerald-500 bg-emerald-500/12', label: 'Sell Access', isActive: isNavActive('/admin/sell-users'), show: hasPerm('FULL') },
+        { to: '/admin/sub-admins', icon: ShieldCheck, iconTone: 'text-violet-500 bg-violet-500/12', label: 'Team & Roles', isActive: isNavActive('/admin/sub-admins'), show: hasPerm('FULL') },
       ].filter(i => i.show)
     },
     {
-      title: 'FINANCES & ORDERS',
+      title: 'ORDERS & PAYOUTS',
       items: [
         { 
           to: '/admin/deposits', 
           icon: ArrowDownLeft, 
-          label: 'Deposit Requests', 
+          iconTone: 'text-emerald-500 bg-emerald-500/12',
+          label: 'Deposits', 
           badge: pendingDepositsCount > 0 ? pendingDepositsCount : null,
           badgeColor: 'bg-emerald-500 text-white animate-pulse',
           isActive: isNavActive('/admin/deposits'),
@@ -192,7 +193,8 @@ export const AdminLayout = ({ children }) => {
         },
         { 
           to: '/admin/sell-requests', 
-          icon: RefreshCw, 
+          icon: Coins, 
+          iconTone: 'text-amber-500 bg-amber-500/12',
           label: 'Sell Requests', 
           isActive: isNavActive('/admin/sell-requests'),
           show: hasPerm('WITHDRAWAL')
@@ -200,7 +202,8 @@ export const AdminLayout = ({ children }) => {
         { 
           to: '/admin/withdrawals', 
           icon: ArrowUpRight, 
-          label: 'Withdrawal Payouts', 
+          iconTone: 'text-orange-500 bg-orange-500/12',
+          label: 'Withdrawals', 
           badge: pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : null,
           badgeColor: 'bg-amber-500 text-white animate-pulse',
           isActive: isNavActive('/admin/withdrawals'),
@@ -209,22 +212,22 @@ export const AdminLayout = ({ children }) => {
       ].filter(i => i.show)
     },
     {
-      title: 'GATEWAYS & TOOLS',
+      title: 'TOOLS & CHANNELS',
       items: [
-        { to: '/admin/upi-review', icon: ShieldCheck, label: 'UPI & Tool Review', isActive: isNavActive('/admin/upi-review'), show: hasPerm('WITHDRAWAL') },
-        { to: '/admin/channels', icon: CreditCard, label: 'Payment Channels', isActive: isNavActive('/admin/channels'), show: hasPerm('FULL') },
-        { to: '/admin/tasks', icon: FileText, label: 'Task Verification', isActive: isNavActive('/admin/tasks'), show: hasPerm('DEPOSIT') },
+        { to: '/admin/upi-review', icon: WalletCards, iconTone: 'text-cyan-500 bg-cyan-500/12', label: 'UPI & Tools', isActive: isNavActive('/admin/upi-review'), show: hasPerm('WITHDRAWAL') },
+        { to: '/admin/channels', icon: Landmark, iconTone: 'text-blue-500 bg-blue-500/12', label: 'Payment Channels', isActive: isNavActive('/admin/channels'), show: hasPerm('FULL') },
+        { to: '/admin/tasks', icon: ClipboardCheck, iconTone: 'text-teal-500 bg-teal-500/12', label: 'Tasks', isActive: isNavActive('/admin/tasks'), show: hasPerm('DEPOSIT') },
       ].filter(i => i.show)
     },
     {
-      title: 'SYSTEM CONTROL',
+      title: 'SYSTEM',
       items: [
-        { to: '/admin/rewards', icon: Gift, label: 'Rewards Send', isActive: isNavActive('/admin/rewards'), show: hasPerm('MARKETING') },
-        { to: '/admin/spin', icon: RotateCw, label: 'Lucky Spin Wheel', isActive: isNavActive('/admin/spin'), show: hasPerm('FULL') },
-        { to: '/admin/banners', icon: Image, label: 'Announcement Banners', isActive: isNavActive('/admin/banners'), show: hasPerm('MARKETING') },
-        { to: '/admin/maintenance', icon: AlertTriangle, label: 'Maintenance Mode', isActive: isNavActive('/admin/maintenance'), show: hasPerm('FULL') },
-        { to: '/admin/broadcast', icon: Bell, label: 'Broadcast Messages', isActive: isNavActive('/admin/broadcast'), show: hasPerm('SUPPORT') },
-        { to: '/admin/settings', icon: Settings, label: 'System Settings', isActive: isNavActive('/admin/settings'), show: hasPerm('FULL') },
+        { to: '/admin/rewards', icon: Gift, iconTone: 'text-pink-500 bg-pink-500/12', label: 'Rewards', isActive: isNavActive('/admin/rewards'), show: hasPerm('MARKETING') },
+        { to: '/admin/spin', icon: Sparkles, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Lucky Spin', isActive: isNavActive('/admin/spin'), show: hasPerm('FULL') },
+        { to: '/admin/banners', icon: Megaphone, iconTone: 'text-indigo-500 bg-indigo-500/12', label: 'Banners', isActive: isNavActive('/admin/banners'), show: hasPerm('MARKETING') },
+        { to: '/admin/maintenance', icon: Wrench, iconTone: 'text-rose-500 bg-rose-500/12', label: 'Maintenance', isActive: isNavActive('/admin/maintenance'), show: hasPerm('FULL') },
+        { to: '/admin/broadcast', icon: Radio, iconTone: 'text-sky-500 bg-sky-500/12', label: 'Broadcasts', isActive: isNavActive('/admin/broadcast'), show: hasPerm('SUPPORT') },
+        { to: '/admin/settings', icon: SlidersHorizontal, iconTone: 'text-slate-400 bg-slate-500/12', label: 'Settings', isActive: isNavActive('/admin/settings'), show: hasPerm('FULL') },
       ].filter(i => i.show)
     }
   ].filter(s => s.items.length > 0);
@@ -262,9 +265,9 @@ export const AdminLayout = ({ children }) => {
                   <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                     active 
                       ? 'bg-white/20 text-white' 
-                      : isDark 
+                      : item.iconTone || (isDark 
                         ? 'bg-slate-800 text-slate-400 group-hover:text-white group-hover:bg-slate-700' 
-                        : 'bg-slate-100 text-slate-600 group-hover:text-slate-900 group-hover:bg-slate-200'
+                        : 'bg-slate-100 text-slate-600 group-hover:text-slate-900 group-hover:bg-slate-200')
                   }`}>
                     <Icon className="w-4 h-4" />
                   </div>

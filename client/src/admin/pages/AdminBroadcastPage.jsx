@@ -68,7 +68,7 @@ export const AdminBroadcastPage = () => {
       icon: '⚡',
       name: 'Rate Boost',
       title: '⚡ Exchange Rates Boosted!',
-      message: 'Live token cash-out and purchase rates have been updated. Trade tokens instantly with 0% liquidation fee and instant settlement.'
+      message: 'Live token buy and cash-out rates have been updated. Trade tokens with zero fee and fast settlement.'
     },
     {
       id: 'upgrade',

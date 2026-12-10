@@ -295,7 +295,7 @@ export const TokenCashOutPage = () => {
               </div>
 
               <p className="text-xs text-slate-300 leading-relaxed font-medium">
-                Per {appName || 'The FamPay'} protocol, <strong>JTokens (BTOKEN)</strong> are generated automatically upon approving an INR Deposit.
+                Tokens are credited automatically to your wallet as soon as your INR deposit is verified.
                 You get <strong>100% Available Balance</strong> to trade or withdraw, PLUS <strong>Tokens (Deposit ÷ ₹{tokenRate.toFixed(2)})</strong> added directly to your portfolio!
               </p>
 

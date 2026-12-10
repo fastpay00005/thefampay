@@ -175,7 +175,7 @@ export const AdminLoginPage = () => {
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 mb-2">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Encrypted Admin Console</span>
+              <span>Admin Sign In</span>
             </div>
             <h1 className="text-2xl font-black tracking-tight">
               {mode === '2FA'
@@ -414,7 +414,7 @@ export const AdminLoginPage = () => {
         )}
 
         <p className={`text-[11px] text-center pt-2 border-t ${isDark ? 'border-slate-800 text-slate-500' : 'border-slate-100 text-slate-400'}`}>
-          The FamPay Super Admin Console • Real-time 2FA &amp; Supabase Security
+          The FamPay Admin • Protected with 2FA &amp; Encrypted Sessions
         </p>
       </div>
     </div>

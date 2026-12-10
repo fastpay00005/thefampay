@@ -645,7 +645,7 @@ export const AdminSettingsPage = () => {
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
             <div>
               <span className="font-bold block">Global Token Selling Switch</span>
-              <span className="text-slate-400 text-[11px]">Enables or pauses token liquidation for all platform users</span>
+              <span className="text-slate-400 text-[11px]">Enable or pause token selling for all platform users</span>
             </div>
             <button
               type="button"

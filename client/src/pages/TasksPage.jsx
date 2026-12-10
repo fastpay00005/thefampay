@@ -47,13 +47,13 @@ export const TasksPage = () => {
           <span className={`text-[10px] font-black uppercase tracking-widest block mb-1 ${
             isFamApp ? 'text-[#F5A623]' : 'text-purple-200'
           }`}>
-            TASK REWARDS &amp; CLEARANCE
+            TASK REWARDS &amp; BONUSES
           </span>
           <h2 className="text-xl font-black flex items-center gap-2">
             Verification Task Center 🛡️
           </h2>
           <p className={`text-xs font-medium mt-1 leading-snug ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100'}`}>
-            Complete verification tasks, upload your proof screenshots, and unlock exclusive rewards &amp; full account clearance.
+            Complete quick verification tasks, upload your proof screenshots, and earn instant wallet rewards.
           </p>
         </div>
 
