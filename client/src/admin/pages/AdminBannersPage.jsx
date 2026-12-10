@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
+import { useAdminTheme } from '../context/AdminThemeContext';
 import { 
   Image, 
   PlusCircle, 
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 
 export const AdminBannersPage = () => {
+  const { isDark } = useAdminTheme();
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -119,18 +121,21 @@ export const AdminBannersPage = () => {
         )}
 
         {/* Header Action */}
-        <div className="flex items-center justify-between p-5 rounded-2xl bg-slate-900 border border-slate-800">
+        <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl border ${
+          isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-xs'
+        }`}>
           <div>
-            <h2 className="text-base font-black text-white">Announcement Popups</h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <h2 className="text-base font-black">Announcement Popups</h2>
+            <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               Manage promotional and alert popup modals displayed to users upon logging in.
             </p>
           </div>
           <button
             onClick={() => setShowAddModal(true)}
-            className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow-lg shadow-purple-600/30 flex items-center gap-1.5 transition-all"
+            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center justify-center gap-2 whitespace-nowrap shrink-0 shadow-md active:scale-95 transition-all"
           >
-            <PlusCircle className="w-4 h-4" /> Add New Banner
+            <PlusCircle className="w-4 h-4" />
+            <span>Add New Banner</span>
           </button>
         </div>
 
@@ -148,7 +153,9 @@ export const AdminBannersPage = () => {
             banners.map((b) => (
               <div
                 key={b.id}
-                className="rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden flex flex-col justify-between"
+                className={`rounded-2xl border overflow-hidden flex flex-col justify-between ${
+                  isDark ? 'border-slate-800 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-900 shadow-xs'
+                }`}
               >
                 <div>
                   <div className="relative h-44 w-full bg-slate-950 overflow-hidden">
@@ -167,12 +174,14 @@ export const AdminBannersPage = () => {
                   </div>
 
                   <div className="p-4 space-y-1">
-                    <h3 className="font-bold text-sm text-white truncate">{b.title}</h3>
+                    <h3 className={`font-bold text-sm truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>{b.title}</h3>
                     <p className="text-xs text-slate-400 font-mono truncate">{b.linkUrl}</p>
                   </div>
                 </div>
 
-                <div className="p-4 pt-0 border-t border-slate-800/60 mt-2 flex items-center justify-between">
+                <div className={`p-4 pt-3 border-t mt-2 flex items-center justify-between ${
+                  isDark ? 'border-slate-800/60' : 'border-slate-100'
+                }`}>
                   <button
                     onClick={() => handleToggleBanner(b)}
                     className="text-xs font-bold text-purple-400 hover:text-purple-300"

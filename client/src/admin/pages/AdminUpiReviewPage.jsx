@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
+import { useAdminTheme } from '../context/AdminThemeContext';
 import { 
   ShieldCheck, 
   CheckCircle2, 
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 
 export const AdminUpiReviewPage = () => {
+  const { isDark } = useAdminTheme();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -106,33 +108,35 @@ export const AdminUpiReviewPage = () => {
         )}
 
         {/* Header Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          <div className={`p-4 sm:p-5 rounded-2xl border ${isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xs'}`}>
             <span className="text-xs font-bold text-slate-400">Total Accounts</span>
-            <div className="text-2xl font-black text-white mt-1">{accounts.length}</div>
+            <div className={`text-2xl font-black mt-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>{accounts.length}</div>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-blue-500/30">
-            <span className="text-xs font-bold text-blue-400">Pending Review</span>
-            <div className="text-2xl font-black text-blue-400 mt-1">
+          <div className={`p-4 sm:p-5 rounded-2xl border ${isDark ? 'bg-slate-900 border-blue-500/30' : 'bg-white border-blue-200 shadow-xs'}`}>
+            <span className="text-xs font-bold text-blue-500">Pending Review</span>
+            <div className="text-2xl font-black text-blue-500 mt-1">
               {accounts.filter(a => a.status === 'PENDING_REVIEW').length}
             </div>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30">
-            <span className="text-xs font-bold text-amber-400">Code Required</span>
-            <div className="text-2xl font-black text-amber-400 mt-1">
+          <div className={`p-4 sm:p-5 rounded-2xl border ${isDark ? 'bg-slate-900 border-amber-500/30' : 'bg-white border-amber-200 shadow-xs'}`}>
+            <span className="text-xs font-bold text-amber-500">Code Required</span>
+            <div className="text-2xl font-black text-amber-500 mt-1">
               {accounts.filter(a => a.status === 'CODE_REQUIRED').length}
             </div>
           </div>
-          <div className="p-5 rounded-2xl bg-slate-900 border border-emerald-500/30">
-            <span className="text-xs font-bold text-emerald-400">Approved Accounts</span>
-            <div className="text-2xl font-black text-emerald-400 mt-1">
+          <div className={`p-4 sm:p-5 rounded-2xl border ${isDark ? 'bg-slate-900 border-emerald-500/30' : 'bg-white border-emerald-200 shadow-xs'}`}>
+            <span className="text-xs font-bold text-emerald-500">Approved Accounts</span>
+            <div className="text-2xl font-black text-emerald-500 mt-1">
               {accounts.filter(a => a.status === 'APPROVED').length}
             </div>
           </div>
         </div>
 
         {/* Filter and Search Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900 border border-slate-800">
+        <div className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl border ${
+          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
+        }`}>
           <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -140,19 +144,23 @@ export const AdminUpiReviewPage = () => {
               placeholder="Search by holder, UPI, user..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 outline-none focus:border-purple-500"
+              className={`w-full pl-9 pr-4 py-2 rounded-xl border text-xs outline-none focus:border-purple-500 ${
+                isDark ? 'bg-slate-950 border-slate-800 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
+              }`}
             />
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
             {['ALL', 'PENDING_REVIEW', 'CODE_REQUIRED', 'APPROVED', 'REJECTED'].map((st) => (
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-all ${
                   statusFilter === st 
                     ? 'bg-purple-600 text-white shadow-sm' 
-                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    : isDark
+                    ? 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    : 'bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200'
                 }`}
               >
                 {st.replace('_', ' ')}
@@ -161,11 +169,72 @@ export const AdminUpiReviewPage = () => {
           </div>
         </div>
 
-        {/* Accounts Table */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden">
-          <div className="overflow-x-auto">
+        {/* Mobile Cards + Desktop Table */}
+        <div className={`rounded-2xl border overflow-hidden ${
+          isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-white shadow-xs'
+        }`}>
+          {/* Mobile Cards */}
+          <div className="md:hidden divide-y divide-slate-200/70 dark:divide-slate-800">
+            {loading ? (
+              <div className="p-8 text-center text-xs text-slate-500 animate-pulse">Loading provider accounts...</div>
+            ) : filteredAccounts.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-400">No provider accounts found.</div>
+            ) : (
+              filteredAccounts.map((acc) => (
+                <div key={acc.id} className="p-4 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-black block">{acc.holderName}</span>
+                      <span className="text-[10px] text-slate-400">{acc.userName} ({acc.userEmail || acc.userUid})</span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                      acc.accountType === 'BANK' ? 'bg-blue-500/15 text-blue-500' : 'bg-purple-500/15 text-purple-500'
+                    }`}>
+                      {acc.accountType}
+                    </span>
+                  </div>
+                  <div className="font-mono text-[11px] text-slate-500 dark:text-slate-300">
+                    {acc.accountType === 'UPI' ? acc.upiId : `${acc.bankName} • ${acc.accountNumber} (${acc.ifscCode})`}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {acc.status !== 'APPROVED' && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenActionModal(acc, 'APPROVE')}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-[11px]"
+                      >
+                        Approve
+                      </button>
+                    )}
+                    {acc.status !== 'APPROVED' && acc.status !== 'CODE_REQUIRED' && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenActionModal(acc, 'ASK_CODE')}
+                        className="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                      >
+                        <KeyRound className="w-3 h-3" /> Ask Code
+                      </button>
+                    )}
+                    {acc.status !== 'REJECTED' && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenActionModal(acc, 'REJECT')}
+                        className="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 border border-rose-500/30 font-bold text-[11px]"
+                      >
+                        Reject
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/80 text-slate-400 font-bold border-b border-slate-800 uppercase tracking-wider text-[10px]">
+              <thead className={`font-bold border-b uppercase tracking-wider text-[10px] ${
+                isDark ? 'bg-slate-950/80 text-slate-400 border-slate-800' : 'bg-slate-50 text-slate-500 border-slate-200'
+              }`}>
                 <tr>
                   <th className="p-4">User</th>
                   <th className="p-4">Type</th>

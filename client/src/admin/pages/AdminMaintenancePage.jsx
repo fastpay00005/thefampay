@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
+import { useAdminTheme } from '../context/AdminThemeContext';
 import { 
   AlertTriangle, 
   Power, 
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 
 export const AdminMaintenancePage = () => {
+  const { isDark } = useAdminTheme();
   const [isEnabled, setIsEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const [scheduledEnd, setScheduledEnd] = useState('');
@@ -81,30 +83,34 @@ export const AdminMaintenancePage = () => {
         )}
 
         {/* Form Card */}
-        <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 text-white space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className={`p-5 sm:p-6 rounded-3xl border space-y-6 ${
+          isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-xs'
+        }`}>
+          <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b ${
+            isDark ? 'border-slate-800' : 'border-slate-200'
+          }`}>
             <div>
               <h2 className="text-base font-black">Maintenance Switch</h2>
-              <p className="text-xs text-slate-400 mt-0.5">Toggle site-wide maintenance barrier</p>
+              <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Toggle site-wide maintenance barrier</p>
             </div>
 
             <button
               type="button"
               onClick={() => setIsEnabled(!isEnabled)}
-              className={`px-4 py-2 rounded-2xl font-black text-xs flex items-center gap-2 transition-all ${
+              className={`px-4 py-2 rounded-2xl font-black text-xs flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all ${
                 isEnabled 
                   ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/30' 
-                  : 'bg-slate-800 text-slate-300 hover:text-white'
+                  : isDark ? 'bg-slate-800 text-slate-300 hover:text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
               }`}
             >
               <Power className="w-4 h-4" />
-              {isEnabled ? 'ACTIVE (Enabled)' : 'OFF (Normal)'}
+              <span>{isEnabled ? 'ACTIVE (Enabled)' : 'OFF (Normal)'}</span>
             </button>
           </div>
 
           <form onSubmit={handleSave} className="space-y-4">
             <div>
-              <label className="text-[11px] font-bold text-slate-400 block mb-1">
+              <label className={`text-[11px] font-bold block mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 Announcement Message for Users
               </label>
               <textarea
@@ -113,19 +119,23 @@ export const AdminMaintenancePage = () => {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Message displayed on user app..."
-                className="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-purple-500 outline-none leading-relaxed"
+                className={`w-full p-3 rounded-xl border text-xs focus:border-purple-500 outline-none leading-relaxed ${
+                  isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                }`}
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-400 block mb-1">
+              <label className={`text-[11px] font-bold block mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 Scheduled End Time (Optional)
               </label>
               <input
                 type="datetime-local"
                 value={scheduledEnd}
                 onChange={(e) => setScheduledEnd(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-purple-500 outline-none"
+                className={`w-full px-4 py-2.5 rounded-xl border text-xs focus:border-purple-500 outline-none ${
+                  isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                }`}
               />
               <span className="text-[10px] text-slate-500 mt-1 block">
                 If provided, a live countdown timer will be shown to users until this timestamp.

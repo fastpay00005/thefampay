@@ -638,41 +638,39 @@ export const AdminLayout = ({ children }) => {
           />
 
           {/* Drawer Body */}
-          <div className={`relative w-[285px] max-w-[85vw] h-full flex flex-col justify-between p-4 shadow-2xl transition-all duration-300 ${
+          <div className={`relative w-[285px] max-w-[85vw] h-[100dvh] flex flex-col p-4 shadow-2xl transition-all duration-300 ${
             isDark ? 'bg-[#0D1527] border-r border-slate-800 text-white' : 'bg-white border-r border-slate-200 text-slate-900'
           }`}>
-            <div>
-              {/* Drawer Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
-                    <Zap className="w-4 h-4 fill-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-black">{currentAppName} Admin</h2>
-                    <span className="text-[10px] text-blue-500 font-bold uppercase tracking-wider">Super Portal</span>
-                  </div>
+            {/* Drawer Header */}
+            <div className="shrink-0 flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+                  <Zap className="w-4 h-4 fill-white" />
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`p-1.5 rounded-lg border transition-colors active:scale-95 ${
-                    isDark ? 'border-slate-700 text-slate-400 hover:text-white' : 'border-slate-200 text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div>
+                  <h2 className="text-sm font-black">{currentAppName} Admin</h2>
+                  <span className="text-[10px] text-blue-500 font-bold uppercase tracking-wider">Super Portal</span>
+                </div>
               </div>
 
-              {/* Navigation in Drawer */}
-              <nav className="mt-4 overflow-y-auto max-h-[calc(100vh-170px)] no-scrollbar">
-                {renderNavLinks(() => setMobileMenuOpen(false))}
-              </nav>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`p-1.5 rounded-lg border transition-colors active:scale-95 ${
+                  isDark ? 'border-slate-700 text-slate-400 hover:text-white' : 'border-slate-200 text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
+            {/* Navigation in Drawer */}
+            <nav className="mt-3 flex-1 min-h-0 overflow-y-auto no-scrollbar pr-1">
+              {renderNavLinks(() => setMobileMenuOpen(false))}
+            </nav>
+
             {/* Drawer Footer */}
-            <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="shrink-0 pt-3 pb-[max(env(safe-area-inset-bottom,0px),8px)] border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={handleAdminLogout}

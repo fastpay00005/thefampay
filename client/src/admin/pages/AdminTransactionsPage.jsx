@@ -84,7 +84,47 @@ export const AdminTransactionsPage = () => {
       </div>
 
       <div className={`rounded-2xl border overflow-hidden ${cardStyle}`}>
-        <div className="overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-200/70 dark:divide-slate-800/80">
+          {completedTxs.length === 0 ? (
+            <div className="px-4 py-10 text-center text-xs text-slate-400">
+              No completed transactions match the current filter.
+            </div>
+          ) : (
+            completedTxs.map((tx) => (
+              <div key={tx.id} className="p-4 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/10 text-blue-500 font-black text-[10px]">
+                    {tx.type === 'DEPOSIT' ? <ArrowDownLeft className="w-3 h-3" /> : tx.type === 'WITHDRAWAL' ? <ArrowUpRight className="w-3 h-3" /> : tx.type === 'SELL' ? <RefreshCw className="w-3 h-3" /> : tx.type === 'REWARD' ? <Gift className="w-3 h-3" /> : <Zap className="w-3 h-3" />}
+                    {tx.type}
+                  </span>
+                  <span className="font-mono font-black text-sm text-emerald-500 tabular-nums">
+                    ₹{Number(tx.amount || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold truncate">{tx.userName || tx.userId}</span>
+                  <span className="text-[10px] text-slate-400 shrink-0">
+                    {tx.createdAt ? new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}
+                  </span>
+                </div>
+                {tx.refNumber && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(tx.refNumber, tx.id)}
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400 hover:text-blue-500"
+                  >
+                    <span className="truncate max-w-[230px]">Ref: {tx.refNumber}</span>
+                    {copiedId === tx.id ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3 opacity-60" />}
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className={isDark ? 'bg-slate-900/70 text-slate-400' : 'bg-slate-50 text-slate-500'}>
               <tr>
