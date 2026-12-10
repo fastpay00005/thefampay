@@ -39,11 +39,11 @@ export const ReferralHomeCard = () => {
         {/* Subtle metallic top rim & corner sheen */}
         <div className={`absolute top-0 inset-x-0 h-[1px] pointer-events-none ${
           isFamApp
-            ? 'bg-gradient-to-r from-transparent via-[#F5A623]/55 to-transparent'
+            ? 'bg-gradient-to-r from-transparent via-white/25 to-transparent'
             : 'bg-gradient-to-r from-transparent via-white/35 to-transparent'
         }`} />
         <div className={`absolute -top-14 -right-14 w-36 h-36 rounded-full blur-2xl pointer-events-none ${
-          isFamApp ? 'bg-[#F5A623]/10' : 'bg-purple-300/12'
+          isFamApp ? 'bg-white/5' : 'bg-purple-300/12'
         }`} />
 
         <div className="relative z-10">
@@ -51,19 +51,19 @@ export const ReferralHomeCard = () => {
             <div className="flex items-center gap-2">
               <div className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
                 isFamApp
-                  ? 'bg-[#F5A623]/15 border-[#F5A623]/30 text-[#F5A623]'
+                  ? 'bg-white/10 border-white/15 text-white'
                   : 'bg-white/12 border-white/15 text-amber-300'
               }`}>
                 <Gift className="w-3.5 h-3.5" />
               </div>
               <h3 className="text-sm font-black tracking-tight text-white">
-                Invite &amp; Earn <span className={isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}>30%</span>
+                Invite &amp; Earn <span className={isFamApp ? 'text-white' : 'text-amber-300'}>30%</span>
               </h3>
             </div>
             <button 
               onClick={() => navigate('/teams')}
               className={`text-xs font-bold flex items-center gap-0.5 transition-colors ${
-                isFamApp ? 'text-[#F5A623] hover:text-[#FBAF03]' : 'text-purple-200 hover:text-white'
+                isFamApp ? 'text-white/80 hover:text-[#F5A623]' : 'text-purple-200 hover:text-white'
               }`}
             >
               Network <ArrowRight className="w-3 h-3" />
@@ -74,7 +74,7 @@ export const ReferralHomeCard = () => {
             isFamApp ? 'text-[#B4B4BC]' : 'text-purple-100/85'
           }`}>
             Lifetime rewards:{' '}
-            <span className={`font-bold ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`}>L1: 30%</span>
+            <span className={`font-bold ${isFamApp ? 'text-white' : 'text-amber-300'}`}>L1: 30%</span>
             <span className="mx-1.5 opacity-40">•</span>
             <span className="text-white/90 font-semibold">L2: 10%</span>
             <span className="mx-1.5 opacity-40">•</span>
@@ -101,7 +101,7 @@ export const ReferralHomeCard = () => {
                 onClick={handleCopyCode}
                 className={`px-3 py-1.5 font-extrabold text-xs active:scale-95 transition-all flex items-center gap-1 ${
                   isFamApp
-                    ? 'rounded-full bg-gradient-to-b from-[#FBAF03] to-[#EE9708] text-black shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_rgba(245,166,35,0.25)]'
+                    ? 'rounded-full bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black shadow-sm'
                     : 'rounded-lg bg-white hover:bg-purple-50 text-[#3B1278] shadow-sm'
                 }`}
               >

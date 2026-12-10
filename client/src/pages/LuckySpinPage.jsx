@@ -148,7 +148,7 @@ export const LuckySpinPage = () => {
     if (isSpinning) return;
 
     if (spinConfig.enabled === false) {
-      showToast('Lucky Spin Wheel is currently paused by Admin.', 'error');
+      showToast('Lucky Spin Wheel is temporarily paused by the system.', 'error');
       return;
     }
 
@@ -233,7 +233,7 @@ export const LuckySpinPage = () => {
     if (!user?.id) return;
 
     if (spinConfig.enabled === false) {
-      showToast('Spin purchases are temporarily paused by Admin.', 'error');
+      showToast('Spin purchases are temporarily paused by the system.', 'error');
       return;
     }
 
@@ -353,7 +353,7 @@ export const LuckySpinPage = () => {
           {spinConfig.enabled === false && (
             <div className="mt-3 bg-amber-500/25 border border-amber-400/40 rounded-xl px-3 py-2 flex items-center gap-2 text-xs text-amber-200 font-bold">
               <AlertCircle className="w-4 h-4 text-amber-300 shrink-0" />
-              <span>Lucky Spin Wheel is temporarily paused by Admin. Please check back shortly.</span>
+              <span>Lucky Spin Wheel is temporarily paused by the system. Please check back shortly.</span>
             </div>
           )}
         </div>
@@ -534,7 +534,7 @@ export const LuckySpinPage = () => {
                 {spinConfig.enabled === false ? (
                   <div className="w-full py-3.5 px-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 text-center">
                     <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>Wheel is paused by Admin. Spins are temporarily unavailable.</span>
+                    <span>Wheel is paused by the system. Spins are temporarily unavailable.</span>
                   </div>
                 ) : user.spinChances > 0 ? (
                   <button

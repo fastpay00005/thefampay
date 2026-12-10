@@ -65,7 +65,7 @@ export const BalanceCard = () => {
               onClick={() => navigate('/deposit')}
               className={`w-full py-2.5 px-3 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
                 isFamApp
-                  ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-sm'
+                  ? 'rounded-full bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black shadow-sm'
                   : 'rounded-xl bg-white text-slate-900 shadow-sm hover:bg-purple-50'
               }`}
             >
@@ -92,7 +92,7 @@ export const BalanceCard = () => {
           }`}>
             <div className="flex items-center justify-between">
               <span className={`text-[11px] font-semibold ${isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}`}>Token Holdings</span>
-              <span className={`font-mono font-black ${isFamApp ? 'text-[#F5A623]' : 'text-white'}`}>
+              <span className={`font-mono font-black ${isFamApp ? 'text-white' : 'text-white'}`}>
                 {Number(portfolio.tokenBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })} FPT
               </span>
             </div>

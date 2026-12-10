@@ -59,7 +59,7 @@ export const DashboardPage = () => {
           >
             <div className="flex items-center gap-3 min-w-0">
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : isDark ? 'bg-amber-500/15 text-amber-400' : 'bg-amber-100 text-amber-600'
+                isFamApp ? 'bg-white/10 text-white border border-white/15' : isDark ? 'bg-amber-500/15 text-amber-400' : 'bg-amber-100 text-amber-600'
               }`}>
                 <Trophy className="w-5 h-5" />
               </div>
@@ -77,9 +77,9 @@ export const DashboardPage = () => {
               </div>
             </div>
 
-            <button className={`font-bold text-xs px-3.5 py-1.5 active:scale-95 shrink-0 flex items-center gap-1 ${
+            <button className={`font-bold text-xs px-3.5 py-1.5 active:scale-95 shrink-0 flex items-center gap-1 transition-colors ${
               isFamApp
-                ? 'rounded-full bg-[#F5A623] text-black'
+                ? 'rounded-full bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black'
                 : 'rounded-xl bg-amber-500 hover:bg-amber-600 text-white'
             }`}>
               <RotateCw className="w-3 h-3" />
@@ -103,7 +103,7 @@ export const DashboardPage = () => {
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                  isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : isDark ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-[#6D28D9]'
+                  isFamApp ? 'bg-white/10 text-white border border-white/15' : isDark ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-[#6D28D9]'
                 }`}>
                   <ShieldCheck className="w-5 h-5" />
                 </div>
@@ -120,7 +120,7 @@ export const DashboardPage = () => {
               </div>
 
               <div className={`flex items-center gap-1 text-xs font-bold shrink-0 ${
-                isFamApp ? 'text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+                isFamApp ? 'text-white/80 hover:text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
               }`}>
                 <span>Submit</span>
                 <ArrowRight className="w-3.5 h-3.5" />

@@ -85,7 +85,7 @@ html.theme-famapp .famapp-scope .bg-\[\#7C3AED\],
 html.theme-famapp .famapp-scope .bg-purple-600,
 html.theme-famapp .famapp-scope .bg-blue-600,
 html.theme-famapp .famapp-scope .bg-indigo-600 {
-  background-color: #F5A623;
+  background-color: #F4F4F5;
   color: #09090B !important;
 }
 
@@ -101,26 +101,28 @@ html.theme-famapp .famapp-scope .bg-\[\#7C3AED\]:hover,
 html.theme-famapp .famapp-scope .bg-purple-600:hover,
 html.theme-famapp .famapp-scope .hover\:bg-purple-700:hover,
 html.theme-famapp .famapp-scope .bg-blue-600:hover,
-html.theme-famapp .famapp-scope .hover\:bg-blue-700:hover {
-  background-color: #FBAF03;
+html.theme-famapp .famapp-scope .hover\:bg-blue-700:hover,
+html.theme-famapp .famapp-scope .bg-\[\#6D28D9\]:active,
+html.theme-famapp .famapp-scope .bg-purple-600:active {
+  background-color: #F5A623;
   color: #09090B;
 }
 
 html.theme-famapp .famapp-scope .file\:bg-\[\#6D28D9\]::file-selector-button {
-  background-color: #F5A623;
+  background-color: #F4F4F5;
   color: #000000;
 }
 
 html.theme-famapp .famapp-scope .hover\:file\:bg-purple-700:hover::file-selector-button {
-  background-color: #FBAF03;
+  background-color: #F5A623;
 }
 
 html.theme-famapp .famapp-scope .from-purple-600,
 html.theme-famapp .famapp-scope .from-\[\#6D28D9\],
 html.theme-famapp .famapp-scope .from-blue-600,
 html.theme-famapp .famapp-scope .from-indigo-600 {
-  --tw-gradient-from: #F5A623 var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(245 166 35 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-from: #FFFFFF var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(255 255 255 / 0) var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
 
@@ -128,7 +130,7 @@ html.theme-famapp .famapp-scope .to-indigo-600,
 html.theme-famapp .famapp-scope .to-indigo-700,
 html.theme-famapp .famapp-scope .to-purple-700,
 html.theme-famapp .famapp-scope .to-blue-600 {
-  --tw-gradient-to: #D9820B var(--tw-gradient-to-position);
+  --tw-gradient-to: #E4E4E7 var(--tw-gradient-to-position);
 }
 
 html.theme-famapp .famapp-scope .text-purple-400,
@@ -142,7 +144,7 @@ html.theme-famapp .famapp-scope .text-indigo-600,
 html.theme-famapp .famapp-scope .text-blue-400,
 html.theme-famapp .famapp-scope .text-blue-500,
 html.theme-famapp .famapp-scope .text-blue-600 {
-  color: #F5A623;
+  color: #E4E4E7;
 }
 
 html.theme-famapp .famapp-scope .text-purple-100,
@@ -164,14 +166,14 @@ html.theme-famapp .famapp-scope .bg-blue-500\/15,
 html.theme-famapp .famapp-scope .bg-blue-600\/15,
 html.theme-famapp .famapp-scope .bg-indigo-500\/10,
 html.theme-famapp .famapp-scope .bg-indigo-500\/15 {
-  background-color: rgba(245, 166, 35, 0.13);
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 html.theme-famapp .famapp-scope .border-\[\#6D28D9\],
 html.theme-famapp .famapp-scope .border-blue-500,
 html.theme-famapp .famapp-scope .border-blue-500\/30,
 html.theme-famapp .famapp-scope .border-indigo-500\/30 {
-  border-color: rgba(245, 166, 35, 0.45);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 
 html.theme-famapp .famapp-scope .focus\:ring-\[\#6D28D9\]:focus,
@@ -184,7 +186,7 @@ html.theme-famapp .famapp-scope .shadow-purple-600\/30,
 html.theme-famapp .famapp-scope .shadow-purple-900\/25,
 html.theme-famapp .famapp-scope .shadow-purple-950\/30,
 html.theme-famapp .famapp-scope .shadow-purple-950\/40 {
-  --tw-shadow-color: rgba(245, 166, 35, 0.18);
+  --tw-shadow-color: rgba(255, 255, 255, 0.08);
 }
 
 /* Custom Hide Scrollbar for Native App Feel */

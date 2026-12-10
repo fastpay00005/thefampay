@@ -181,7 +181,7 @@ export const TokenCashOutPage = () => {
                 <strong className={isFamApp ? 'text-[#F5A623]' : 'text-emerald-500'}>
                   ₹{cashOutSuccessInfo.amount.toLocaleString('en-IN')}
                 </strong>{' '}
-                has been reserved and sent to Admin payout review.
+                has been reserved and submitted to automated payout processing.
               </p>
             </div>
             <button

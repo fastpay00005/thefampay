@@ -335,7 +335,7 @@ export const ProfilePage = () => {
               />
             </div>
             <span className="text-[10px] text-slate-400 block pt-0.5">
-              Admin will send your Cash Out & Withdrawal payouts directly to this UPI ID.
+              Your Cash Out &amp; Withdrawal payouts will settle directly to this verified UPI ID.
             </span>
           </div>
 
@@ -455,7 +455,7 @@ export const ProfilePage = () => {
               <div>
                 <h4 className="text-xs font-black">4-Digit Security PIN</h4>
                 <p className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {user.pinLocked ? 'PIN is LOCKED! Contact Admin to unlock.' : 'Prompted strictly when you sell tokens'}
+                  {user.pinLocked ? 'PIN is LOCKED! Contact Support to unlock.' : 'Prompted strictly when you sell tokens'}
                 </p>
               </div>
             </div>

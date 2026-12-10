@@ -72,32 +72,32 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   <div className="relative shrink-0">
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-sm shadow-md transition-transform group-hover:scale-105 overflow-hidden ${
                       isFamApp
-                        ? 'bg-gradient-to-br from-[#FBAF03] via-[#F5A623] to-[#D97706] text-black shadow-[#F5A623]/25'
+                        ? 'bg-[#1B1B1F] text-white border border-white/15 group-active:border-[#F5A623]'
                         : isDark
                         ? 'bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4C1D95] text-white shadow-purple-900/40 border border-purple-400/20'
                         : 'bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#5B21B6] text-white shadow-purple-600/25'
                     }`}>
                       {user.role === 'ADMIN' ? (
-                        <Crown className={`w-4.5 h-4.5 ${isFamApp ? 'text-black' : 'text-amber-300'}`} />
+                        <Crown className={`w-4.5 h-4.5 ${isFamApp ? 'text-white' : 'text-amber-300'}`} />
                       ) : (
                         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" aria-hidden="true">
                           <circle
                             cx="18"
                             cy="12.5"
                             r="5.5"
-                            fill={isFamApp ? '#121214' : '#FFFFFF'}
-                            fillOpacity={isFamApp ? '0.92' : '0.96'}
+                            fill="#FFFFFF"
+                            fillOpacity="0.92"
                           />
                           <path
                             d="M7.5 30.5C7.5 24.4249 12.201 19.5 18 19.5C23.799 19.5 28.5 24.4249 28.5 30.5"
-                            fill={isFamApp ? '#121214' : '#FFFFFF'}
-                            fillOpacity={isFamApp ? '0.92' : '0.96'}
+                            fill="#FFFFFF"
+                            fillOpacity="0.92"
                           />
                           <circle
                             cx="16.3"
                             cy="10.8"
                             r="1.4"
-                            fill={isFamApp ? '#FBAF03' : '#C4B5FD'}
+                            fill={isFamApp ? '#1B1B1F' : '#C4B5FD'}
                             fillOpacity="0.45"
                           />
                         </svg>
@@ -172,7 +172,9 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   onClick={() => navigate('/token')}
                   className={`h-9 px-3 rounded-2xl flex items-center gap-1.5 text-[11px] font-black active:scale-95 transition-all shadow-sm ${
                     isFamApp
-                      ? 'bg-gradient-to-r from-[#F5A623] to-[#F79223] text-black hover:brightness-105 shadow-[#F5A623]/20'
+                      ? location.pathname === '/token'
+                        ? 'bg-[#F5A623] text-black shadow-[#F5A623]/20'
+                        : 'bg-[#1B1B1F] border border-white/15 text-white hover:border-[#F5A623]/60 active:bg-[#F5A623] active:text-black'
                       : isDark
                       ? 'bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white hover:brightness-110 shadow-purple-900/30'
                       : 'bg-gradient-to-r from-[#6D28D9] to-[#5B21B6] text-white hover:brightness-110 shadow-purple-600/20'
@@ -201,7 +203,9 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   onClick={() => navigate('/notifications')}
                   className={`w-9 h-9 rounded-2xl border flex items-center justify-center relative active:scale-95 transition-all ${
                     isFamApp
-                      ? 'bg-[#1F1F21] border-[#303033] text-[#F5A623] hover:bg-[#2A2A2D]'
+                      ? location.pathname === '/notifications'
+                        ? 'bg-[#F5A623]/15 border-[#F5A623]/50 text-[#F5A623]'
+                        : 'bg-[#1B1B1F] border-[#303033] text-white/80 hover:text-[#F5A623] active:text-[#F5A623]'
                       : isDark
                       ? 'bg-slate-800/80 border-slate-700/80 text-amber-400 hover:bg-slate-800'
                       : 'bg-amber-50 border-amber-200/80 text-amber-600 hover:bg-amber-100'

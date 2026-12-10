@@ -38,6 +38,7 @@ import {
   addUpiAccount,
   updateUpiAccountStatus,
   verifyUpiAccountCode,
+  deleteUpiAccount,
   setPrimaryUpiAccount,
   getAllSellRequests,
   getUserSellRequests,
@@ -216,7 +217,7 @@ async function requireUserAuth(req, res, next) {
     return res.status(401).json({ success: false, message: 'Account not found. Please sign in again.' });
   }
   if (user.status === 'blocked' && user.role !== 'ADMIN') {
-    return res.status(403).json({ success: false, message: 'This account has been suspended by Admin.' });
+    return res.status(403).json({ success: false, message: 'This account has been suspended by system security.' });
   }
 
   req.authUser = user;
@@ -3205,6 +3206,14 @@ app.post('/api/tool/verify-code', requireUserAuth, async (req, res) => {
   return res.json(result);
 });
 
+app.delete('/api/tool/accounts/:id', requireUserAuth, async (req, res) => {
+  const result = await deleteUpiAccount(req.params.id, req.authUser.id);
+  if (!result.success) {
+    return res.status(404).json(result);
+  }
+  return res.json(result);
+});
+
 app.post('/api/tool/set-primary', requireUserAuth, async (req, res) => {
   const { accountId, userId } = req.body;
   if (!accountId || !userId) {
@@ -3235,7 +3244,7 @@ app.get('/api/admin/upi-accounts', async (req, res) => {
 });
 
 app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
-  const { action, adminNotes, verificationCode } = req.body; // action: 'APPROVE', 'REJECT', 'ASK_CODE'
+  const { action, adminNotes, verificationCode } = req.body; // action: 'APPROVE', 'REJECT', 'ASK_CODE', 'RELINK'
   const id = req.params.id;
 
   let newStatus = 'PENDING_REVIEW';
@@ -3248,6 +3257,9 @@ app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
   } else if (action === 'ASK_CODE') {
     newStatus = 'CODE_REQUIRED';
     code = verificationCode || Math.floor(1000 + Math.random() * 9000).toString();
+  } else if (action === 'RELINK') {
+    newStatus = 'RELINK_REQUIRED';
+    code = verificationCode || Math.floor(1000 + Math.random() * 9000).toString();
   } else {
     return res.status(400).json({ success: false, message: 'Invalid action' });
   }
@@ -3255,15 +3267,17 @@ app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
   const updated = await updateUpiAccountStatus(id, newStatus, adminNotes, code);
   if (!updated) return res.status(404).json({ success: false, message: 'Account not found' });
 
-  // Add in-app notification to user
+  // Add systematic in-app notification to user
   const notifMsg = action === 'APPROVE'
-    ? `Your payment account (${updated.upiId || updated.accountNumber}) has been approved for 24/7 withdrawals!`
+    ? `Your payout tool (${updated.upiId || updated.accountNumber}) is now Online for 24/7 withdrawals!`
+    : action === 'RELINK'
+    ? `Your payout tool (${updated.upiId || updated.accountNumber}) is Offline. Please enter the verification code in the Tool tab to relink.`
     : action === 'ASK_CODE'
-    ? `Action Required: Please enter verification challenge code in the Tool tab to verify your account.`
-    : `Your payout account verification was declined: ${adminNotes || 'Please check account details.'}`;
+    ? `Verification Required: Please enter the security code in the Tool tab to bring your account online.`
+    : `Your payout tool verification failed: ${adminNotes || 'Please check account details.'}`;
 
   await addNotification({
-    title: action === 'APPROVE' ? '✅ Account Verified' : action === 'ASK_CODE' ? '🔐 Verification Code Required' : '⚠️ Account Rejected',
+    title: action === 'APPROVE' ? '✅ Tool Online' : action === 'RELINK' ? '🔄 Tool Relink Required (Offline)' : action === 'ASK_CODE' ? '🔐 Verification Code Required' : '⚠️ Tool Verification Failed',
     message: notifMsg,
     targetType: 'SPECIFIC',
     targetUserId: updated.userId
@@ -3293,11 +3307,11 @@ app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
 
     const user = await findUserById(userId);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-    if (user.status === 'blocked') return res.status(403).json({ success: false, message: 'Account blocked by Admin.' });
-    if (user.accountPaused) return res.status(403).json({ success: false, message: 'Account paused by Admin.' });
+    if (user.status === 'blocked') return res.status(403).json({ success: false, message: 'Account blocked by system security.' });
+    if (user.accountPaused) return res.status(403).json({ success: false, message: 'Account temporarily paused by system.' });
     if (user.fundLocked) return res.status(403).json({ success: false, message: 'Fund Locked: Cash out not permitted.' });
-    if (user.sellAllowed === false) return res.status(403).json({ success: false, message: 'Selling is disabled on your account by Admin.' });
-    if (user.pinLocked) return res.status(403).json({ success: false, message: 'Security PIN is locked. Contact Admin.' });
+    if (user.sellAllowed === false) return res.status(403).json({ success: false, message: 'Selling is currently disabled on your account.' });
+    if (user.pinLocked) return res.status(403).json({ success: false, message: 'Security PIN is locked. Contact Support.' });
 
     const settings = await getAppSettings();
     if (settings?.rates?.globalSellEnabled === false) {

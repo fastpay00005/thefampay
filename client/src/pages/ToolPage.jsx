@@ -18,7 +18,9 @@ import {
   ChevronRight,
   ArrowRight,
   Briefcase,
-  ExternalLink
+  ExternalLink,
+  Trash2,
+  RefreshCw
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -81,7 +83,22 @@ export const ToolPage = () => {
     if (waitCountdown <= 0) return;
 
     const tick = setTimeout(() => setWaitCountdown(c => Math.max(0, c - 1)), 1000);
-    return () => clearTimeout(tick);
+    const handleDeleteAccount = async (accountId) => {
+    if (!window.confirm('Remove this payout tool? You can re-add it anytime.')) return;
+    try {
+      const res = await apiService.deleteToolAccount(accountId);
+      if (res.success) {
+        showToast('Tool removed successfully', 'success');
+        await fetchAccounts();
+      } else {
+        showToast(res.message || 'Failed to remove tool', 'error');
+      }
+    } catch {
+      showToast('Failed to remove tool', 'error');
+    }
+  };
+
+  return () => clearTimeout(tick);
   }, [waitingVerifyAcc, waitCountdown, user?.id]);
 
   useEffect(() => {
@@ -96,18 +113,33 @@ export const ToolPage = () => {
             playFamPayChime();
             showToast('Tool verified & approved!', 'success');
             setWaitingVerifyAcc(null);
-          } else if (fresh?.status === 'CODE_REQUIRED') {
+          } else if (fresh?.status === 'CODE_REQUIRED' || fresh?.status === 'RELINK_REQUIRED') {
             setWaitingVerifyAcc(null);
             setSelectedAccountForCode(fresh);
             setVerificationCodeInput('');
           } else if (fresh?.status === 'REJECTED') {
-            showToast('Verification declined by Admin.', 'error');
+            showToast('Tool verification failed. Please check details.', 'error');
             setWaitingVerifyAcc(null);
           }
         }
       } catch {}
     }, 2500);
-    return () => clearInterval(poller);
+    const handleDeleteAccount = async (accountId) => {
+    if (!window.confirm('Remove this payout tool? You can re-add it anytime.')) return;
+    try {
+      const res = await apiService.deleteToolAccount(accountId);
+      if (res.success) {
+        showToast('Tool removed successfully', 'success');
+        await fetchAccounts();
+      } else {
+        showToast(res.message || 'Failed to remove tool', 'error');
+      }
+    } catch {
+      showToast('Failed to remove tool', 'error');
+    }
+  };
+
+  return () => clearInterval(poller);
   }, [waitingVerifyAcc, user?.id]);
 
   const handleAddAccount = async (e) => {
@@ -193,7 +225,7 @@ export const ToolPage = () => {
       const res = await apiService.verifyToolCode(selectedAccountForCode.id, verificationCodeInput.trim(), user.id);
       if (res.success) {
         playFamPayChime();
-        showToast('Verification code confirmed! Account is now APPROVED.', 'success');
+        showToast('Verification confirmed! Your tool is now Online.', 'success');
         setSelectedAccountForCode(null);
         setVerificationCodeInput('');
         await fetchAccounts();
@@ -219,6 +251,21 @@ export const ToolPage = () => {
     }
   };
 
+  const handleDeleteAccount = async (accountId) => {
+    if (!window.confirm('Remove this payout tool? You can re-add it anytime.')) return;
+    try {
+      const res = await apiService.deleteToolAccount(accountId);
+      if (res.success) {
+        showToast('Tool removed successfully', 'success');
+        await fetchAccounts();
+      } else {
+        showToast(res.message || 'Failed to remove tool', 'error');
+      }
+    } catch {
+      showToast('Failed to remove tool', 'error');
+    }
+  };
+
   return (
     <AppShell title="Tool & Payout Accounts">
       <div className="px-4 py-5 space-y-5">
@@ -228,7 +275,7 @@ export const ToolPage = () => {
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-tight flex items-center gap-1.5 shrink-0 ${
-                isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30' : 'bg-white/20 backdrop-blur-md text-white border border-white/30'
+                isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-white/20 backdrop-blur-md text-white border border-white/30'
               }`}>
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Zero-KYC Verified
@@ -236,7 +283,7 @@ export const ToolPage = () => {
               <button 
                 onClick={() => setShowAddModal(true)}
                 className={`px-3 py-1.5 font-extrabold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5 shrink-0 ${
-                  isFamApp ? 'rounded-full bg-[#F5A623] text-black shadow-none' : 'rounded-2xl bg-white text-purple-900'
+                  isFamApp ? 'rounded-full bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black shadow-none' : 'rounded-2xl bg-white text-purple-900'
                 }`}
               >
                 <PlusCircle className={`w-4 h-4 ${isFamApp ? 'text-black' : 'text-purple-700'}`} />
@@ -257,7 +304,7 @@ export const ToolPage = () => {
         <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
           isFamApp ? 'bg-[#1F1F21] border-[#303033] text-[#CECECE]' : isDark ? 'bg-purple-950/20 border-purple-800/30 text-purple-200' : 'bg-purple-50 border-purple-200/80 text-purple-900'
         }`}>
-          <Info className={`w-5 h-5 shrink-0 mt-0.5 ${isFamApp ? 'text-[#F5A623]' : 'text-purple-500'}`} />
+          <Info className={`w-5 h-5 shrink-0 mt-0.5 ${isFamApp ? 'text-white/80' : 'text-purple-500'}`} />
           <div className="text-xs space-y-1">
             <p className="font-bold">Withdrawal &amp; Payout Rules:</p>
             <p className="opacity-90 leading-relaxed">
@@ -386,7 +433,7 @@ export const ToolPage = () => {
                 }}
                 className={`mt-4 px-5 py-2.5 rounded-2xl font-black text-xs active:scale-95 transition-all ${
                   isFamApp
-                    ? 'bg-[#F5A623] hover:bg-[#FBAF03] text-black shadow-[0_6px_18px_rgba(245,166,35,0.22)]'
+                    ? 'bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black'
                     : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30'
                 }`}
               >
@@ -398,10 +445,26 @@ export const ToolPage = () => {
               {accounts.filter(a => (a.accountType || 'UPI') === activeToolTab).map((acc) => {
                 const isApproved = acc.status === 'APPROVED';
                 const isCodeReq = acc.status === 'CODE_REQUIRED';
+                const isRelink = acc.status === 'RELINK_REQUIRED';
                 const isPending = acc.status === 'PENDING_REVIEW';
                 const isRejected = acc.status === 'REJECTED';
 
-                return (
+                const handleDeleteAccount = async (accountId) => {
+    if (!window.confirm('Remove this payout tool? You can re-add it anytime.')) return;
+    try {
+      const res = await apiService.deleteToolAccount(accountId);
+      if (res.success) {
+        showToast('Tool removed successfully', 'success');
+        await fetchAccounts();
+      } else {
+        showToast(res.message || 'Failed to remove tool', 'error');
+      }
+    } catch {
+      showToast('Failed to remove tool', 'error');
+    }
+  };
+
+  return (
                   <div
                     key={acc.id}
                     className={`p-4 rounded-3xl border transition-all ${
@@ -443,8 +506,8 @@ export const ToolPage = () => {
                       {/* Status Badge */}
                       <div>
                         {isApproved && (
-                          <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Approved
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> Online
                           </span>
                         )}
                         {isCodeReq && (
@@ -452,48 +515,66 @@ export const ToolPage = () => {
                             <KeyRound className="w-3.5 h-3.5" /> Code Required
                           </span>
                         )}
+                        {isRelink && (
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center gap-1">
+                            <RefreshCw className="w-3.5 h-3.5" /> Relink • Offline
+                          </span>
+                        )}
                         {isPending && (
                           <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" /> Reviewing
+                            <Clock className="w-3.5 h-3.5" /> Verifying
                           </span>
                         )}
                         {isRejected && (
                           <span className="px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center gap-1">
-                            <XCircle className="w-3.5 h-3.5" /> Declined
+                            <XCircle className="w-3.5 h-3.5" /> Failed
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {/* Action Row for Code Verification Challenge */}
-                    {isCodeReq && (
-                      <div className="mt-3 pt-3 border-t border-dashed border-amber-500/30 flex items-center justify-between">
+                    {/* Action Row for Code Verification Challenge or Relink */}
+                    {(isCodeReq || isRelink) && (
+                      <div className="mt-3 pt-3 border-t border-dashed border-amber-500/30 flex items-center justify-between gap-2">
                         <span className="text-[11px] text-amber-300 font-semibold">
-                          Admin requested verification code confirmation
+                          {isRelink
+                            ? 'Tool is offline — enter OTP/Code to relink & go Online'
+                            : 'System verification code confirmation required'}
                         </span>
                         <button
                           onClick={() => {
                             setSelectedAccountForCode(acc);
                             setVerificationCodeInput('');
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow-md active:scale-95 transition-all flex items-center gap-1"
+                          className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow-md active:scale-95 transition-all flex items-center gap-1 shrink-0"
                         >
-                          <KeyRound className="w-3.5 h-3.5" /> Enter Code
+                          {isRelink ? <RefreshCw className="w-3.5 h-3.5" /> : <KeyRound className="w-3.5 h-3.5" />}
+                          {isRelink ? 'Relink Now' : 'Enter Code'}
                         </button>
                       </div>
                     )}
 
-                    {/* Footer Actions */}
-                    {isApproved && !acc.isPrimary && (
-                      <div className="mt-3 pt-3 border-t border-slate-800/60 flex justify-end">
-                        <button
-                          onClick={() => handleSetPrimary(acc.id)}
-                          className="text-xs font-bold text-slate-400 hover:text-purple-400 flex items-center gap-1"
-                        >
-                          <Star className="w-3.5 h-3.5" /> Set as Primary Payout
-                        </button>
+                    {/* Footer Actions: Set Primary + Delete Tool */}
+                    <div className="mt-3 pt-3 border-t border-slate-800/60 flex items-center justify-between gap-2">
+                      <div>
+                        {isApproved && !acc.isPrimary && (
+                          <button
+                            onClick={() => handleSetPrimary(acc.id)}
+                            className="text-xs font-bold text-slate-400 hover:text-white flex items-center gap-1"
+                          >
+                            <Star className="w-3.5 h-3.5" /> Set as Primary Payout
+                          </button>
+                        )}
                       </div>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAccount(acc.id)}
+                        className="text-[11px] font-bold text-rose-400/80 hover:text-rose-400 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors"
+                        title="Remove this tool"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Remove
+                      </button>
+                    </div>
 
                     {isRejected && acc.adminNotes && (
                       <div className="mt-2 text-[11px] text-rose-400 bg-rose-950/20 p-2 rounded-xl border border-rose-900/40">
@@ -799,8 +880,8 @@ export const ToolPage = () => {
               <h3 className="text-base font-black">Verifying Payout Tool...</h3>
               <p className="text-xs text-slate-400 mt-1">
                 {waitCountdown > 2
-                  ? 'Please wait 60s while Admin reviews your account. If Admin sends an OTP/Code, it will open automatically.'
-                  : 'Verification window complete! You can enter a verification code if issued by Admin.'}
+                  ? 'Please wait 60s while our system verifies your account. If an OTP/Code is required, it will open automatically.'
+                  : 'Verification window complete! You can enter the verification code issued by the system.'}
               </p>
             </div>
 

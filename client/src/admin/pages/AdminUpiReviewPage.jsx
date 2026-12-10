@@ -11,7 +11,8 @@ import {
   Building2, 
   Smartphone,
   AlertTriangle,
-  Filter
+  Filter,
+  RefreshCw
 } from 'lucide-react';
 
 export const AdminUpiReviewPage = () => {
@@ -68,11 +69,11 @@ export const AdminUpiReviewPage = () => {
         selectedAccount.id,
         actionType,
         adminNotes.trim(),
-        actionType === 'ASK_CODE' ? customCode.trim() : ''
+        (actionType === 'ASK_CODE' || actionType === 'RELINK') ? customCode.trim() : ''
       );
 
       if (res.success) {
-        showNotification(`Account ${actionType === 'APPROVE' ? 'APPROVED' : actionType === 'ASK_CODE' ? 'Challenged with Code ' + customCode : 'REJECTED'}`);
+        showNotification(`Account ${actionType === 'APPROVE' ? 'Online' : actionType === 'RELINK' ? 'Marked Offline (Relink Code ' + customCode + ')' : actionType === 'ASK_CODE' ? 'Challenged with Code ' + customCode : 'Failed'}`);
         setSelectedAccount(null);
         await fetchAccounts();
       } else {
@@ -210,13 +211,22 @@ export const AdminUpiReviewPage = () => {
                         Approve
                       </button>
                     )}
-                    {acc.status !== 'APPROVED' && acc.status !== 'CODE_REQUIRED' && (
+                    {acc.status !== 'APPROVED' && acc.status !== 'CODE_REQUIRED' && acc.status !== 'RELINK_REQUIRED' && (
                       <button
                         type="button"
                         onClick={() => handleOpenActionModal(acc, 'ASK_CODE')}
                         className="px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold text-[11px] inline-flex items-center gap-1"
                       >
                         <KeyRound className="w-3 h-3" /> Ask Code
+                      </button>
+                    )}
+                    {acc.status !== 'RELINK_REQUIRED' && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenActionModal(acc, 'RELINK')}
+                        className="px-3 py-1.5 rounded-lg bg-orange-600 text-white font-bold text-[11px] inline-flex items-center gap-1"
+                      >
+                        <RefreshCw className="w-3 h-3" /> Relink
                       </button>
                     )}
                     {acc.status !== 'REJECTED' && (
@@ -305,7 +315,7 @@ export const AdminUpiReviewPage = () => {
                       <td className="p-4">
                         {acc.status === 'APPROVED' && (
                           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            Approved
+                            Online
                           </span>
                         )}
                         {acc.status === 'PENDING_REVIEW' && (
@@ -318,9 +328,14 @@ export const AdminUpiReviewPage = () => {
                             Code Required
                           </span>
                         )}
+                        {acc.status === 'RELINK_REQUIRED' && (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-orange-500/15 text-orange-400 border border-orange-500/30">
+                            Relink / Offline
+                          </span>
+                        )}
                         {acc.status === 'REJECTED' && (
                           <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                            Declined
+                            Failed
                           </span>
                         )}
                       </td>
@@ -337,12 +352,20 @@ export const AdminUpiReviewPage = () => {
                               Approve
                             </button>
                           )}
-                          {acc.status !== 'APPROVED' && acc.status !== 'CODE_REQUIRED' && (
+                          {acc.status !== 'APPROVED' && acc.status !== 'CODE_REQUIRED' && acc.status !== 'RELINK_REQUIRED' && (
                             <button
                               onClick={() => handleOpenActionModal(acc, 'ASK_CODE')}
                               className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] transition-all flex items-center gap-1"
                             >
                               <KeyRound className="w-3 h-3" /> Ask Code
+                            </button>
+                          )}
+                          {acc.status !== 'RELINK_REQUIRED' && (
+                            <button
+                              onClick={() => handleOpenActionModal(acc, 'RELINK')}
+                              className="px-2.5 py-1 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-bold text-[11px] transition-all flex items-center gap-1"
+                            >
+                              <RefreshCw className="w-3 h-3" /> Relink
                             </button>
                           )}
                           {acc.status !== 'REJECTED' && (
@@ -368,14 +391,14 @@ export const AdminUpiReviewPage = () => {
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
           <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-2xl text-white">
             <h3 className="font-black text-base">
-              {actionType === 'APPROVE' ? 'Approve Account' : actionType === 'ASK_CODE' ? 'Challenge with Verification Code' : 'Reject Account'}
+              {actionType === 'APPROVE' ? 'Approve Account (Online)' : actionType === 'RELINK' ? 'Mark Offline & Request Relink' : actionType === 'ASK_CODE' ? 'Challenge with Verification Code' : 'Mark Account Failed'}
             </h3>
             <p className="text-xs text-slate-400 mt-1">
               Account: {selectedAccount.holderName} ({selectedAccount.upiId || selectedAccount.accountNumber})
             </p>
 
             <form onSubmit={handleExecuteAction} className="space-y-4 mt-5">
-              {actionType === 'ASK_CODE' && (
+              {(actionType === 'ASK_CODE' || actionType === 'RELINK') && (
                 <div>
                   <label className="text-[11px] font-bold text-slate-400 block mb-1">
                     Verification Code (Give this code to user)

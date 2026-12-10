@@ -125,7 +125,7 @@ export const SettingsPage = () => {
               <div>
                 <h4 className="text-xs font-black">Appearance &amp; Theme</h4>
                 <p className={`text-[10px] ${isFamApp ? 'text-[#A6A6A6]' : isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {isFamApp ? 'Platform theme configured by Administrator' : 'Customize your visual experience'}
+                  {isFamApp ? 'Platform theme configured by System' : 'Customize your visual experience'}
                 </p>
               </div>
             </div>
@@ -191,7 +191,7 @@ export const SettingsPage = () => {
               <div className="min-w-0">
                 <span className="text-xs font-black text-white block">FamApp Official Theme Active</span>
                 <span className="text-[10px] text-[#A6A6A6] block">
-                  Obsidian &amp; Amber-Gold interface enabled globally by platform admin.
+                  Obsidian &amp; Amber-Gold interface enabled globally on this platform.
                 </span>
               </div>
             </div>

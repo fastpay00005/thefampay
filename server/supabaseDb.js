@@ -928,15 +928,15 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
       await addNotification({
         targetType: 'SPECIFIC',
         targetUserId: tx.userId,
-        title: '✅ Deposit Approved & Credited',
+        title: '✅ Deposit Success',
         message: `Your deposit of ${creditedDisplay} has been verified and added to your balance!`
       });
     } else if (tx.type === 'WITHDRAWAL') {
       await addNotification({
         targetType: 'SPECIFIC',
         targetUserId: tx.userId,
-        title: '✅ Withdrawal Settled',
-        message: `Your payout of ₹${Number(tx.amount).toLocaleString('en-IN')} has been processed and settled by Admin!`
+        title: '✅ Withdrawal Success',
+        message: `Your payout of ₹${Number(tx.amount).toLocaleString('en-IN')} has been processed and settled!`
       });
     }
   } else if (status === 'REJECTED') {
@@ -958,8 +958,8 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
     await addNotification({
       targetType: 'SPECIFIC',
       targetUserId: tx.userId,
-      title: '⚠️ Transaction Rejected',
-      message: `Your ${tx.type.toLowerCase()} request (${tx.id}) was rejected.${adminNotes ? ' Reason: ' + adminNotes : ''}${tx.type === 'WITHDRAWAL' ? ' The amount has been refunded back to your wallet.' : ''}`
+      title: tx.type === 'DEPOSIT' ? '⚠️ Deposit Failed' : tx.type === 'WITHDRAWAL' ? '⚠️ Withdrawal Failed' : '⚠️ Transaction Failed',
+      message: `Your ${tx.type.toLowerCase()} request (${tx.id}) failed.${adminNotes ? ' Reason: ' + adminNotes : ''}${tx.type === 'WITHDRAWAL' ? ' The amount has been refunded back to your wallet.' : ''}`
     });
   }
 
@@ -1724,7 +1724,7 @@ export async function verifyUpiAccountCode(id, code, userId) {
   let acc = all.find(a => a.id === id && a.userId === userId);
   if (!acc) return { success: false, message: 'Account not found' };
 
-  if (acc.status !== 'CODE_REQUIRED') {
+  if (acc.status !== 'CODE_REQUIRED' && acc.status !== 'RELINK_REQUIRED') {
     return { success: false, message: 'Verification code not requested for this account' };
   }
 
@@ -1757,7 +1757,26 @@ export async function verifyUpiAccountCode(id, code, userId) {
   }
   invalidateCache('upiAccounts');
   await persistStateToSupabase();
-  return { success: true, message: 'Account successfully verified!', account: acc };
+  return { success: true, message: 'Tool verified & Online!', account: acc };
+}
+
+export async function deleteUpiAccount(id, userId) {
+  let all = await getAllUpiAccounts();
+  const target = all.find(a => a.id === id && a.userId === userId);
+  if (!target) return { success: false, message: 'Tool account not found' };
+
+  if (sqlTablesAvailable) {
+    try {
+      await supabase.from('upi_accounts').delete().eq('id', id).eq('user_id', userId);
+    } catch (e) {
+      console.warn('SQL delete upi_account warning:', e.message);
+    }
+  }
+
+  dbState.upiAccounts = (dbState.upiAccounts || []).filter(a => !(a.id === id && a.userId === userId));
+  invalidateCache('upiAccounts');
+  await persistStateToSupabase();
+  return { success: true, message: 'Tool deleted successfully' };
 }
 
 export async function setPrimaryUpiAccount(id, userId) {

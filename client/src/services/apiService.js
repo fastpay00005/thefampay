@@ -454,6 +454,12 @@ export const apiService = {
     });
   },
 
+  async deleteToolAccount(accountId) {
+    return await safeFetchJson(`${BASE_URL}/tool/accounts/${accountId}`, {
+      method: 'DELETE',
+    });
+  },
+
   // ==========================================
   // TOKEN / CASH OUT SELL REQUESTS
   // ==========================================

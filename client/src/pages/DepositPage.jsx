@@ -200,7 +200,7 @@ export const DepositPage = () => {
       return;
     }
     if (allowedPayTools.length === 0) {
-      showToast('Admin has not enabled any Payin UPI tools yet.', 'error');
+      showToast('No Payin UPI tools are currently enabled on the system.', 'error');
       return;
     }
     setPickingPackage(pkg);
@@ -453,7 +453,7 @@ export const DepositPage = () => {
                 <ShieldCheck className="w-12 h-12 text-blue-500 mx-auto animate-bounce" />
                 <h3 className="text-base font-black">Order Under Review</h3>
                 <p className="text-xs opacity-75 max-w-md mx-auto">
-                  Your UTR (<strong>{activeOrder.utr}</strong>) and Transaction Slip have been sent to Admin.
+                  Your UTR (<strong>{activeOrder.utr}</strong>) and Transaction Slip have been submitted to our verification system.
                   {activeOrder.selectedTool && ` Paid via ${activeOrder.selectedTool}.`} Once verified, it will show <strong>Success</strong> and credit your wallet!
                 </p>
               </div>
@@ -693,7 +693,7 @@ export const DepositPage = () => {
                 <Sparkles className="w-9 h-9 mx-auto text-blue-500 opacity-50" />
                 <p className="text-sm font-black">No Published {depositRail} Orders Right Now</p>
                 <p className="text-xs opacity-65">
-                  Admin hasn't listed any {depositRail} collection orders yet. Check back shortly!
+                  No {depositRail} collection orders are available right now. Check back shortly!
                 </p>
               </div>
             ) : (
