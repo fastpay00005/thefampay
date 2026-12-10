@@ -25,6 +25,10 @@ export const AdminSettingsPage = () => {
   const [appThemeInput, setAppThemeInput] = useState(appTheme || 'classic');
   const [minDeposit, setMinDeposit] = useState(500);
   const [minWithdraw, setMinWithdraw] = useState(100);
+  const [apkDownloadUrl, setApkDownloadUrl] = useState('');
+  const [l1Percent, setL1Percent] = useState(30);
+  const [l2Percent, setL2Percent] = useState(10);
+  const [l3Percent, setL3Percent] = useState(5);
   const [savingTheme, setSavingTheme] = useState(false);
 
   const [marketRate, setMarketRate] = useState(marketSettings.marketRate || 98.5);
@@ -142,6 +146,12 @@ export const AdminSettingsPage = () => {
           }
           if (res.settings.general.minDeposit !== undefined) setMinDeposit(res.settings.general.minDeposit);
           if (res.settings.general.minWithdraw !== undefined) setMinWithdraw(res.settings.general.minWithdraw);
+          if (res.settings.general.apkDownloadUrl !== undefined) setApkDownloadUrl(res.settings.general.apkDownloadUrl);
+        }
+        if (res.settings.referral) {
+          setL1Percent(res.settings.referral.l1Percent ?? 30);
+          setL2Percent(res.settings.referral.l2Percent ?? 10);
+          setL3Percent(res.settings.referral.l3Percent ?? 5);
         }
         if (res.settings.rates) {
           setMarketRate(res.settings.rates.marketRate ?? 98.5);
@@ -204,6 +214,12 @@ export const AdminSettingsPage = () => {
         appTheme: appThemeInput,
         minDeposit: Number(minDeposit),
         minWithdraw: Number(minWithdraw),
+        apkDownloadUrl: apkDownloadUrl.trim(),
+      };
+      const updatedReferral = {
+        l1Percent: Number(l1Percent),
+        l2Percent: Number(l2Percent),
+        l3Percent: Number(l3Percent),
       };
       const updatedRates = {
         marketRate: Number(marketRate),
@@ -233,7 +249,8 @@ export const AdminSettingsPage = () => {
       const res = await apiService.adminUpdateSettings({
         general: updatedGeneral,
         rates: updatedRates,
-        support: updatedSupport
+        support: updatedSupport,
+        referral: updatedReferral
       });
 
       setIsSaving(false);
@@ -567,6 +584,61 @@ export const AdminSettingsPage = () => {
             <span className="text-[10px] text-slate-400 mt-1 block">
               Example: 2% bonus on ₹10,000 order gives ₹200 extra bonus tokens.
             </span>
+          </div>
+
+          {/* 3-Level Referral Commission (%) Settings */}
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <p className="text-xs font-black text-indigo-500">Referral Commission Rates (% on INR Deposits)</p>
+            <div className="grid grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <label className="font-bold block mb-1 text-[11px]">Level 1 (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="100"
+                  value={l1Percent}
+                  onChange={(e) => setL1Percent(e.target.value)}
+                  className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold ${inputStyle}`}
+                />
+              </div>
+              <div>
+                <label className="font-bold block mb-1 text-[11px]">Level 2 (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="100"
+                  value={l2Percent}
+                  onChange={(e) => setL2Percent(e.target.value)}
+                  className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold ${inputStyle}`}
+                />
+              </div>
+              <div>
+                <label className="font-bold block mb-1 text-[11px]">Level 3 (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="100"
+                  value={l3Percent}
+                  onChange={(e) => setL3Percent(e.target.value)}
+                  className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold ${inputStyle}`}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Android App APK Download URL */}
+          <div className="text-xs pt-2 border-t border-slate-200 dark:border-slate-800">
+            <label className="font-bold block mb-1">Android App APK Download URL (Shown to Users)</label>
+            <input
+              type="url"
+              value={apkDownloadUrl}
+              onChange={(e) => setApkDownloadUrl(e.target.value)}
+              placeholder="https://.../thefampay.apk"
+              className={`w-full px-3 py-2.5 rounded-xl border text-xs font-semibold ${inputStyle}`}
+            />
           </div>
 
           {/* Master Global Sell Switch */}

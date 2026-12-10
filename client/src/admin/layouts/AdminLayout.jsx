@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useLocation, Outlet } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
+import { playAdminAlertTone } from '../../utils/soundEffects';
 import { 
   LayoutDashboard, Users, ArrowLeftRight, 
   ArrowDownLeft, ArrowUpRight, Bell, FileText, 
@@ -42,6 +43,7 @@ export const AdminLayout = ({ children }) => {
         const newest = res.notifications[0];
         if (newest && latestNotifIdRef.current && newest.id !== latestNotifIdRef.current && !newest.read) {
           setLivePushToast(newest);
+          playAdminAlertTone();
           setTimeout(() => {
             setLivePushToast(prev => (prev?.id === newest.id ? null : prev));
           }, 9000);

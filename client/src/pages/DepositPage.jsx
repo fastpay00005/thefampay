@@ -2,32 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { apiService } from '../services/apiService';
+import { playFamPayChime, playWarningAlertTone } from '../utils/soundEffects';
 import {
   ArrowDownLeft, Clock, Copy, Check, ShieldCheck, Upload, Coins,
   Sparkles, QrCode, Building2, Smartphone, ExternalLink, ChevronRight,
   History, CheckCircle2, XCircle, X, Send, Zap, IndianRupee, AlertTriangle, TrendingUp
 } from 'lucide-react';
-
-// Web Audio Alert Beep for Order Cancellation Warning
-function playWarningAlertTone() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    [0, 0.22].forEach((offset) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(offset === 0 ? 780 : 620, ctx.currentTime + offset);
-      gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + offset);
-      osc.stop(ctx.currentTime + offset + 0.19);
-    });
-  } catch {}
-}
 
 export const DepositPage = () => {
   const { user, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
@@ -240,6 +220,7 @@ export const DepositPage = () => {
         selectedTool: toolName
       });
       if (res?.success) {
+        playFamPayChime();
         showToast(res.message || `Order #${res.order.orderId} locked!`, 'success');
         setPickingPackage(null);
         setActiveOrder(res.order);
@@ -282,8 +263,13 @@ export const DepositPage = () => {
 
   const handleSubmitProof = async (e) => {
     e.preventDefault();
-    if (!utrNumber.trim() || utrNumber.trim().length < 6) {
-      showToast('Please enter valid UTR / Reference Number (min 6 chars)', 'error');
+    const isCryptoOrder = activeOrder?.channelDetails?.type === 'CRYPTO';
+    if (!isCryptoOrder && !/^\d{12,14}$/.test(utrNumber.trim())) {
+      showToast('UTR must be 12 to 14 numeric digits only', 'error');
+      return;
+    }
+    if (isCryptoOrder && utrNumber.trim().length < 6) {
+      showToast('Please enter valid Transaction Hash (min 6 chars)', 'error');
       return;
     }
     setSubmittingProof(true);
@@ -299,6 +285,7 @@ export const DepositPage = () => {
 
       const res = await apiService.submitDepositOrderProof(formData);
       if (res?.success) {
+        playFamPayChime();
         showToast('Payment Slip & UTR submitted! Order is Under Review.', 'success');
         setUtrNumber('');
         setReceiptFile(null);
@@ -591,13 +578,18 @@ export const DepositPage = () => {
 
                   <div>
                     <label className="text-[11px] font-bold opacity-65 mb-1 block">
-                      {activeOrder.channelDetails?.type === 'CRYPTO' ? 'Transaction Hash (TxID) *' : '12-Digit UTR / Reference Number *'}
+                      {activeOrder.channelDetails?.type === 'CRYPTO' ? 'Transaction Hash (TxID) *' : '12–14 Digit Numeric UTR Number *'}
                     </label>
                     <input
                       type="text"
+                      inputMode={activeOrder.channelDetails?.type === 'CRYPTO' ? 'text' : 'numeric'}
+                      maxLength={activeOrder.channelDetails?.type === 'CRYPTO' ? 120 : 14}
                       value={utrNumber}
-                      onChange={(e) => setUtrNumber(e.target.value)}
-                      placeholder="Enter UTR / Ref No."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setUtrNumber(activeOrder.channelDetails?.type === 'CRYPTO' ? val : val.replace(/\D/g, '').slice(0, 14));
+                      }}
+                      placeholder={activeOrder.channelDetails?.type === 'CRYPTO' ? 'Enter TxHash' : 'Enter 12 to 14 digit UTR'}
                       className={`w-full px-4 py-3 rounded-2xl border text-xs font-mono font-bold outline-none ${
                         isDark ? 'bg-black/30 border-white/15 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
                       }`}
@@ -741,11 +733,36 @@ export const DepositPage = () => {
                         </div>
                       </div>
 
-                      <div className="text-[11px] opacity-70 flex items-center justify-between border-t border-slate-500/10 pt-2.5">
-                        <span>{pkg.label}</span>
-                        <span className="font-bold text-emerald-500">
-                          Earn +{pkg.mode === 'CRYPTO' ? `$${commAmt}` : `₹${(commAmt + Number(pkg.extraReward || 0)).toLocaleString('en-IN')}`}
-                        </span>
+                      {/* Full Payout Calculation Breakdown */}
+                      <div className={`p-3 rounded-2xl border text-[11px] space-y-1 ${
+                        isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'
+                      }`}>
+                        <div className="flex justify-between">
+                          <span className="opacity-65">Order Amount</span>
+                          <span className="font-bold">
+                            {pkg.mode === 'CRYPTO' ? `$${pkg.amount}` : `₹${Number(pkg.amount).toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="opacity-65">Commission ({pkg.commissionPercent}%)</span>
+                          <span className="font-bold text-emerald-500">
+                            +{pkg.mode === 'CRYPTO' ? `$${commAmt}` : `₹${commAmt.toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
+                        {Number(pkg.extraReward || 0) > 0 && (
+                          <div className="flex justify-between">
+                            <span className="opacity-65">Extra Reward</span>
+                            <span className="font-bold text-amber-500">+₹{Number(pkg.extraReward).toLocaleString('en-IN')}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between pt-1 border-t border-slate-500/15 font-black text-xs">
+                          <span>Total You Get</span>
+                          <span className="text-emerald-500">
+                            {pkg.mode === 'CRYPTO'
+                              ? `$${(Number(pkg.amount) + commAmt).toFixed(2)}`
+                              : `₹${(Number(pkg.amount) + commAmt + Number(pkg.extraReward || 0)).toLocaleString('en-IN')}`}
+                          </span>
+                        </div>
                       </div>
 
                       <button

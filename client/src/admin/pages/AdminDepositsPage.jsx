@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
-import { ArrowDownLeft, Check, X, Image, Clock, CheckCircle, Eye, Copy, Trash2, Smartphone } from 'lucide-react';
+import { ArrowDownLeft, Check, X, Image, Clock, CheckCircle, Eye, Copy, Trash2, Smartphone, Search, History } from 'lucide-react';
 
 export const AdminDepositsPage = () => {
   const { isDark } = useAdminTheme();
   const { transactions, loadAdminData, adminApproveDeposit, adminRejectDeposit, marketSettings, showToast } = useApp();
   const [selectedProofUrl, setSelectedProofUrl] = useState(null);
   const [currencyFilter, setCurrencyFilter] = useState('ALL'); // 'ALL' | 'INR' | 'USDT' | 'PENDING'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [historyUser, setHistoryUser] = useState(null); // { userId, userName }
 
   useEffect(() => {
     loadAdminData();
@@ -17,9 +19,22 @@ export const AdminDepositsPage = () => {
   const allDeposits = transactions.filter(t => t.type === 'DEPOSIT');
 
   const filteredDeposits = allDeposits.filter(dep => {
-    if (currencyFilter === 'INR') return dep.currency === 'INR';
-    if (currencyFilter === 'USDT') return dep.currency === 'USDT';
-    if (currencyFilter === 'PENDING') return dep.status === 'PENDING';
+    if (currencyFilter === 'INR' && dep.currency !== 'INR') return false;
+    if (currencyFilter === 'USDT' && dep.currency !== 'USDT') return false;
+    if (currencyFilter === 'PENDING' && dep.status !== 'PENDING') return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      const hay = [
+        dep.orderId,
+        dep.id,
+        dep.userId,
+        dep.userName,
+        dep.refNumber,
+        dep.channelLabel,
+        dep.selectedTool
+      ].filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
 
@@ -61,7 +76,7 @@ export const AdminDepositsPage = () => {
         </div>
 
         {/* Filter Pills */}
-        <div className={`p-1 rounded-xl border flex items-center gap-1 text-xs font-bold ${
+        <div className={`p-1 rounded-xl border flex items-center gap-1 text-xs font-bold overflow-x-auto no-scrollbar max-w-full ${
           isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
         }`}>
           <button
@@ -105,6 +120,22 @@ export const AdminDepositsPage = () => {
             ⏳ Pending
           </button>
         </div>
+      </div>
+
+      {/* Search by Order ID, User ID, or UTR */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search by Order ID, User ID, Name, or UTR / TxHash..."
+          className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-xs font-semibold outline-none ${
+            isDark
+              ? 'bg-[#111C44] border-slate-800 text-white placeholder-slate-500 focus:border-blue-500'
+              : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500'
+          }`}
+        />
       </div>
 
       <div className="space-y-3">
@@ -169,6 +200,12 @@ export const AdminDepositsPage = () => {
 
                   <div className="text-xs font-mono text-slate-400 flex flex-wrap items-center gap-2">
                     <span>User: <strong className={isDark ? 'text-white' : 'text-slate-900'}>{dep.userName || dep.userId}</strong> ({dep.userId})</span>
+                    {dep.orderId && (
+                      <>
+                        <span>•</span>
+                        <span>Order: <strong className="text-blue-500">#{dep.orderId}</strong></span>
+                      </>
+                    )}
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       {isUsdt ? 'TxHash:' : 'UTR:'} 
@@ -182,32 +219,40 @@ export const AdminDepositsPage = () => {
                       </button>
                     </span>
                     <span>•</span>
-                    <span>{new Date(dep.createdAt || Date.now()).toLocaleTimeString()}</span>
+                    <span>{new Date(dep.createdAt || Date.now()).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
                   {dep.adminNotes && (
                     <p className="text-[11px] font-semibold text-slate-400">{dep.adminNotes}</p>
                   )}
 
-                  {hasProof && (
-                    <div className="flex items-center gap-2 pt-1">
-                      {isUrl ? (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedProofUrl(dep.proofUrl || dep.proof)}
-                          className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border transition-all active:scale-95 ${
-                            isDark 
-                              ? 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20' 
-                              : 'bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100'
-                          }`}
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View Receipt Screenshot</span>
-                        </button>
-                      ) : (
-                        <span className="text-[11px] text-slate-400 font-mono">Receipt Attached</span>
-                      )}
-                    </div>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {hasProof && isUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProofUrl(dep.proofUrl || dep.proof)}
+                        className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border transition-all active:scale-95 ${
+                          isDark 
+                            ? 'bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20' 
+                            : 'bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100'
+                        }`}
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View Receipt Slip</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setHistoryUser({ userId: dep.userId, userName: dep.userName || dep.userId })}
+                      className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl border transition-all active:scale-95 ${
+                        isDark
+                          ? 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
+                          : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      <History className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>User History</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-2 sm:pt-0">
@@ -287,6 +332,61 @@ export const AdminDepositsPage = () => {
             >
               Close Viewer
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* User Full Deposit & Withdrawal History Modal */}
+      {historyUser && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setHistoryUser(null)}>
+          <div
+            className={`rounded-3xl p-5 max-w-lg w-full max-h-[85vh] flex flex-col space-y-3 border shadow-2xl ${cardStyle}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-black flex items-center gap-2">
+                  <History className="w-4 h-4 text-indigo-500" />
+                  <span>{historyUser.userName} — Full History</span>
+                </h3>
+                <p className="text-[11px] text-slate-400 font-mono">{historyUser.userId}</p>
+              </div>
+              <button type="button" onClick={() => setHistoryUser(null)} className="p-1.5 rounded-xl border border-slate-500/20">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
+              {transactions
+                .filter(t => t.userId === historyUser.userId && (t.type === 'DEPOSIT' || t.type === 'WITHDRAWAL'))
+                .map(tx => (
+                  <div key={tx.id} className={`p-3 rounded-2xl border text-xs flex items-center justify-between gap-2 ${
+                    isDark ? 'bg-slate-900/70 border-slate-800' : 'bg-slate-50 border-slate-200'
+                  }`}>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`px-1.5 py-0.5 rounded text-[9px] font-black ${
+                          tx.type === 'DEPOSIT' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'
+                        }`}>
+                          {tx.type}
+                        </span>
+                        <span className="font-black">₹{Number(tx.amount || 0).toLocaleString('en-IN')}</span>
+                        {tx.orderId && <span className="text-[10px] text-blue-500 font-mono">#{tx.orderId}</span>}
+                      </div>
+                      <p className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
+                        UTR/Ref: {tx.refNumber || tx.id} • {new Date(tx.createdAt || Date.now()).toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-black shrink-0 ${
+                      tx.status === 'COMPLETED' ? 'bg-emerald-500/15 text-emerald-500' :
+                      tx.status === 'REJECTED' ? 'bg-rose-500/15 text-rose-500' :
+                      'bg-amber-500/15 text-amber-500'
+                    }`}>
+                      {tx.status}
+                    </span>
+                  </div>
+                ))}
+            </div>
           </div>
         </div>
       )}

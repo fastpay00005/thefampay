@@ -610,6 +610,18 @@ export const apiService = {
     });
   },
 
+  async adminPendingHold(userId, action, amount, reason = 'Admin Pending Hold') {
+    return await safeFetchJson(`${BASE_URL}/admin/users/${userId}/pending-hold`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, amount, reason }),
+    });
+  },
+
+  async adminGetUserTeam(userId) {
+    return await safeFetchJson(`${BASE_URL}/admin/users/${userId}/team`);
+  },
+
   // ==========================================
   // BANNERS & ANNOUNCEMENTS
   // ==========================================

@@ -25,6 +25,15 @@ export const ProfilePage = () => {
 
   // Copy UID State
   const [copiedUid, setCopiedUid] = useState(false);
+  const [apkUrl, setApkUrl] = useState('');
+
+  React.useEffect(() => {
+    apiService.getSettings().then(res => {
+      if (res?.settings?.general?.apkDownloadUrl) {
+        setApkUrl(res.settings.general.apkDownloadUrl);
+      }
+    }).catch(() => {});
+  }, []);
 
   // Password Change State
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -224,8 +233,19 @@ export const ProfilePage = () => {
             <h4 className="text-xs font-black uppercase tracking-wider text-purple-600 dark:text-purple-400">
               Personal & Payout Information
             </h4>
-            <span className="text-[10px] text-slate-400">Zero-KYC Protected</span>
+            <span className="text-[10px] text-slate-400">Verified Member</span>
           </div>
+
+          {apkUrl && (
+            <a
+              href={apkUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full py-2.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all"
+            >
+              <span>Download Android App (APK)</span>
+            </a>
+          )}
 
           {/* Full Name */}
           <div className="space-y-1">

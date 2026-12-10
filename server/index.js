@@ -2510,6 +2510,87 @@ app.post('/api/admin/sell/users/:id/allow', requireFullAdmin, async (req, res) =
   return res.json({ success: true, message: 'User sell access restored!', user: sanitizeUser(updated) });
 });
 
+// Admin: Put user INR funds in Pending Hold or Release back to Available
+app.post('/api/admin/users/:id/pending-hold', requireAdminAuth, async (req, res) => {
+  try {
+    const { action = 'HOLD', amount, reason = 'Admin Pending Hold' } = req.body || {};
+    const numAmount = Number(amount);
+    if (isNaN(numAmount) || numAmount <= 0 || !isFinite(numAmount)) {
+      return res.status(400).json({ success: false, message: 'Valid positive amount is required.' });
+    }
+    const user = await findUserById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const curInr = Number(user.inrBalance || 0);
+    const curPending = Number(user.pendingBalance || 0);
+
+    if (action === 'RELEASE') {
+      const releaseAmt = Math.min(numAmount, curPending);
+      if (releaseAmt <= 0) {
+        return res.status(400).json({ success: false, message: 'No pending hold balance to release.' });
+      }
+      const updated = await updateUserRecord(user.id, {
+        inrBalance: curInr + releaseAmt,
+        pendingBalance: curPending - releaseAmt
+      });
+      await addNotification({
+        targetType: 'SPECIFIC',
+        targetUserId: user.id,
+        title: '✅ Pending Balance Released',
+        message: `₹${releaseAmt.toLocaleString('en-IN')} has been released from Pending Hold to your Available Balance.`
+      });
+      return res.json({ success: true, message: `₹${releaseAmt} released to available balance!`, user: sanitizeUser(updated) });
+    }
+
+    // HOLD
+    const deductFromAvailable = Math.min(curInr, numAmount);
+    const updated = await updateUserRecord(user.id, {
+      inrBalance: curInr - deductFromAvailable,
+      pendingBalance: curPending + numAmount
+    });
+    await addTransaction({
+      userId: user.id,
+      userName: user.fullName || 'FamPay User',
+      userEmail: user.email || '',
+      type: 'WITHDRAWAL',
+      amount: numAmount,
+      currency: 'INR',
+      method: 'HOLD',
+      status: 'PENDING',
+      refNumber: `HOLD-${Date.now().toString().slice(-6)}`,
+      channelLabel: 'Admin Pending Hold',
+      adminNotes: reason
+    });
+    await addNotification({
+      targetType: 'SPECIFIC',
+      targetUserId: user.id,
+      title: '⏳ Amount Placed in Pending Hold',
+      message: `₹${numAmount.toLocaleString('en-IN')} has been placed in Pending Hold by Admin (${reason}).`
+    });
+    return res.json({ success: true, message: `₹${numAmount} placed in Pending Hold!`, user: sanitizeUser(updated) });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin: View User's Referral Team (L1, L2, L3 Downline)
+app.get('/api/admin/users/:id/team', requireAdminAuth, async (req, res) => {
+  try {
+    const user = await findUserById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    const allUsers = await getAllUsers();
+    const myCode = String(user.referralCode || '').toUpperCase();
+    const l1 = myCode ? allUsers.filter(u => u.referredBy && u.referredBy.toUpperCase() === myCode).map(sanitizeUser) : [];
+    const l1Codes = new Set(l1.map(u => String(u.referralCode || '').toUpperCase()).filter(Boolean));
+    const l2 = l1Codes.size > 0 ? allUsers.filter(u => u.referredBy && l1Codes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
+    const l2Codes = new Set(l2.map(u => String(u.referralCode || '').toUpperCase()).filter(Boolean));
+    const l3 = l2Codes.size > 0 ? allUsers.filter(u => u.referredBy && l2Codes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
+    return res.json({ success: true, user: sanitizeUser(user), team: { l1, l2, l3 } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 app.post('/api/admin/rewards', requireAdminPermission('MARKETING'), async (req, res) => {
   try {
     const { targetType = 'ONE', targetIdentifier = '', amount, reason = 'Admin Reward Bonus' } = req.body || {};
@@ -3456,8 +3537,14 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
     const { orderId, userId, utr, selectedTool } = req.body;
     if (!assertSelfOrAdmin(req, res, userId)) return;
     const cleanUtr = typeof utr === 'string' ? utr.trim() : '';
-    if (cleanUtr.length < 6) {
-      return res.status(400).json({ success: false, message: 'Valid UTR / Reference (min 6 chars) is required' });
+    const existingOrders = await getAllDepositOrders();
+    const targetOrder = existingOrders.find(o => (o.orderId === orderId || o.id === orderId) && o.userId === userId);
+    const isCryptoOrder = targetOrder?.channelDetails?.type === 'CRYPTO';
+    if (!isCryptoOrder && !/^\d{12,14}$/.test(cleanUtr)) {
+      return res.status(400).json({ success: false, message: 'UTR must be 12 to 14 numeric digits only.' });
+    }
+    if (isCryptoOrder && cleanUtr.length < 6) {
+      return res.status(400).json({ success: false, message: 'Valid TxHash (min 6 chars) is required.' });
     }
 
     const screenshotHash = hashScreenshotInput(req.file?.buffer, req.body.proofUrl || '');

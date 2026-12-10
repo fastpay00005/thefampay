@@ -19,21 +19,23 @@ import { UserAvatar } from '../components/common/UserAvatar';
 import { useNavigate } from 'react-router-dom';
 
 export const AssetsPage = () => {
-  const { user, portfolio, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
+  const { user, portfolio, transactions, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [showTgModal, setShowTgModal] = useState(false);
   const [tgInput, setTgInput] = useState(user?.telegramHandle || '');
   const [savingTg, setSavingTg] = useState(false);
 
-  // Formatted User Identities: W<UserID>
-  const userNumericId = user?.uid?.replace(/\D/g, '') || user?.id?.replace(/\D/g, '') || '10008899';
-  const walletIdentity = `W${userNumericId}`;
+  // Clean 5-digit User ID (no duplicate ID / W33 prefix)
+  const rawDigits = String(user?.uid || user?.id || '10089').replace(/\D/g, '');
+  const shortUserId = (rawDigits.slice(-5) || '10089').padStart(5, '0');
+  const pendingHoldInr = Number(user?.pendingBalance || 0);
+  const pendingTxCount = (transactions || []).filter(t => t.status === 'PENDING').length;
 
   const copyIdentity = () => {
-    navigator.clipboard.writeText(walletIdentity);
+    navigator.clipboard.writeText(shortUserId);
     setCopied(true);
-    showToast('Wallet Identity copied!', 'success');
+    showToast('User ID copied!', 'success');
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -84,15 +86,15 @@ export const AssetsPage = () => {
                   {user?.fullName || 'The FamPay Member'}
                 </h2>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs font-bold text-purple-200">
-                    ID: {userNumericId}
+                  <span className="text-xs font-mono font-black text-purple-200">
+                    ID: {shortUserId}
                   </span>
                   <button 
                     onClick={copyIdentity}
                     className="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-[10px] font-black tracking-wider text-purple-100 flex items-center gap-1 border border-white/20 active:scale-95 transition-all cursor-pointer"
                   >
                     {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                    {walletIdentity}
+                    <span>{copied ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
               </div>
@@ -124,6 +126,20 @@ export const AssetsPage = () => {
               </span>
             </div>
           </div>
+
+          {/* Pending Hold / Pending Transactions Strip */}
+          {(pendingHoldInr > 0 || pendingTxCount > 0) && (
+            <button
+              type="button"
+              onClick={() => navigate('/history')}
+              className="mt-3 w-full px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-between text-xs text-amber-200 active:scale-[0.99]"
+            >
+              <span className="font-bold">
+                Pending Hold: ₹{pendingHoldInr.toLocaleString('en-IN')} • {pendingTxCount} Pending Tx
+              </span>
+              <span className="font-black underline">View →</span>
+            </button>
+          )}
         </div>
 
         {/* Telegram Handle Row (PDF §2.9 Tg.No bind) */}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { apiService } from '../services/apiService';
+import { playFamPayChime } from '../utils/soundEffects';
 import { 
   ShieldCheck, 
   PlusCircle, 
@@ -43,10 +44,12 @@ export const ToolPage = () => {
   const [bankName, setBankName] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Verification Code Modal State
+  // Verification Code Modal State + 60s Live Waiting Popup
   const [selectedAccountForCode, setSelectedAccountForCode] = useState(null);
   const [verificationCodeInput, setVerificationCodeInput] = useState('');
   const [verifyingCode, setVerifyingCode] = useState(false);
+  const [waitingVerifyAcc, setWaitingVerifyAcc] = useState(null);
+  const [waitCountdown, setWaitCountdown] = useState(60);
 
   const fetchAccounts = async () => {
     if (!user?.id) return;
@@ -72,18 +75,63 @@ export const ToolPage = () => {
     fetchAccounts();
   }, [user?.id]);
 
+  // 60-Second Verification Countdown + Live Poll for Admin Ask-Code / Approve
+  useEffect(() => {
+    if (!waitingVerifyAcc || !user?.id) return;
+    if (waitCountdown <= 0) return;
+
+    const tick = setTimeout(() => setWaitCountdown(c => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(tick);
+  }, [waitingVerifyAcc, waitCountdown, user?.id]);
+
+  useEffect(() => {
+    if (!waitingVerifyAcc || !user?.id) return;
+    const poller = setInterval(async () => {
+      try {
+        const res = await apiService.getToolAccounts(user.id);
+        if (res?.success && Array.isArray(res.accounts)) {
+          setAccounts(res.accounts);
+          const fresh = res.accounts.find(a => a.id === waitingVerifyAcc.id);
+          if (fresh?.status === 'APPROVED') {
+            playFamPayChime();
+            showToast('Tool verified & approved!', 'success');
+            setWaitingVerifyAcc(null);
+          } else if (fresh?.status === 'CODE_REQUIRED') {
+            setWaitingVerifyAcc(null);
+            setSelectedAccountForCode(fresh);
+            setVerificationCodeInput('');
+          } else if (fresh?.status === 'REJECTED') {
+            showToast('Verification declined by Admin.', 'error');
+            setWaitingVerifyAcc(null);
+          }
+        }
+      } catch {}
+    }, 2500);
+    return () => clearInterval(poller);
+  }, [waitingVerifyAcc, user?.id]);
+
   const handleAddAccount = async (e) => {
     e.preventDefault();
     if (!holderName.trim()) {
       showToast('Please enter account holder name', 'error');
       return;
     }
-    if (accountType !== 'BANK' && !upiId.trim()) {
-      showToast('Please enter a valid UPI ID (e.g. name@okhdfcbank)', 'error');
-      return;
+    if (accountType !== 'BANK') {
+      if (!/^[\w.-]+@[\w.-]{2,}$/.test(upiId.trim())) {
+        showToast('Enter a valid UPI ID with @ (e.g. name@okaxis)', 'error');
+        return;
+      }
+      if (mobile.trim() && !/^\d{10}$/.test(mobile.trim())) {
+        showToast('Registered mobile number must be exactly 10 digits', 'error');
+        return;
+      }
+      if (accountType === 'UPI_BUSINESS' && !/^\d{10}$/.test(mobile.trim())) {
+        showToast('Registered 10-digit mobile number is required for Business Tool', 'error');
+        return;
+      }
     }
     if (accountType === 'UPI_BUSINESS' && !merchantName.trim()) {
-      showToast('Please enter Business / Merchant Name', 'error');
+      showToast('Please enter Merchant Name', 'error');
       return;
     }
     if (accountType === 'BANK' && (!accountNumber.trim() || !ifscCode.trim())) {
@@ -100,7 +148,7 @@ export const ToolPage = () => {
         upiId: accountType !== 'BANK' ? upiId.trim() : null,
         mobile: mobile.trim(),
         merchantName: accountType === 'UPI_BUSINESS' ? merchantName.trim() : '',
-        businessCategory: accountType === 'UPI_BUSINESS' ? businessCategory.trim() : '',
+        businessCategory: '',
         accountNumber: accountType === 'BANK' ? accountNumber.trim() : null,
         ifscCode: accountType === 'BANK' ? ifscCode.trim().toUpperCase() : null,
         holderName: holderName.trim(),
@@ -111,7 +159,7 @@ export const ToolPage = () => {
       });
 
       if (res.success) {
-        showToast('Payout account submitted for verification!', 'success');
+        showToast('Submitted! Starting 60s verification check...', 'success');
         setShowAddModal(false);
         setUpiId('');
         setMobile('');
@@ -122,6 +170,10 @@ export const ToolPage = () => {
         setBankName('');
         setActiveToolTab(accountType);
         await fetchAccounts();
+        if (res.account) {
+          setWaitingVerifyAcc(res.account);
+          setWaitCountdown(60);
+        }
       } else {
         showToast(res.message || 'Failed to add account', 'error');
       }
@@ -140,6 +192,7 @@ export const ToolPage = () => {
     try {
       const res = await apiService.verifyToolCode(selectedAccountForCode.id, verificationCodeInput.trim(), user.id);
       if (res.success) {
+        playFamPayChime();
         showToast('Verification code confirmed! Account is now APPROVED.', 'success');
         setSelectedAccountForCode(null);
         setVerificationCodeInput('');
@@ -243,15 +296,15 @@ export const ToolPage = () => {
           ))}
         </div>
 
-        {/* Supported Partner Providers Strip for Active Tab */}
+        {/* Vertical Top-to-Bottom Partner Providers List (NO horizontal slider) */}
         {partnerTools.filter(t => t.allowForPayout !== false && (t.accountForm || 'UPI') === activeToolTab).length > 0 && (
-          <div className={`p-3.5 rounded-2xl border space-y-2 ${
+          <div className={`p-3.5 rounded-2xl border space-y-2.5 ${
             isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
           }`}>
             <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-              Available {activeToolTab === 'UPI_BUSINESS' ? 'Business' : activeToolTab === 'BANK' ? 'Bank' : 'Personal'} Providers
+              Select {activeToolTab === 'UPI_BUSINESS' ? 'Business' : activeToolTab === 'BANK' ? 'Bank' : 'Personal'} Provider (Tap to Fill Details)
             </p>
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
               {partnerTools
                 .filter(t => t.allowForPayout !== false && (t.accountForm || 'UPI') === activeToolTab)
                 .map(tool => (
@@ -263,24 +316,27 @@ export const ToolPage = () => {
                       setSelectedProviderId(tool.id);
                       setShowAddModal(true);
                     }}
-                    className={`px-3 py-2 rounded-xl border flex items-center gap-2 shrink-0 transition-all active:scale-95 ${
+                    className={`w-full p-3 rounded-xl border flex items-center justify-between gap-3 transition-all active:scale-[0.98] ${
                       isDark ? 'bg-slate-950/70 border-slate-800 hover:border-purple-500/40' : 'bg-slate-50 border-slate-200 hover:border-purple-300'
                     }`}
                   >
-                    {tool.logoUrl ? (
-                      <img src={tool.logoUrl} alt={tool.name} className="w-6 h-6 rounded-lg object-contain bg-white p-0.5" />
-                    ) : (
-                      <span
-                        className="w-6 h-6 rounded-lg text-[9px] font-black text-white flex items-center justify-center"
-                        style={{ backgroundColor: tool.accent || '#6d28d9' }}
-                      >
-                        {tool.shortCode}
-                      </span>
-                    )}
-                    <div className="text-left">
-                      <span className="text-[11px] font-black block leading-none">{tool.name}</span>
-                      {tool.payoutRange && <span className="text-[9px] text-slate-400">₹{tool.payoutRange}</span>}
+                    <div className="flex items-center gap-3 min-w-0">
+                      {tool.logoUrl ? (
+                        <img src={tool.logoUrl} alt={tool.name} className="w-9 h-9 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0" />
+                      ) : (
+                        <span
+                          className="w-9 h-9 rounded-xl text-xs font-black text-white flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: tool.accent || '#6d28d9' }}
+                        >
+                          {tool.shortCode}
+                        </span>
+                      )}
+                      <div className="text-left min-w-0">
+                        <span className="text-xs font-black block truncate">{tool.name}</span>
+                        {tool.payoutRange && <span className="text-[10px] text-slate-400">Limit: ₹{tool.payoutRange}</span>}
+                      </div>
                     </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                   </button>
                 ))}
             </div>
@@ -586,14 +642,16 @@ export const ToolPage = () => {
                   </div>
                   <div>
                     <label className={`text-[11px] font-bold block mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                      {accountType === 'UPI_BUSINESS' ? 'Registered Number *' : 'Registered Mobile Number (Optional)'}
+                      {accountType === 'UPI_BUSINESS' ? 'Registered Number (10 Digits) *' : 'Registered Mobile Number (10 Digits)'}
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
                       required={accountType === 'UPI_BUSINESS'}
-                      placeholder="+91 98765 43210"
+                      placeholder="10-digit mobile number"
                       value={mobile}
-                      onChange={(e) => setMobile(e.target.value)}
+                      onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
                       className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
                         isDark ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
                       }`}
@@ -720,6 +778,57 @@ export const ToolPage = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* 60-SECOND LIVE VERIFICATION COUNTDOWN POPUP */}
+      {waitingVerifyAcc && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in">
+          <div className={`w-full max-w-xs rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-modal-pop ${
+            isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+          }`}>
+            <div className="w-16 h-16 rounded-2xl bg-purple-500/15 text-purple-500 flex items-center justify-center mx-auto relative">
+              <Clock className="w-8 h-8 animate-spin" />
+              <span className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-black font-mono">
+                {waitCountdown}s
+              </span>
+            </div>
+
+            <div>
+              <h3 className="text-base font-black">Verifying Payout Tool...</h3>
+              <p className="text-xs text-slate-400 mt-1">
+                {waitCountdown > 2
+                  ? 'Please wait 60s while Admin reviews your account. If Admin sends an OTP/Code, it will open automatically.'
+                  : 'Verification window complete! You can enter a verification code if issued by Admin.'}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-1">
+              {waitCountdown <= 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const acc = waitingVerifyAcc;
+                    setWaitingVerifyAcc(null);
+                    setSelectedAccountForCode(acc);
+                    setVerificationCodeInput('');
+                  }}
+                  className="w-full py-3 rounded-2xl bg-amber-500 text-slate-950 font-black text-xs shadow-md active:scale-95"
+                >
+                  Enter 4–6 Digit Verification Code
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setWaitingVerifyAcc(null)}
+                className={`w-full py-2.5 rounded-2xl border text-xs font-bold ${
+                  isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+                }`}
+              >
+                Continue in Background
+              </button>
+            </div>
           </div>
         </div>
       )}

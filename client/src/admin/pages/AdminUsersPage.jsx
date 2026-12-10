@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { apiService } from '../../services/apiService';
 import { 
   Users, Lock, Unlock, RefreshCw, Search, Edit3, 
   ShieldOff, ShieldCheck, Check, Play, Pause, ArrowDownLeft,
   ArrowUpRight, AlertTriangle, X, Phone, Mail, KeyRound, UserCheck, Ban, Gift,
-  ShoppingCart, Shield
+  ShoppingCart, Shield, Clock
 } from 'lucide-react';
 
 export const AdminUsersPage = () => {
@@ -32,6 +33,47 @@ export const AdminUsersPage = () => {
   const [editUsdt, setEditUsdt] = useState('');
   const [giftAmount, setGiftAmount] = useState('500');
   const [giftNote, setGiftNote] = useState('Special Surprise Gift 🎁');
+
+  // Pending Hold Modal State
+  const [holdUser, setHoldUser] = useState(null);
+  const [holdAction, setHoldAction] = useState('HOLD');
+  const [holdAmount, setHoldAmount] = useState('500');
+  const [holdReason, setHoldReason] = useState('Payment verification hold');
+  const [savingHold, setSavingHold] = useState(false);
+
+  // Referral Team Modal State
+  const [teamData, setTeamData] = useState(null); // { user, team: { l1, l2, l3 } }
+  const [loadingTeam, setLoadingTeam] = useState(false);
+
+  const handleOpenTeamModal = async (u) => {
+    setLoadingTeam(true);
+    setTeamData({ user: u, team: { l1: [], l2: [], l3: [] } });
+    const res = await apiService.adminGetUserTeam(u.id);
+    setLoadingTeam(false);
+    if (res?.success) {
+      setTeamData({ user: res.user || u, team: res.team || { l1: [], l2: [], l3: [] } });
+    } else {
+      showToast(res?.message || 'Could not load user team', 'error');
+    }
+  };
+
+  const handleSavePendingHold = async (e) => {
+    e.preventDefault();
+    if (!holdUser || Number(holdAmount) <= 0) return;
+    setSavingHold(true);
+    try {
+      const res = await apiService.adminPendingHold(holdUser.id, holdAction, Number(holdAmount), holdReason);
+      if (res?.success) {
+        showToast(res.message || 'Pending hold updated!', 'success');
+        setHoldUser(null);
+        await loadAdminData();
+      } else {
+        showToast(res?.message || 'Failed to update pending hold', 'error');
+      }
+    } finally {
+      setSavingHold(false);
+    }
+  };
 
   useEffect(() => {
     loadAdminData();
@@ -384,6 +426,14 @@ export const AdminUsersPage = () => {
                       <div className="text-[10px] font-black text-emerald-500">
                         {u.referralCount || 0} downline • ₹{Number(u.referralEarnings || 0).toLocaleString('en-IN')}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenTeamModal(u)}
+                        className="mt-1 px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-500 text-[10px] font-black inline-flex items-center gap-1 hover:bg-indigo-500/25 active:scale-95"
+                      >
+                        <Users className="w-3 h-3" />
+                        <span>View Team</span>
+                      </button>
                     </div>
                   </td>
 
@@ -397,16 +447,33 @@ export const AdminUsersPage = () => {
                         <span className="text-[10px] text-slate-400 font-semibold block">
                           ${u.usdtBalance || 0} USDT
                         </span>
+                        {Number(u.pendingBalance || 0) > 0 && (
+                          <span className="text-[10px] text-amber-500 font-black block">
+                            ₹{Number(u.pendingBalance).toLocaleString('en-IN')} Pending
+                          </span>
+                        )}
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => openBalanceModal(u, 'GIFT')}
-                          className="px-2.5 py-1 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-[10px] font-black flex items-center gap-1 transition-all active:scale-95 shadow-xs"
+                          className="px-2 py-1 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-[10px] font-black flex items-center gap-1 transition-all active:scale-95 shadow-xs"
                           title="Add Gift / Reward Funds"
                         >
-                          <Gift className="w-3.5 h-3.5" />
+                          <Gift className="w-3 h-3" />
                           <span>Gift</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHoldUser(u);
+                            setHoldAction('HOLD');
+                            setHoldAmount('500');
+                          }}
+                          className="p-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 transition-all active:scale-95"
+                          title="Put/Release Pending Hold (₹500 / ₹200)"
+                        >
+                          <Clock className="w-3 h-3" />
                         </button>
                         <button
                           type="button"
@@ -767,6 +834,130 @@ export const AdminUsersPage = () => {
               </form>
             )}
 
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Pending Hold / Release Balance */}
+      {holdUser && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setHoldUser(null)}>
+          <div className={`w-full max-w-sm rounded-3xl p-5 sm:p-6 shadow-2xl border space-y-4 ${
+            isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+          }`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-500" />
+                <span>Pending Hold — {holdUser.fullName}</span>
+              </h3>
+              <button type="button" onClick={() => setHoldUser(null)} className="p-1 rounded-lg">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-slate-400 flex justify-between">
+              <span>Available: <strong className="text-emerald-500">₹{Number(holdUser.inrBalance || 0).toLocaleString('en-IN')}</strong></span>
+              <span>Pending Hold: <strong className="text-amber-500">₹{Number(holdUser.pendingBalance || 0).toLocaleString('en-IN')}</strong></span>
+            </div>
+            <form onSubmit={handleSavePendingHold} className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                {['HOLD', 'RELEASE'].map(act => (
+                  <button
+                    key={act}
+                    type="button"
+                    onClick={() => setHoldAction(act)}
+                    className={`py-2 rounded-xl text-xs font-black border ${
+                      holdAction === act
+                        ? act === 'HOLD' ? 'bg-amber-500 text-black border-transparent' : 'bg-emerald-600 text-white border-transparent'
+                        : isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {act === 'HOLD' ? 'Put in Pending' : 'Release to Wallet'}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="number"
+                required
+                min="1"
+                value={holdAmount}
+                onChange={(e) => setHoldAmount(e.target.value)}
+                placeholder="Amount (e.g. 500 or 200)"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold ${
+                  isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                }`}
+              />
+              <input
+                type="text"
+                value={holdReason}
+                onChange={(e) => setHoldReason(e.target.value)}
+                placeholder="Reason (e.g. Payment verification)"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold ${
+                  isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                }`}
+              />
+              <button
+                type="submit"
+                disabled={savingHold}
+                className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black"
+              >
+                {savingHold ? 'Updating...' : holdAction === 'HOLD' ? 'Confirm Pending Hold' : 'Release Pending Funds'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: User Referral Team (L1 / L2 / L3) */}
+      {teamData && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setTeamData(null)}>
+          <div className={`w-full max-w-lg max-h-[85vh] flex flex-col rounded-3xl p-5 sm:p-6 shadow-2xl border space-y-4 ${
+            isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+          }`} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-black flex items-center gap-2">
+                  <Users className="w-4 h-4 text-indigo-500" />
+                  <span>{teamData.user.fullName} — Referral Team</span>
+                </h3>
+                <p className="text-[11px] text-slate-400 font-mono">
+                  Code: {teamData.user.referralCode || 'N/A'} • Earned: ₹{Number(teamData.user.referralEarnings || 0).toLocaleString('en-IN')}
+                </p>
+              </div>
+              <button type="button" onClick={() => setTeamData(null)} className="p-1 rounded-lg">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
+              {loadingTeam ? (
+                <p className="text-center py-6 text-slate-400 animate-pulse">Loading referral downline...</p>
+              ) : (
+                [
+                  { label: 'Level 1 (Direct)', list: teamData.team.l1, color: 'text-emerald-500' },
+                  { label: 'Level 2', list: teamData.team.l2, color: 'text-blue-500' },
+                  { label: 'Level 3', list: teamData.team.l3, color: 'text-purple-500' }
+                ].map(lvl => (
+                  <div key={lvl.label} className={`p-3 rounded-2xl border space-y-2 ${
+                    isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+                  }`}>
+                    <p className={`font-black text-[11px] uppercase ${lvl.color}`}>
+                      {lvl.label} ({lvl.list.length})
+                    </p>
+                    {lvl.list.length === 0 ? (
+                      <p className="text-[11px] text-slate-400">No members in this level.</p>
+                    ) : (
+                      lvl.list.map(m => (
+                        <div key={m.id} className="flex items-center justify-between py-1 border-t border-slate-500/10">
+                          <div>
+                            <span className="font-bold block">{m.fullName}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">{m.uid} • {m.email}</span>
+                          </div>
+                          <span className="font-mono font-bold text-emerald-500">₹{Number(m.inrBalance || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

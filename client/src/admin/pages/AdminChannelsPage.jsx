@@ -1122,7 +1122,17 @@ export const AdminChannelsPage = () => {
                     <p className="font-mono truncate"><strong className="text-slate-300">{pkg.cryptoChain}:</strong> {pkg.walletAddress}</p>
                   )}
                   {pkg.lockedByOrderId && (
-                    <p className="text-amber-500 font-bold">Locked Order #{pkg.lockedByOrderId}</p>
+                    <div className="mt-1 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500 space-y-0.5">
+                      <p className="font-black">Locked Order #{pkg.lockedByOrderId}</p>
+                      {(pkg.lockedByUserName || pkg.lockedByUserId) && (
+                        <p className="text-[10px]">
+                          Picked by: <strong>{pkg.lockedByUserName || pkg.lockedByUserId}</strong> ({pkg.lockedByUserUid || pkg.lockedByUserId})
+                        </p>
+                      )}
+                      {pkg.lockedByTool && (
+                        <p className="text-[10px]">Tool: <strong>{pkg.lockedByTool}</strong></p>
+                      )}
+                    </div>
                   )}
                 </div>
 

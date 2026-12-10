@@ -842,17 +842,20 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
           await updateUserRecord(user.id, { inrBalance: newBal, tokenBalance: newTokenBal });
 
           // ----------------------------------------------------
-          // 3-Generation Referral Commission Distribution (PDF §2.14 & §4.8)
-          // L1: 30%, L2: 10%, L3: 5% (Strictly on INR deposits, USDT = 0%)
+          // 3-Generation Referral Commission Distribution (Admin-Configurable)
+          // Strictly on INR deposits, USDT = 0%
           // ----------------------------------------------------
           try {
             const allUsersList = await getAllUsers();
+            const l1Rate = Number(settings?.referral?.l1Percent ?? 30);
+            const l2Rate = Number(settings?.referral?.l2Percent ?? 10);
+            const l3Rate = Number(settings?.referral?.l3Percent ?? 5);
             
-            // Level 1 Referrer (Direct: 30%)
-            if (user.referredBy) {
+            // Level 1 Referrer
+            if (user.referredBy && l1Rate > 0) {
               const l1User = allUsersList.find(u => u.referralCode && u.referralCode.toUpperCase() === user.referredBy.toUpperCase());
               if (l1User) {
-                const l1Commission = Number(((depositInr * 30) / 100).toFixed(2));
+                const l1Commission = Number(((depositInr * l1Rate) / 100).toFixed(2));
                 const l1Bal = Number(l1User.inrBalance || 0) + l1Commission;
                 const l1Earnings = Number(l1User.referralEarnings || 0) + l1Commission;
                 await updateUserRecord(l1User.id, { inrBalance: l1Bal, referralEarnings: l1Earnings });
@@ -861,14 +864,14 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
                   targetType: 'SPECIFIC',
                   targetUserId: l1User.id,
                   title: '🎉 Level 1 Commission Earned!',
-                  message: `You earned ₹${l1Commission.toLocaleString('en-IN')} (30% Commission) from ${user.fullName || 'a member'}'s deposit of ₹${depositInr.toLocaleString('en-IN')}!`
+                  message: `You earned ₹${l1Commission.toLocaleString('en-IN')} (${l1Rate}% Commission) from ${user.fullName || 'a member'}'s deposit of ₹${depositInr.toLocaleString('en-IN')}!`
                 });
 
-                // Level 2 Referrer (10%)
-                if (l1User.referredBy) {
+                // Level 2 Referrer
+                if (l1User.referredBy && l2Rate > 0) {
                   const l2User = allUsersList.find(u => u.referralCode && u.referralCode.toUpperCase() === l1User.referredBy.toUpperCase());
                   if (l2User) {
-                    const l2Commission = Number(((depositInr * 10) / 100).toFixed(2));
+                    const l2Commission = Number(((depositInr * l2Rate) / 100).toFixed(2));
                     const l2Bal = Number(l2User.inrBalance || 0) + l2Commission;
                     const l2Earnings = Number(l2User.referralEarnings || 0) + l2Commission;
                     await updateUserRecord(l2User.id, { inrBalance: l2Bal, referralEarnings: l2Earnings });
@@ -877,14 +880,14 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
                       targetType: 'SPECIFIC',
                       targetUserId: l2User.id,
                       title: '🎉 Level 2 Commission Earned!',
-                      message: `You earned ₹${l2Commission.toLocaleString('en-IN')} (10% Commission) from downline deposit of ₹${depositInr.toLocaleString('en-IN')}!`
+                      message: `You earned ₹${l2Commission.toLocaleString('en-IN')} (${l2Rate}% Commission) from downline deposit of ₹${depositInr.toLocaleString('en-IN')}!`
                     });
 
-                    // Level 3 Referrer (5%)
-                    if (l2User.referredBy) {
+                    // Level 3 Referrer
+                    if (l2User.referredBy && l3Rate > 0) {
                       const l3User = allUsersList.find(u => u.referralCode && u.referralCode.toUpperCase() === l2User.referredBy.toUpperCase());
                       if (l3User) {
-                        const l3Commission = Number(((depositInr * 5) / 100).toFixed(2));
+                        const l3Commission = Number(((depositInr * l3Rate) / 100).toFixed(2));
                         const l3Bal = Number(l3User.inrBalance || 0) + l3Commission;
                         const l3Earnings = Number(l3User.referralEarnings || 0) + l3Commission;
                         await updateUserRecord(l3User.id, { inrBalance: l3Bal, referralEarnings: l3Earnings });
@@ -893,7 +896,7 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
                           targetType: 'SPECIFIC',
                           targetUserId: l3User.id,
                           title: '🎉 Level 3 Commission Earned!',
-                          message: `You earned ₹${l3Commission.toLocaleString('en-IN')} (5% Commission) from Level 3 downline deposit!`
+                          message: `You earned ₹${l3Commission.toLocaleString('en-IN')} (${l3Rate}% Commission) from Level 3 downline deposit!`
                         });
                       }
                     }
@@ -2502,6 +2505,9 @@ export async function reserveDepositOrder({ userId, packageId, packageAmount, bo
   if (pkg) {
     pkg.status = 'RESERVED';
     pkg.lockedByUserId = user.id;
+    pkg.lockedByUserName = user.fullName || 'FamPay User';
+    pkg.lockedByUserUid = user.uid || user.id;
+    pkg.lockedByTool = selectedTool || '';
     pkg.lockedByOrderId = orderId;
     pkg.lockedAt = new Date().toISOString();
     pkg.expiresAt = expiresAt;
