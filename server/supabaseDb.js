@@ -2762,7 +2762,7 @@ export async function updateMaintenanceSettings({ isEnabled, message, scheduledE
         key: 'maintenance',
         value: updated,
         updated_at: updated.updatedAt
-      });
+      }, { onConflict: 'key' });
     } catch (e) {
       console.warn('SQL update maintenance error:', e.message);
     }
@@ -2770,6 +2770,7 @@ export async function updateMaintenanceSettings({ isEnabled, message, scheduledE
 
   dbState.maintenance = updated;
   invalidateCache('maintenance');
+  await persistStateToSupabase();
   return updated;
 }
 

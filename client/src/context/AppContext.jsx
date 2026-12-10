@@ -144,6 +144,13 @@ export const AppProvider = ({ children }) => {
     return null;
   }, []);
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      checkMaintenance();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [checkMaintenance]);
+
   // Payment Channels (from Supabase backend)
   const [paymentChannels, setPaymentChannels] = useState({
     bankChannels: [

@@ -8,11 +8,10 @@ export const MaintenanceBarrier = ({ children }) => {
   const location = useLocation();
   const [checking, setChecking] = useState(false);
 
-  // Allow admin routes and admin users to bypass maintenance barrier
+  // Allow admin routes (/admin/*) to bypass maintenance barrier; all user routes enforce maintenance
   const isAdminRoute = location.pathname.startsWith('/admin');
-  const hasAdminSession = Boolean(localStorage.getItem('fampay_admin_token'));
 
-  if (isAdminRoute || hasAdminSession || !maintenance?.isEnabled) {
+  if (isAdminRoute || !maintenance?.isEnabled) {
     return <>{children}</>;
   }
 

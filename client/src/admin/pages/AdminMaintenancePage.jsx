@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
+import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { 
   AlertTriangle, 
@@ -12,6 +13,7 @@ import {
 
 export const AdminMaintenancePage = () => {
   const { isDark } = useAdminTheme();
+  const { checkMaintenance } = useApp();
   const [isEnabled, setIsEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const [scheduledEnd, setScheduledEnd] = useState('');
@@ -49,6 +51,7 @@ export const AdminMaintenancePage = () => {
       });
 
       if (res.success) {
+        if (checkMaintenance) await checkMaintenance();
         setToastMessage(`Maintenance Mode ${isEnabled ? 'ACTIVATED' : 'DEACTIVATED'} successfully!`);
         setTimeout(() => setToastMessage(''), 3000);
       } else {
@@ -61,19 +64,49 @@ export const AdminMaintenancePage = () => {
     }
   };
 
+  const handleInstantToggle = async () => {
+    const nextState = !isEnabled;
+    setIsEnabled(nextState);
+    setSaving(true);
+    try {
+      const res = await apiService.adminUpdateMaintenance({
+        isEnabled: nextState,
+        message: message.trim() || 'System maintenance in progress. Normal operations will resume shortly.',
+        scheduledEnd: scheduledEnd || null
+      });
+      if (res.success) {
+        if (checkMaintenance) await checkMaintenance();
+        setToastMessage(`Maintenance Mode ${nextState ? 'ACTIVATED' : 'DEACTIVATED'} live!`);
+        setTimeout(() => setToastMessage(''), 3000);
+      } else {
+        setIsEnabled(!nextState);
+        alert(res.message || 'Failed to toggle maintenance mode');
+      }
+    } catch {
+      setIsEnabled(!nextState);
+      alert('Network error toggling maintenance mode');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="max-w-2xl space-y-6">
 
         {/* Toast */}
         {toastMessage && (
-          <div className="p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-sm animate-in fade-in">
+          <div className={`p-4 rounded-2xl border font-bold text-sm animate-in fade-in ${
+            isDark ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300' : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+          }`}>
             {toastMessage}
           </div>
         )}
 
         {/* Warning Banner if Enabled */}
         {isEnabled && (
-          <div className="p-4 rounded-2xl bg-amber-500/20 border border-amber-500/50 flex items-center gap-3 text-amber-300">
+          <div className={`p-4 rounded-2xl border flex items-center gap-3 ${
+            isDark ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-amber-50 border-amber-300 text-amber-900'
+          }`}>
             <AlertTriangle className="w-5 h-5 shrink-0" />
             <div className="text-xs">
               <span className="font-bold block">MAINTENANCE MODE IS CURRENTLY ACTIVE!</span>
@@ -96,8 +129,9 @@ export const AdminMaintenancePage = () => {
 
             <button
               type="button"
-              onClick={() => setIsEnabled(!isEnabled)}
-              className={`px-4 py-2 rounded-2xl font-black text-xs flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all ${
+              disabled={saving}
+              onClick={handleInstantToggle}
+              className={`px-4 py-2 rounded-2xl font-black text-xs flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all active:scale-95 ${
                 isEnabled 
                   ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/30' 
                   : isDark ? 'bg-slate-800 text-slate-300 hover:text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
