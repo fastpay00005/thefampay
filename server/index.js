@@ -246,6 +246,73 @@ const upload = multer({
 // OTP Store: email -> { otp, expiresAt, type }
 const otpStore = new Map();
 
+// ========================================================
+// RFC 6238 TOTP (2FA Authenticator) Engine — Pure Node Crypto
+// ========================================================
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function generateBase32Secret(byteLength = 20) {
+  const bytes = crypto.randomBytes(byteLength);
+  let bits = 0;
+  let value = 0;
+  let output = '';
+  for (let i = 0; i < bytes.length; i++) {
+    value = (value << 8) | bytes[i];
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  }
+  return output;
+}
+
+function base32ToBuffer(base32) {
+  const clean = String(base32 || '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0;
+  let value = 0;
+  const out = [];
+  for (let i = 0; i < clean.length; i++) {
+    const idx = BASE32_ALPHABET.indexOf(clean[i]);
+    if (idx < 0) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+
+function generateTotpAtCounter(secret, counter) {
+  const key = base32ToBuffer(secret);
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(counter));
+  const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code = ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(code % 1000000).padStart(6, '0');
+}
+
+function verifyTotpCode(secret, code, window = 1) {
+  const cleanCode = String(code || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(cleanCode) || !secret) return false;
+  const currentCounter = Math.floor(Date.now() / 1000 / 30);
+  for (let w = -window; w <= window; w++) {
+    if (generateTotpAtCounter(secret, currentCounter + w) === cleanCode) {
+      return true;
+    }
+  }
+  return false;
+}
+
 // Helper: Send Email via Brevo REST API
 async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
   const apiKey = process.env.BREVO_API_KEY;
@@ -706,12 +773,202 @@ app.post('/api/auth/login', authRateLimiter, async (req, res) => {
     }
   }
 
+  // Enforce 2FA for Admin / Sub-Admin accounts when enabled in Admin Settings
+  if (['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role)) {
+    const settings = await getAppSettings();
+    const admin2fa = settings?.admin_2fa;
+    if (admin2fa?.enabled && admin2fa?.secret) {
+      const code = req.body?.twoFactorCode;
+      if (!code) {
+        return res.json({
+          success: false,
+          requires2fa: true,
+          message: 'Two-Factor Authentication is active. Enter your 6-digit Authenticator code.'
+        });
+      }
+      if (!verifyTotpCode(admin2fa.secret, code)) {
+        return res.status(401).json({
+          success: false,
+          requires2fa: true,
+          message: 'Invalid 2FA Authenticator code. Please check and try again.'
+        });
+      }
+    }
+  }
+
   return res.json({
     success: true,
     message: 'Signed in successfully!',
     user: sanitizeUser(user),
     token: issueAuthToken(user),
   });
+});
+
+// ADMIN FORGOT PASSWORD: SEND BREVO OTP
+app.post('/api/auth/admin-forgot-password/send-otp', authRateLimiter, async (req, res) => {
+  try {
+    const { email } = req.body || {};
+    if (!email || !email.trim()) {
+      return res.status(400).json({ success: false, message: 'Admin email is required' });
+    }
+    const cleanEmail = email.toLowerCase().trim();
+    const user = await findUserByEmailOrMobile(cleanEmail);
+    if (!user || !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role)) {
+      return res.status(404).json({ success: false, message: 'No administrative account found for this email.' });
+    }
+
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    otpStore.set(`admin_reset:${cleanEmail}`, { otp, expiresAt: Date.now() + 10 * 60 * 1000 });
+
+    const brevoResult = await sendBrevoEmail({
+      toEmail: cleanEmail,
+      toName: user.fullName || 'Admin',
+      subject: 'The FamPay Admin — Password Reset OTP',
+      otp,
+      type: 'FORGOT_PASSWORD'
+    });
+
+    if (!brevoResult.success) {
+      return res.status(500).json({ success: false, message: 'Failed to send reset OTP via Brevo.' });
+    }
+
+    const settings = await getAppSettings();
+    return res.json({
+      success: true,
+      requires2fa: Boolean(settings?.admin_2fa?.enabled && settings?.admin_2fa?.secret),
+      message: `6-digit reset OTP sent to ${cleanEmail}!`
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ADMIN FORGOT PASSWORD: VERIFY OTP (+ 2FA IF ENABLED) & RESET PASSWORD
+app.post('/api/auth/admin-forgot-password/reset', authRateLimiter, async (req, res) => {
+  try {
+    const { email, otp, newPassword, twoFactorCode } = req.body || {};
+    const cleanEmail = String(email || '').toLowerCase().trim();
+    if (!cleanEmail || !otp || !newPassword || String(newPassword).length < 6) {
+      return res.status(400).json({ success: false, message: 'Email, OTP, and new password (min 6 chars) are required.' });
+    }
+
+    const stored = otpStore.get(`admin_reset:${cleanEmail}`);
+    if (!stored || stored.expiresAt < Date.now() || stored.otp !== String(otp).trim()) {
+      return res.status(400).json({ success: false, message: 'Invalid or expired Email OTP.' });
+    }
+
+    const user = await findUserByEmailOrMobile(cleanEmail);
+    if (!user || !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role)) {
+      return res.status(404).json({ success: false, message: 'Admin account not found.' });
+    }
+
+    const settings = await getAppSettings();
+    const admin2fa = settings?.admin_2fa;
+    if (admin2fa?.enabled && admin2fa?.secret) {
+      if (!verifyTotpCode(admin2fa.secret, twoFactorCode)) {
+        return res.status(401).json({ success: false, message: '2FA Authenticator code is required and must be valid.' });
+      }
+    }
+
+    otpStore.delete(`admin_reset:${cleanEmail}`);
+    await updateUserRecord(user.id, { password: hashPassword(newPassword) });
+    return res.json({ success: true, message: 'Admin password reset successfully! You can now sign in.' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ADMIN 2FA STATUS, SETUP, VERIFY & TOGGLE
+app.get('/api/admin/2fa/status', requireAdminAuth, async (req, res) => {
+  const settings = await getAppSettings();
+  const cfg = settings?.admin_2fa || {};
+  return res.json({
+    success: true,
+    enabled: Boolean(cfg.enabled && cfg.secret),
+    hasSecret: Boolean(cfg.secret),
+    updatedAt: cfg.updatedAt || null
+  });
+});
+
+app.post('/api/admin/2fa/setup', requireAdminAuth, async (req, res) => {
+  try {
+    const adminUser = await findUserById(req.admin?.id || 'USR-ADMIN');
+    const adminEmail = adminUser?.email || 'admin@thefampay.com';
+    const secret = generateBase32Secret(20);
+    const settings = await getAppSettings();
+    const current = settings?.admin_2fa || {};
+
+    await updateAppSetting('admin_2fa', {
+      ...current,
+      pendingSecret: secret,
+      updatedAt: new Date().toISOString()
+    });
+
+    const issuer = 'The FamPay Admin';
+    const otpauthUrl = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(adminEmail)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&digits=6&period=30`;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(otpauthUrl)}`;
+
+    return res.json({ success: true, secret, otpauthUrl, qrUrl });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/2fa/verify-setup', requireAdminAuth, async (req, res) => {
+  try {
+    const { code } = req.body || {};
+    const settings = await getAppSettings();
+    const cfg = settings?.admin_2fa || {};
+    if (!cfg.pendingSecret) {
+      return res.status(400).json({ success: false, message: 'No pending 2FA setup found. Click Setup 2FA first.' });
+    }
+    if (!verifyTotpCode(cfg.pendingSecret, code)) {
+      return res.status(400).json({ success: false, message: 'Invalid 6-digit code from Authenticator app.' });
+    }
+
+    await updateAppSetting('admin_2fa', {
+      enabled: true,
+      secret: cfg.pendingSecret,
+      pendingSecret: null,
+      updatedAt: new Date().toISOString()
+    });
+
+    return res.json({ success: true, enabled: true, message: '2FA Authenticator enabled successfully!' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/2fa/toggle', requireAdminAuth, async (req, res) => {
+  try {
+    const { enabled, code } = req.body || {};
+    const settings = await getAppSettings();
+    const cfg = settings?.admin_2fa || {};
+
+    if (!enabled) {
+      if (cfg.secret && !verifyTotpCode(cfg.secret, code)) {
+        return res.status(400).json({ success: false, message: 'Enter valid 6-digit 2FA code to disable 2FA.' });
+      }
+      await updateAppSetting('admin_2fa', {
+        ...cfg,
+        enabled: false,
+        updatedAt: new Date().toISOString()
+      });
+      return res.json({ success: true, enabled: false, message: '2FA has been disabled.' });
+    }
+
+    if (!cfg.secret) {
+      return res.status(400).json({ success: false, message: 'Please complete 2FA Authenticator setup first.' });
+    }
+    await updateAppSetting('admin_2fa', {
+      ...cfg,
+      enabled: true,
+      updatedAt: new Date().toISOString()
+    });
+    return res.json({ success: true, enabled: true, message: '2FA has been enabled!' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 // GOOGLE OAUTH SYNC (SIGN IN & SIGN UP)

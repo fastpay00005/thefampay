@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
-import { Settings, Save, Sun, Moon, MessageCircle, Check, Loader2, Palette, Sparkles, Smartphone, ExternalLink, Shield, Lock, Mail, Eye, EyeOff } from 'lucide-react';
+import { Settings, Save, Sun, Moon, MessageCircle, Check, Loader2, Palette, Sparkles, Smartphone, ExternalLink, Shield, Lock, Mail, Eye, EyeOff, ShieldCheck, QrCode, Copy } from 'lucide-react';
 
 export const AdminSettingsPage = () => {
   const { isDark, setTheme } = useAdminTheme();
@@ -44,6 +44,85 @@ export const AdminSettingsPage = () => {
   const [confirmAdminPassword, setConfirmAdminPassword] = useState('');
   const [showAdminPasswords, setShowAdminPasswords] = useState(false);
   const [savingCredentials, setSavingCredentials] = useState(false);
+
+  // Admin 2FA Authenticator State
+  const [twoFaEnabled, setTwoFaEnabled] = useState(false);
+  const [twoFaHasSecret, setTwoFaHasSecret] = useState(false);
+  const [twoFaSetupData, setTwoFaSetupData] = useState(null); // { secret, qrUrl }
+  const [twoFaCode, setTwoFaCode] = useState('');
+  const [twoFaLoading, setTwoFaLoading] = useState(false);
+
+  const load2faStatus = async () => {
+    try {
+      const res = await apiService.adminGet2faStatus();
+      if (res?.success) {
+        setTwoFaEnabled(Boolean(res.enabled));
+        setTwoFaHasSecret(Boolean(res.hasSecret));
+      }
+    } catch {}
+  };
+
+  useEffect(() => {
+    load2faStatus();
+  }, []);
+
+  const handleStart2faSetup = async () => {
+    setTwoFaLoading(true);
+    try {
+      const res = await apiService.adminSetup2fa();
+      if (res?.success) {
+        setTwoFaSetupData({ secret: res.secret, qrUrl: res.qrUrl });
+        setTwoFaCode('');
+      } else {
+        showToast(res?.message || 'Could not start 2FA setup', 'error');
+      }
+    } finally {
+      setTwoFaLoading(false);
+    }
+  };
+
+  const handleVerify2faSetup = async (e) => {
+    e.preventDefault();
+    if (twoFaCode.trim().length !== 6) {
+      showToast('Enter 6-digit code from Authenticator app', 'error');
+      return;
+    }
+    setTwoFaLoading(true);
+    try {
+      const res = await apiService.adminVerify2faSetup(twoFaCode.trim());
+      if (res?.success) {
+        showToast('2FA Authenticator enabled!', 'success');
+        setTwoFaEnabled(true);
+        setTwoFaHasSecret(true);
+        setTwoFaSetupData(null);
+        setTwoFaCode('');
+      } else {
+        showToast(res?.message || 'Invalid 6-digit code', 'error');
+      }
+    } finally {
+      setTwoFaLoading(false);
+    }
+  };
+
+  const handleToggle2fa = async (nextEnabled) => {
+    if (!nextEnabled && twoFaCode.trim().length !== 6) {
+      showToast('Enter your current 6-digit 2FA code below to disable 2FA', 'error');
+      return;
+    }
+    setTwoFaLoading(true);
+    try {
+      const res = await apiService.adminToggle2fa(nextEnabled, twoFaCode.trim());
+      if (res?.success) {
+        setTwoFaEnabled(Boolean(res.enabled));
+        setTwoFaCode('');
+        showToast(res.message || `2FA ${nextEnabled ? 'enabled' : 'disabled'}`, 'info');
+      } else {
+        showToast(res?.message || 'Failed to update 2FA', 'error');
+      }
+    } finally {
+      setTwoFaLoading(false);
+    }
+  };
 
   useEffect(() => {
     apiService.adminGetAccount().then(res => {
@@ -711,6 +790,142 @@ export const AdminSettingsPage = () => {
           <span>Update Admin Email &amp; Password</span>
         </button>
       </form>
+
+      {/* 5. TWO-FACTOR AUTHENTICATION (2FA AUTHENTICATOR)         */}
+      <div className={`p-5 sm:p-6 rounded-2xl border space-y-5 ${cardStyle}`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-black tracking-tight flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              <span>Two-Factor Authentication (2FA)</span>
+            </h3>
+            <p className={`text-[11px] mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              When ON, Admin Login &amp; Password Reset require a 6-digit code from Google Authenticator / Authy.
+            </p>
+          </div>
+          <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase self-start sm:self-center ${
+            twoFaEnabled
+              ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
+              : 'bg-slate-500/15 text-slate-400 border border-slate-500/20'
+          }`}>
+            {twoFaEnabled ? '2FA Active' : '2FA Off'}
+          </span>
+        </div>
+
+        {twoFaSetupData ? (
+          <form onSubmit={handleVerify2faSetup} className={`p-4 rounded-2xl border space-y-4 ${
+            isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+          }`}>
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              <div className="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-xs shrink-0">
+                <img src={twoFaSetupData.qrUrl} alt="2FA QR Code" className="w-36 h-36 object-contain" />
+              </div>
+              <div className="space-y-2 text-xs flex-1 min-w-0">
+                <p className="font-black text-blue-500 flex items-center gap-1.5">
+                  <QrCode className="w-4 h-4" />
+                  <span>1. Scan QR in Google Authenticator</span>
+                </p>
+                <p className="text-[11px] opacity-75">
+                  Or enter this secret key manually in your Authenticator app:
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className={`px-3 py-1.5 rounded-xl font-mono text-[11px] font-bold break-all border ${
+                    isDark ? 'bg-slate-950 border-slate-700 text-amber-400' : 'bg-white border-slate-200 text-slate-800'
+                  }`}>
+                    {twoFaSetupData.secret}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(twoFaSetupData.secret);
+                      showToast('2FA secret copied!', 'info');
+                    }}
+                    className="p-2 rounded-xl bg-blue-500/15 text-blue-500 hover:bg-blue-500/25 shrink-0"
+                    title="Copy Secret"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={twoFaCode}
+                onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="Enter 6-digit code to verify"
+                className={`flex-1 rounded-xl px-4 py-2.5 border text-xs font-mono font-bold tracking-widest outline-none ${inputStyle}`}
+              />
+              <button
+                type="submit"
+                disabled={twoFaLoading}
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all active:scale-95"
+              >
+                <Check className="w-4 h-4" />
+                <span>Verify &amp; Enable 2FA</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTwoFaSetupData(null)}
+                className={`px-4 py-2.5 rounded-xl border text-xs font-bold ${
+                  isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+                }`}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {twoFaEnabled ? (
+              <>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={twoFaCode}
+                  onChange={(e) => setTwoFaCode(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Enter 6-digit 2FA code to disable"
+                  className={`flex-1 rounded-xl px-4 py-2.5 border text-xs font-mono font-bold tracking-widest outline-none ${inputStyle}`}
+                />
+                <button
+                  type="button"
+                  disabled={twoFaLoading}
+                  onClick={() => handleToggle2fa(false)}
+                  className="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-500 hover:bg-rose-500 hover:text-white text-xs font-black transition-all active:scale-95"
+                >
+                  Disable 2FA
+                </button>
+              </>
+            ) : (
+              <>
+                {twoFaHasSecret && (
+                  <button
+                    type="button"
+                    disabled={twoFaLoading}
+                    onClick={() => handleToggle2fa(true)}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition-all active:scale-95"
+                  >
+                    Turn ON Existing 2FA
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={twoFaLoading}
+                  onClick={handleStart2faSetup}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-black flex items-center justify-center gap-2 shadow-md transition-all active:scale-95"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>{twoFaHasSecret ? 'Re-Setup Authenticator QR' : 'Setup 2FA Authenticator'}</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -62,18 +62,34 @@ export const authService = {
     return data;
   },
 
-  // Real Login
-  async login(identifier, password) {
+  // Real Login (supports optional 2FA Authenticator code for Admin)
+  async login(identifier, password, twoFactorCode = '') {
     const data = await safeFetchJson(`${API_BASE}/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ identifier, password, twoFactorCode: twoFactorCode || undefined }),
     });
     if (data.success && data.token) {
       localStorage.setItem('fampay_token', data.token);
       localStorage.setItem('fampay_user', JSON.stringify(data.user));
     }
     return data;
+  },
+
+  async adminForgotPasswordSendOtp(email) {
+    return await safeFetchJson(`${API_BASE}/admin-forgot-password/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  async adminForgotPasswordReset({ email, otp, newPassword, twoFactorCode }) {
+    return await safeFetchJson(`${API_BASE}/admin-forgot-password/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp, newPassword, twoFactorCode }),
+    });
   },
 
   // Reset Password with Verified OTP

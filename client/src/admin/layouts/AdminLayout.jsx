@@ -9,13 +9,13 @@ import {
   Settings, ChevronLeft, ChevronRight, LogOut, 
   Zap, RefreshCw, Menu, X, Shield, CheckCircle2,
   ChevronDown, CreditCard, ShieldCheck, Image, AlertTriangle, RotateCw, ExternalLink, Gift,
-  Eye, Smartphone, Clock
+  Eye, Smartphone, Clock, Sun, Moon
 } from 'lucide-react';
 
 export const AdminLayout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isDark } = useAdminTheme();
+  const { isDark, toggleTheme } = useAdminTheme();
   const { allUsers, transactions, loadAdminData, appName, isFamApp } = useApp();
   const currentAppName = appName || 'The FamPay';
 
@@ -499,7 +499,19 @@ export const AdminLayout = ({ children }) => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {/* Quick Light/Dark Theme Toggle (Mobile) */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={`p-2 rounded-xl border transition-all active:scale-95 ${
+              isDark ? 'bg-slate-800/80 border-slate-700 text-amber-400' : 'bg-amber-50 border-amber-200 text-amber-600'
+            }`}
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          >
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
           {/* Refresh Action Button */}
           <button
             type="button"
@@ -819,6 +831,20 @@ export const AdminLayout = ({ children }) => {
                 </div>
               )}
             </div>
+
+            {/* Quick Light/Dark Theme Toggle (Desktop) */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={`p-2.5 rounded-xl border transition-all active:scale-95 ${
+                isDark
+                  ? 'bg-slate-800/60 border-slate-700 text-amber-400 hover:bg-slate-800'
+                  : 'bg-amber-50 border-amber-200 text-amber-600 hover:bg-amber-100'
+              }`}
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
 
             {/* Platform Settings Quick Link */}
             <button

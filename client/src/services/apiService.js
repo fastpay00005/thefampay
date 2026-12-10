@@ -551,6 +551,32 @@ export const apiService = {
     });
   },
 
+  async adminGet2faStatus() {
+    return await safeFetchJson(`${BASE_URL}/admin/2fa/status`);
+  },
+
+  async adminSetup2fa() {
+    return await safeFetchJson(`${BASE_URL}/admin/2fa/setup`, {
+      method: 'POST',
+    });
+  },
+
+  async adminVerify2faSetup(code) {
+    return await safeFetchJson(`${BASE_URL}/admin/2fa/verify-setup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+  },
+
+  async adminToggle2fa(enabled, code = '') {
+    return await safeFetchJson(`${BASE_URL}/admin/2fa/toggle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled, code }),
+    });
+  },
+
   // ==========================================
   // BANNERS & ANNOUNCEMENTS
   // ==========================================

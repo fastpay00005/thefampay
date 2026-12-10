@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const AdminThemeContext = createContext({
-  isDark: true,
+  isDark: false,
   toggleTheme: () => {},
   setTheme: () => {},
 });
@@ -9,7 +9,7 @@ const AdminThemeContext = createContext({
 export const AdminThemeProvider = ({ children }) => {
   const [isDark, setIsDark] = useState(() => {
     const saved = localStorage.getItem('fampay_admin_theme');
-    return saved !== null ? saved === 'dark' : true;
+    return saved !== null ? saved === 'dark' : false;
   });
 
   useEffect(() => {
