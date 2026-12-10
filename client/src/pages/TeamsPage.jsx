@@ -146,7 +146,7 @@ export const TeamsPage = () => {
               onClick={copyCodeOnly}
               className={`font-black px-4 py-2 text-xs flex items-center gap-1.5 transition-colors shadow-sm active:scale-95 cursor-pointer ${
                 isFamApp
-                  ? 'rounded-full bg-[#F5A623] hover:bg-[#FBAF03] text-black'
+                  ? 'rounded-full bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black'
                   : 'rounded-xl bg-[#6D28D9] hover:bg-purple-700 text-white'
               }`}
             >
@@ -237,7 +237,7 @@ export const TeamsPage = () => {
           </div>
 
           {/* Tier Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs font-bold">
+          <div className="grid grid-cols-4 gap-1 text-xs font-bold">
             {[
               { id: 'ALL', label: `All (${refData.totalCount})` },
               { id: '1', label: `L1 • 30% (${refData.l1Count})` },
@@ -248,7 +248,7 @@ export const TeamsPage = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setSelectedTier(tab.id)}
-                className={`px-3 py-1.5 rounded-xl border text-[11px] font-black transition-all cursor-pointer whitespace-nowrap active:scale-95 ${
+                className={`px-1.5 py-1.5 rounded-xl border text-[10px] font-black transition-all cursor-pointer whitespace-nowrap text-center truncate active:scale-95 ${
                   selectedTier === tab.id
                     ? isFamApp
                       ? 'bg-[#F5A623] text-black border-[#F5A623] shadow-sm'

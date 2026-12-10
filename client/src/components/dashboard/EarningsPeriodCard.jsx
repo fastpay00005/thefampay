@@ -50,11 +50,11 @@ export const EarningsPeriodCard = () => {
         <div className="flex items-center justify-between mb-3.5">
           <div className="flex items-center gap-2">
             <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : isDark ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-[#6D28D9]'
+              isFamApp ? 'bg-white/10 text-white border border-white/15' : isDark ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-[#6D28D9]'
             }`}>
               <TrendingUp className="w-4 h-4 stroke-[2.5]" />
             </div>
-            <h3 className={`text-sm font-black tracking-tight ${
+            <h3 className={`text-xs sm:text-sm font-black tracking-tight whitespace-nowrap ${
               isDark ? 'text-white' : 'text-slate-900'
             }`}>
               Earnings Summary
@@ -76,7 +76,7 @@ export const EarningsPeriodCard = () => {
                 <button
                   key={key}
                   onClick={() => setPeriod(key)}
-                  className={`px-2.5 py-1 rounded-lg transition-all ${
+                  className={`px-2 py-1 rounded-lg transition-all whitespace-nowrap text-[10.5px] ${
                     active
                       ? isFamApp
                         ? 'bg-[#F5A623] text-black shadow-xs font-black'
@@ -123,7 +123,7 @@ export const EarningsPeriodCard = () => {
               Commission
             </span>
             <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight ${
-              isFamApp ? 'text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+              isFamApp ? 'text-white' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
             }`}>
               ₹{teamCommission}
             </span>

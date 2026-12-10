@@ -100,7 +100,7 @@ export const AssetsPage = () => {
               </div>
             </div>
 
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap shrink-0">
               ● VERIFIED
             </span>
           </div>
@@ -180,7 +180,7 @@ export const AssetsPage = () => {
             }`}
           >
             <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black ${
-              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : 'bg-purple-500/15 text-purple-600 dark:text-purple-400'
+              isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-purple-500/15 text-purple-600 dark:text-purple-400'
             }`}>
               <ArrowDownLeft className="w-4 h-4" />
             </div>
@@ -220,7 +220,7 @@ export const AssetsPage = () => {
             <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 dark:text-blue-400 flex items-center justify-center font-black">
               <ShieldCheck className="w-4 h-4" />
             </div>
-            <span className="text-[11px] font-black">Payout Tool</span>
+            <span className="text-[11px] font-black whitespace-nowrap">Tools</span>
           </button>
         </div>
 

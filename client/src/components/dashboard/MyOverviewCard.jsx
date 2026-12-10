@@ -20,7 +20,7 @@ export const MyOverviewCard = () => {
         <button 
           onClick={() => navigate('/assets')}
           className={`text-xs font-black hover:underline active:scale-95 transition-all ${
-            isFamApp ? 'text-[#F5A623]' : 'text-[#6D28D9] dark:text-purple-400'
+            isFamApp ? 'text-white/80 hover:text-[#F5A623]' : 'text-[#6D28D9] dark:text-purple-400'
           }`}
         >
           Stats

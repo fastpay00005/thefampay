@@ -310,7 +310,7 @@ export const DepositPage = () => {
     : isDark ? 'bg-[#121829] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-sm';
 
   const accentBtn = isFamApp
-    ? 'bg-gradient-to-r from-[#F5A623] to-[#f97316] text-black font-black shadow-lg shadow-amber-500/25'
+    ? 'bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black font-black shadow-sm transition-colors'
     : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black shadow-lg shadow-blue-600/25';
 
   const selectedToolObj = allowedPayTools.find(t => t.name === activeOrder?.selectedTool) || allowedPayTools[0];
@@ -322,13 +322,13 @@ export const DepositPage = () => {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-md shrink-0 ${
-              isFamApp ? 'bg-[#F5A623]/20 text-[#F5A623]' : 'bg-blue-600/15 text-blue-500'
+              isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-blue-600/15 text-blue-500'
             }`}>
               <ArrowDownLeft className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <h1 className="text-base font-black tracking-tight truncate">Collection Orders</h1>
-              <p className="text-[11px] opacity-65 truncate">Pick an order, pay via UPI/IMPS & earn rewards</p>
+              <p className="text-[11px] opacity-65 truncate">Pay via UPI/IMPS &amp; earn rewards</p>
             </div>
           </div>
 
@@ -641,7 +641,7 @@ export const DepositPage = () => {
             <div className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${cardBg}`}>
               <div className="flex items-center gap-2.5">
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                  isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : 'bg-emerald-500/15 text-emerald-500'
+                  isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-emerald-500/15 text-emerald-500'
                 }`}>
                   <TrendingUp className="w-4 h-4" />
                 </div>

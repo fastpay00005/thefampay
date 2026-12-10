@@ -27,7 +27,7 @@ export const RecentTransactions = () => {
         return (
           <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border ${
             isFamApp
-              ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/25'
+              ? 'bg-white/10 text-white border-white/15'
               : 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/20'
           }`}>
             <RefreshCw className="w-5 h-5 stroke-[2.5]" />
@@ -93,7 +93,7 @@ export const RecentTransactions = () => {
         <button 
           onClick={() => navigate('/assets')}
           className={`text-xs font-bold hover:underline flex items-center gap-1 ${
-            isFamApp ? 'text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+            isFamApp ? 'text-white/80 hover:text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
           }`}
         >
           <span>View All</span>

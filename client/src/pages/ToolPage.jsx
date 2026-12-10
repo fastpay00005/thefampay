@@ -267,7 +267,7 @@ export const ToolPage = () => {
   };
 
   return (
-    <AppShell title="Tool & Payout Accounts">
+    <AppShell title="Payout Accounts">
       <div className="px-4 py-5 space-y-5">
         
         {/* Header Hero Banner */}

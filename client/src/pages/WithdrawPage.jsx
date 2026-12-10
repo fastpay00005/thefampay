@@ -195,7 +195,7 @@ export const WithdrawPage = () => {
               location.pathname === '/deposit' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
-            <ArrowDownLeft className={`w-3.5 h-3.5 stroke-[2.5] ${isFamApp ? 'text-[#F5A623]' : 'text-[#5B1EB7] dark:text-purple-400'}`} />
+            <ArrowDownLeft className={`w-3.5 h-3.5 stroke-[2.5] ${isFamApp ? 'text-white/80' : 'text-[#5B1EB7] dark:text-purple-400'}`} />
             <span>Deposit Funds</span>
           </button>
 
@@ -217,7 +217,7 @@ export const WithdrawPage = () => {
           <div className="flex items-center justify-between">
             <span className={`text-xs font-bold ${isFamApp ? 'text-[#CECECE]' : 'text-purple-200'}`}>Spendable Available Balance</span>
             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${
-              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/30' : 'bg-white/20 text-white border-white/20'
+              isFamApp ? 'bg-white/10 text-white border-white/15' : 'bg-white/20 text-white border-white/20'
             }`}>
               24/7 Payouts
             </span>

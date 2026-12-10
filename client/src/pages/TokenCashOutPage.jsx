@@ -200,9 +200,9 @@ export const TokenCashOutPage = () => {
         <div className={`p-5 rounded-3xl border relative overflow-hidden ${themeTokens.heroCard}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`px-2.5 py-1 rounded-full text-[9.5px] sm:text-[10px] font-black uppercase tracking-tight flex items-center gap-1.5 shrink-0 ${
-              isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623] border border-[#F5A623]/30' : 'bg-white/15 backdrop-blur-md text-white border border-white/20'
+              isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-white/15 backdrop-blur-md text-white border border-white/20'
             }`}>
-              <Coins className={`w-3.5 h-3.5 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`} /> Live Rate
+              <Coins className={`w-3.5 h-3.5 ${isFamApp ? 'text-white' : 'text-amber-300'}`} /> Live Rate
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
               <span className={`text-[11px] font-bold ${isFamApp ? 'text-[#CECECE]' : 'text-purple-200'}`}>Auto Sell:</span>
@@ -224,7 +224,7 @@ export const TokenCashOutPage = () => {
             </div>
             <div>
               <span className={`text-[11px] font-semibold block ${isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}`}>Derived My Token</span>
-              <span className={`text-2xl font-black tracking-tight mt-0.5 block ${isFamApp ? 'text-[#F5A623]' : 'text-amber-300'}`}>
+              <span className={`text-2xl font-black tracking-tight mt-0.5 block ${isFamApp ? 'text-white' : 'text-amber-300'}`}>
                 {myTokenDerived} <span className="text-xs text-white">TKN</span>
               </span>
             </div>
