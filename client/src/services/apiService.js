@@ -495,6 +495,14 @@ export const apiService = {
     });
   },
 
+  async cancelDepositOrder(data) {
+    return await safeFetchJson(`${BASE_URL}/deposit/cancel-order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
   async adminGetDepositPackages() {
     return await safeFetchJson(`${BASE_URL}/admin/deposit-packages`);
   },

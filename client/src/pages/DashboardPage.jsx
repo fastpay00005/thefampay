@@ -27,20 +27,20 @@ export const DashboardPage = () => {
         {/* 1. HERO WALLET BALANCE CARD (Available Balance, Quick Add/Cash Out) */}
         <BalanceCard />
 
-        {/* 2. PRIMARY QUICK ACTIONS & TRADE (3D Glossy Icons: Buy, Sell, Deposit, Withdraw) */}
+        {/* 2. PRIMARY QUICK ACTIONS & TRADE */}
         <QuickActions />
 
-        {/* 3. PROMINENT REFER & EARN CARD (30% Lifetime Commission, 1-Click Copy & WhatsApp Share) */}
-        <ReferralHomeCard />
+        {/* 3. USER EARNINGS SUMMARY CARD (Moved Up per User Spec) */}
+        <EarningsPeriodCard />
 
         {/* 4. PENDING RESERVATION ORDER ALERT (Shown only if user has active order) */}
         <PendingOrderAlert />
 
-        {/* 5. MY OVERVIEW CARDS (Total Deposits & Total Earnings with 3D Artwork) */}
+        {/* 5. MY OVERVIEW CARDS (Total Deposits & Total Earnings) */}
         <MyOverviewCard />
 
-        {/* 6. EARNINGS SUMMARY CARD (Today / Week / All Time Filter with High Contrast Fixed Colors) */}
-        <EarningsPeriodCard />
+        {/* 6. INVITE & EARN 30% CARD (Moved Below Overview per User Spec) */}
+        <ReferralHomeCard />
 
         {/* 7. DAILY REWARD LADDER (With Live Midnight 00:00:00 Countdown Timer & Fixed Tier Colors) */}
         <DailyLadderCard />

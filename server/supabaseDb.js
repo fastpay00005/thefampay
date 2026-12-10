@@ -2061,6 +2061,7 @@ export const DEFAULT_DEPOSIT_CONFIG = {
   timerMinutes: 15,
   reviewTimerMinutes: 10,
   minSellLimit: 500,
+  defaultCommissionPercent: 5,
   partnerTools: DEFAULT_PARTNER_TOOLS
 };
 
@@ -2085,6 +2086,7 @@ export async function getDepositConfig() {
     timerMinutes: Number(saved.timerMinutes || DEFAULT_DEPOSIT_CONFIG.timerMinutes),
     reviewTimerMinutes: Number(saved.reviewTimerMinutes || DEFAULT_DEPOSIT_CONFIG.reviewTimerMinutes),
     minSellLimit: Number(saved.minSellLimit ?? DEFAULT_DEPOSIT_CONFIG.minSellLimit),
+    defaultCommissionPercent: Number(saved.defaultCommissionPercent ?? DEFAULT_DEPOSIT_CONFIG.defaultCommissionPercent),
     partnerTools: Array.isArray(saved.partnerTools) && saved.partnerTools.length > 0
       ? saved.partnerTools
       : DEFAULT_PARTNER_TOOLS
@@ -2097,10 +2099,77 @@ export async function updateDepositConfig(updates = {}) {
     timerMinutes: Math.max(1, Math.min(120, Number(updates.timerMinutes ?? current.timerMinutes))),
     reviewTimerMinutes: Math.max(1, Math.min(120, Number(updates.reviewTimerMinutes ?? current.reviewTimerMinutes))),
     minSellLimit: Math.max(0, Number(updates.minSellLimit ?? current.minSellLimit)),
+    defaultCommissionPercent: Math.max(0, Math.min(100, Number(updates.defaultCommissionPercent ?? current.defaultCommissionPercent))),
     partnerTools: Array.isArray(updates.partnerTools) ? updates.partnerTools : current.partnerTools
   };
   await updateAppSetting('deposit_config', next);
   return next;
+}
+
+export async function getUserDailyCancelInfo(userId) {
+  const settings = await getAppSettings();
+  const counts = settings?.deposit_cancel_counts || dbState.depositCancelCounts || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const key = `${userId}:${today}`;
+  const used = Number(counts[key] || 0);
+  return { used, remaining: Math.max(0, 3 - used), maxDaily: 3 };
+}
+
+export async function cancelDepositOrder({ orderId, userId }) {
+  const info = await getUserDailyCancelInfo(userId);
+  if (info.used >= 3) {
+    throw new Error('Daily cancel limit reached (3/3). You cannot cancel more orders today.');
+  }
+
+  const all = await getAllDepositOrders();
+  const order = all.find(o => (o.orderId === orderId || o.id === orderId) && o.userId === userId);
+  if (!order) throw new Error('Active deposit order not found.');
+  if (order.status !== 'RESERVED') {
+    throw new Error('Only pending reserved orders can be cancelled.');
+  }
+
+  order.status = 'CANCELLED';
+  order.cancelledAt = new Date().toISOString();
+
+  if (sqlTablesAvailable) {
+    try {
+      await supabase.from('deposit_orders').update({ status: 'CANCELLED' }).eq('id', order.id);
+    } catch {}
+  }
+
+  const memIdx = (dbState.depositOrders || []).findIndex(o => o.id === order.id);
+  if (memIdx >= 0) dbState.depositOrders[memIdx] = { ...dbState.depositOrders[memIdx], ...order };
+  invalidateCache('depositOrders');
+
+  // Release linked package back to AVAILABLE
+  const pkgId = order.packageId || order.channelDetails?.packageId;
+  if (pkgId) {
+    const packages = await getDepositPackages();
+    const pkg = packages.find(p => p.id === pkgId);
+    if (pkg) {
+      pkg.status = 'AVAILABLE';
+      pkg.lockedByUserId = null;
+      pkg.lockedByOrderId = null;
+      pkg.lockedAt = null;
+      pkg.expiresAt = null;
+      await saveDepositPackages(packages);
+    }
+  }
+
+  // Increment daily cancel counter
+  const settings = await getAppSettings();
+  const counts = { ...(settings?.deposit_cancel_counts || dbState.depositCancelCounts || {}) };
+  const today = new Date().toISOString().slice(0, 10);
+  const key = `${userId}:${today}`;
+  counts[key] = info.used + 1;
+  dbState.depositCancelCounts = counts;
+  await updateAppSetting('deposit_cancel_counts', counts);
+
+  await persistStateToSupabase();
+  return {
+    order,
+    cancelInfo: { used: counts[key], remaining: Math.max(0, 3 - counts[key]), maxDaily: 3 }
+  };
 }
 
 export async function getDepositPackages() {

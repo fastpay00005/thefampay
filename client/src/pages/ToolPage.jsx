@@ -195,20 +195,20 @@ export const ToolPage = () => {
               Payout &amp; Provider Tool
             </h1>
             <p className={`text-xs mt-1 leading-relaxed ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100/90'}`}>
-              Link your UPI ID or Bank account for fast 24/7 withdrawals and token cash-outs. Verified securely without requiring identity documents.
+              Link your Personal or Business UPI for fast 24/7 INR withdrawals, and link a Bank Account for USDT sales.
             </p>
           </div>
         </div>
 
-        {/* Security / Notice Card */}
+        {/* Withdrawal Details / Notice Card */}
         <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
           isFamApp ? 'bg-[#1F1F21] border-[#303033] text-[#CECECE]' : isDark ? 'bg-purple-950/20 border-purple-800/30 text-purple-200' : 'bg-purple-50 border-purple-200/80 text-purple-900'
         }`}>
           <Info className={`w-5 h-5 shrink-0 mt-0.5 ${isFamApp ? 'text-[#F5A623]' : 'text-purple-500'}`} />
           <div className="text-xs space-y-1">
-            <p className="font-bold">Fast Approval Security Protocol:</p>
+            <p className="font-bold">Withdrawal &amp; Payout Rules:</p>
             <p className="opacity-90 leading-relaxed">
-              When you submit a payout account, our system verifies it within minutes. If challenged, an admin will issue a 4-digit verification code directly to you.
+              INR Token Cash-Out &amp; INR Withdrawals settle directly to your verified Personal or Business UPI ID. USDT sales settle directly to your verified Bank Account.
             </p>
           </div>
         </div>
@@ -546,36 +546,20 @@ export const ToolPage = () => {
               </div>
 
               {accountType === 'UPI_BUSINESS' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className={`text-[11px] font-bold block mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                      Merchant / Business Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Sharma Traders"
-                      value={merchantName}
-                      onChange={(e) => setMerchantName(e.target.value)}
-                      className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
-                        isDark ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <label className={`text-[11px] font-bold block mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                      Business Category (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Retail / Services"
-                      value={businessCategory}
-                      onChange={(e) => setBusinessCategory(e.target.value)}
-                      className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
-                        isDark ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
-                      }`}
-                    />
-                  </div>
+                <div>
+                  <label className={`text-[11px] font-bold block mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                    Merchant Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Sharma Traders"
+                    value={merchantName}
+                    onChange={(e) => setMerchantName(e.target.value)}
+                    className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border transition-all ${
+                      isDark ? 'bg-slate-950/60 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
+                    }`}
+                  />
                 </div>
               )}
 
@@ -602,10 +586,11 @@ export const ToolPage = () => {
                   </div>
                   <div>
                     <label className={`text-[11px] font-bold block mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-                      Registered Mobile Number (Optional)
+                      {accountType === 'UPI_BUSINESS' ? 'Registered Number *' : 'Registered Mobile Number (Optional)'}
                     </label>
                     <input
                       type="tel"
+                      required={accountType === 'UPI_BUSINESS'}
                       placeholder="+91 98765 43210"
                       value={mobile}
                       onChange={(e) => setMobile(e.target.value)}

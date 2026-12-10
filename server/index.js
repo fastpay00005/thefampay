@@ -46,6 +46,8 @@ import {
   DEPOSIT_PACKAGES,
   getDepositConfig,
   updateDepositConfig,
+  getUserDailyCancelInfo,
+  cancelDepositOrder,
   addPartnerTool,
   updatePartnerTool,
   deletePartnerTool,
@@ -3304,6 +3306,7 @@ app.get('/api/deposit/packages', async (req, res) => {
         timerMinutes: config.timerMinutes,
         reviewTimerMinutes: config.reviewTimerMinutes,
         minSellLimit: config.minSellLimit,
+        defaultCommissionPercent: config.defaultCommissionPercent ?? 5,
         allowedPayTools
       }
     });
@@ -3392,8 +3395,29 @@ app.get('/api/deposit/active-order', requireUserAuth, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ success: false, message: 'userId required' });
   if (!assertSelfOrAdmin(req, res, userId)) return;
-  const activeOrder = await getActiveDepositOrder(userId);
-  return res.json({ success: true, order: activeOrder || null });
+  const [activeOrder, cancelInfo] = await Promise.all([
+    getActiveDepositOrder(userId),
+    getUserDailyCancelInfo(userId)
+  ]);
+  return res.json({ success: true, order: activeOrder || null, cancelInfo });
+});
+
+app.post('/api/deposit/cancel-order', requireUserAuth, async (req, res) => {
+  try {
+    const { orderId, userId } = req.body || {};
+    if (!orderId || !userId) {
+      return res.status(400).json({ success: false, message: 'orderId and userId are required' });
+    }
+    if (!assertSelfOrAdmin(req, res, userId)) return;
+    const result = await cancelDepositOrder({ orderId, userId });
+    return res.json({
+      success: true,
+      message: `Order cancelled. Remaining cancellations today: ${result.cancelInfo.remaining}/3`,
+      ...result
+    });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
 });
 
 app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {

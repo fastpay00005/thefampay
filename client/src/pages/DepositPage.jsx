@@ -5,8 +5,29 @@ import { apiService } from '../services/apiService';
 import {
   ArrowDownLeft, Clock, Copy, Check, ShieldCheck, Upload, Coins,
   Sparkles, QrCode, Building2, Smartphone, ExternalLink, ChevronRight,
-  History, CheckCircle2, XCircle, X, Send, Zap, IndianRupee
+  History, CheckCircle2, XCircle, X, Send, Zap, IndianRupee, AlertTriangle, TrendingUp
 } from 'lucide-react';
+
+// Web Audio Alert Beep for Order Cancellation Warning
+function playWarningAlertTone() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    [0, 0.22].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(offset === 0 ? 780 : 620, ctx.currentTime + offset);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + offset);
+      osc.stop(ctx.currentTime + offset + 0.19);
+    });
+  } catch {}
+}
 
 export const DepositPage = () => {
   const { user, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
@@ -17,12 +38,23 @@ export const DepositPage = () => {
 
   const [packages, setPackages] = useState([]);
   const [allowedPayTools, setAllowedPayTools] = useState([]);
-  const [depositConfig, setDepositConfig] = useState({ timerMinutes: 15, reviewTimerMinutes: 10, minSellLimit: 500 });
+  const [depositConfig, setDepositConfig] = useState({
+    timerMinutes: 15,
+    reviewTimerMinutes: 10,
+    minSellLimit: 500,
+    defaultCommissionPercent: 5
+  });
+  const [cancelInfo, setCancelInfo] = useState({ used: 0, remaining: 3, maxDaily: 3 });
   const [depositHistory, setDepositHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
 
   const [activeOrder, setActiveOrder] = useState(null);
   const [copiedField, setCopiedField] = useState('');
+
+  // Cancel Order 10-Second Bilingual Warning Modal
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelWaitSeconds, setCancelWaitSeconds] = useState(10);
+  const [cancelling, setCancelling] = useState(false);
 
   // Tool Picker Modal State (for INR orders)
   const [pickingPackage, setPickingPackage] = useState(null);
@@ -66,6 +98,9 @@ export const DepositPage = () => {
       }
       if (orderRes.status === 'fulfilled' && orderRes.value?.success) {
         setActiveOrder(orderRes.value.order || null);
+        if (orderRes.value.cancelInfo) {
+          setCancelInfo(orderRes.value.cancelInfo);
+        }
       }
       if (settingsRes.status === 'fulfilled' && settingsRes.value?.settings) {
         const s = settingsRes.value.settings;
@@ -125,6 +160,46 @@ export const DepositPage = () => {
     const interval = setInterval(updateReview, 1000);
     return () => clearInterval(interval);
   }, [activeOrder, depositConfig.reviewTimerMinutes]);
+
+  // 10-second countdown inside Cancel Warning Modal
+  useEffect(() => {
+    if (!showCancelModal) return;
+    if (cancelWaitSeconds <= 0) return;
+    const t = setTimeout(() => setCancelWaitSeconds(s => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [showCancelModal, cancelWaitSeconds]);
+
+  const handleOpenCancelWarning = () => {
+    if (cancelInfo.remaining <= 0) {
+      showToast('Daily limit reached: You can only cancel 3 orders per day.', 'error');
+      return;
+    }
+    setCancelWaitSeconds(10);
+    setShowCancelModal(true);
+    playWarningAlertTone();
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!activeOrder || cancelWaitSeconds > 0) return;
+    setCancelling(true);
+    try {
+      const res = await apiService.cancelDepositOrder({
+        orderId: activeOrder.orderId,
+        userId: user.id
+      });
+      if (res?.success) {
+        showToast(res.message || 'Order cancelled.', 'info');
+        setShowCancelModal(false);
+        setActiveOrder(null);
+        if (res.cancelInfo) setCancelInfo(res.cancelInfo);
+        await loadDepositData();
+      } else {
+        showToast(res?.message || 'Could not cancel order', 'error');
+      }
+    } finally {
+      setCancelling(false);
+    }
+  };
 
   const formatTimer = (secs) => {
     const m = Math.floor(secs / 60);
@@ -306,9 +381,20 @@ export const DepositPage = () => {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] opacity-65 font-mono truncate mt-0.5">
-                        UTR: {tx.refNumber || tx.id}
-                      </p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <p className="text-[11px] opacity-65 font-mono truncate">
+                          UTR: {tx.refNumber || tx.id}
+                        </p>
+                        {tx.orderId && (
+                          <button
+                            type="button"
+                            onClick={() => copyText(tx.orderId, 'Order ID')}
+                            className="text-[10px] font-bold text-blue-500 flex items-center gap-0.5 shrink-0"
+                          >
+                            <Copy className="w-3 h-3" /> #{tx.orderId}
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 shrink-0 ${
                       tx.status === 'COMPLETED'
@@ -331,9 +417,20 @@ export const DepositPage = () => {
             {/* Order Status Banner */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-500/15">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
-                  Order #{activeOrder.orderId}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
+                    Order #{activeOrder.orderId}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copyText(activeOrder.orderId, 'Order ID')}
+                    className="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-500 text-[10px] font-black inline-flex items-center gap-1 active:scale-95"
+                    title="Copy Order ID"
+                  >
+                    {copiedField === 'Order ID' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    <span>Copy ID</span>
+                  </button>
+                </div>
                 <h2 className="text-xl font-black mt-0.5">
                   {activeOrder.channelDetails?.type === 'CRYPTO'
                     ? `$${activeOrder.packageAmount} USDT`
@@ -532,6 +629,15 @@ export const DepositPage = () => {
                     <ShieldCheck className="w-4 h-4" />
                     <span>{submittingProof ? 'Submitting Proof...' : 'Submit UTR & Transaction Slip'}</span>
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenCancelWarning}
+                    className="w-full py-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-500 text-xs font-black flex items-center justify-center gap-1.5 hover:bg-rose-500/20 transition-all active:scale-95"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    <span>Cancel Order ({cancelInfo.remaining}/3 left today)</span>
+                  </button>
                 </form>
               </>
             )}
@@ -539,6 +645,25 @@ export const DepositPage = () => {
         ) : (
           /* PACKAGE PICKER VIEW */
           <>
+            {/* Top Live Rate & Standard Commission Banner */}
+            <div className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${cardBg}`}>
+              <div className="flex items-center gap-2.5">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                  isFamApp ? 'bg-[#F5A623]/15 text-[#F5A623]' : 'bg-emerald-500/15 text-emerald-500'
+                }`}>
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase opacity-65 block">Today's Standard Commission</span>
+                  <span className="text-sm font-black text-emerald-500">{depositConfig.defaultCommissionPercent ?? 5}% Bonus</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] font-bold uppercase opacity-65 block">Live USDT Rate</span>
+                <span className="text-sm font-mono font-black">₹{Number(usdtRate).toFixed(2)}</span>
+              </div>
+            </div>
+
             {/* Rail Tabs: INR vs USDT Crypto */}
             <div className={`p-1.5 rounded-2xl border grid grid-cols-2 gap-1.5 ${cardBg}`}>
               <button
@@ -766,8 +891,60 @@ export const DepositPage = () => {
             </div>
 
             <p className="text-[11px] opacity-65 text-center">
-              After paying & entering PIN in {activeOrder.selectedTool || 'your UPI app'}, take a screenshot, copy the UTR, and submit it below.
+              After paying &amp; entering PIN in {activeOrder.selectedTool || 'your UPI app'}, take a screenshot, copy the UTR, and submit it below.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* BILINGUAL 10-SECOND ORDER CANCEL WARNING MODAL */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in">
+          <div className={`w-full max-w-sm rounded-3xl border p-6 space-y-4 shadow-2xl animate-modal-pop ${cardBg}`}>
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6 animate-pulse" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-rose-500">Order Cancel Warning!</h3>
+                <p className="text-[11px] opacity-70">Daily limit: {cancelInfo.remaining}/3 cancellations left</p>
+              </div>
+            </div>
+
+            <div className={`p-3.5 rounded-2xl border text-xs space-y-2 leading-relaxed ${
+              isDark ? 'bg-rose-500/10 border-rose-500/25 text-slate-200' : 'bg-rose-50 border-rose-200 text-slate-800'
+            }`}>
+              <p className="font-bold">
+                ⚠️ English: If you have already paid, DO NOT cancel this order! You can cancel at most 3 orders per day. Repeated cancellations may restrict your account.
+              </p>
+              <p className="font-bold border-t border-rose-500/20 pt-2">
+                ⚠️ हिंदी: यदि आपने पेमेंट कर दिया है तो ऑर्डर कैंसल न करें! आप दिन में केवल 3 बार ही ऑर्डर कैंसल कर सकते हैं। बार-बार कैंसल करने पर आपका अकाउंट ब्लॉक हो सकता है।
+              </p>
+            </div>
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowCancelModal(false)}
+                className={`flex-1 py-3 rounded-2xl border text-xs font-black ${
+                  isDark ? 'border-white/15 hover:bg-white/5' : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                Keep Order
+              </button>
+              <button
+                type="button"
+                disabled={cancelWaitSeconds > 0 || cancelling}
+                onClick={handleConfirmCancelOrder}
+                className="flex-1 py-3 rounded-2xl bg-rose-600 disabled:bg-rose-600/40 text-white text-xs font-black transition-all active:scale-95"
+              >
+                {cancelling
+                  ? 'Cancelling...'
+                  : cancelWaitSeconds > 0
+                  ? `Confirm (${cancelWaitSeconds}s)`
+                  : 'Confirm Cancel'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -347,7 +347,7 @@ export const AppProvider = ({ children }) => {
         }));
       }
 
-      if (txRes.status === 'fulfilled' && txRes.value?.success) {
+      if (txRes.status === 'fulfilled' && txRes.value?.success && !window.location.pathname.startsWith('/admin')) {
         setTransactions(txRes.value.transactions || []);
       }
 
@@ -385,7 +385,9 @@ export const AppProvider = ({ children }) => {
     // Auto-sync admin configuration & user data every 10 seconds
     const syncInterval = setInterval(() => {
       fetchGlobalConfig();
-      if (user?.id) {
+      if (window.location.pathname.startsWith('/admin') && localStorage.getItem('fampay_admin_token')) {
+        loadAdminData();
+      } else if (user?.id) {
         refreshUserData(user.id);
       }
     }, 10000);
@@ -394,14 +396,18 @@ export const AppProvider = ({ children }) => {
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
         fetchGlobalConfig();
-        if (user?.id) {
+        if (window.location.pathname.startsWith('/admin') && localStorage.getItem('fampay_admin_token')) {
+          loadAdminData();
+        } else if (user?.id) {
           refreshUserData(user.id);
         }
       }
     };
     const handleFocus = () => {
       fetchGlobalConfig();
-      if (user?.id) {
+      if (window.location.pathname.startsWith('/admin') && localStorage.getItem('fampay_admin_token')) {
+        loadAdminData();
+      } else if (user?.id) {
         refreshUserData(user.id);
       }
     };
@@ -839,7 +845,7 @@ export const AppProvider = ({ children }) => {
       if (usersRes.status === 'fulfilled' && usersRes.value?.success) {
         setAllUsers(usersRes.value.users || []);
       }
-      if (txRes.status === 'fulfilled' && txRes.value?.success) {
+      if (txRes.status === 'fulfilled' && txRes.value?.success && !window.location.pathname.startsWith('/admin')) {
         setTransactions(txRes.value.transactions || []);
       }
       if (tasksRes.status === 'fulfilled' && tasksRes.value?.success) {

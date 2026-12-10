@@ -57,6 +57,7 @@ export const AdminChannelsPage = () => {
   const [timerMinutes, setTimerMinutes] = useState(15);
   const [reviewTimerMinutes, setReviewTimerMinutes] = useState(10);
   const [minSellLimit, setMinSellLimit] = useState(500);
+  const [defaultCommissionPercent, setDefaultCommissionPercent] = useState(5);
   const [partnerTools, setPartnerTools] = useState([]);
 
   // Add / Edit Partner Provider Modal State
@@ -181,6 +182,11 @@ export const AdminChannelsPage = () => {
           setTimerMinutes(Number(res.config.timerMinutes || 15));
           setReviewTimerMinutes(Number(res.config.reviewTimerMinutes || 10));
           setMinSellLimit(Number(res.config.minSellLimit ?? 500));
+          const defComm = Number(res.config.defaultCommissionPercent ?? 5);
+          setDefaultCommissionPercent(defComm);
+          setUpiCommission(String(defComm));
+          setImpsCommission(String(defComm));
+          setCryptoCommission(String(defComm));
           setPartnerTools(res.config.partnerTools || []);
         }
       }
@@ -319,6 +325,7 @@ export const AdminChannelsPage = () => {
         timerMinutes: Number(timerMinutes),
         reviewTimerMinutes: Number(reviewTimerMinutes),
         minSellLimit: Number(minSellLimit),
+        defaultCommissionPercent: Number(defaultCommissionPercent),
         partnerTools
       });
       if (res?.success) {
@@ -892,21 +899,31 @@ export const AdminChannelsPage = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2.5">
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Under Review Timer (m)</label>
+                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Review Timer</label>
                 <select
                   value={reviewTimerMinutes}
                   onChange={(e) => setReviewTimerMinutes(Number(e.target.value))}
                   className={inputStyle}
                 >
                   {[5, 10, 15, 20, 30].map(m => (
-                    <option key={m} value={m}>{m} Minutes</option>
+                    <option key={m} value={m}>{m} Min</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Min Sell Limit (₹)</label>
+                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Default Comm (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={defaultCommissionPercent}
+                  onChange={(e) => setDefaultCommissionPercent(Number(e.target.value))}
+                  className={inputStyle}
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Min Sell (₹)</label>
                 <input
                   type="number"
                   value={minSellLimit}

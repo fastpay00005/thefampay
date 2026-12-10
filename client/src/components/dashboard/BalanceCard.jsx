@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { Eye, EyeOff, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { Eye, EyeOff, ArrowDownLeft, RefreshCw } from 'lucide-react';
 
 export const BalanceCard = () => {
-  const { portfolio, isDark, isFamApp } = useApp();
+  const { portfolio, marketSettings, isDark, isFamApp } = useApp();
   const navigate = useNavigate();
   const [showBalance, setShowBalance] = useState(true);
 
@@ -74,26 +74,36 @@ export const BalanceCard = () => {
             </button>
 
             <button
-              onClick={() => navigate('/withdraw')}
+              onClick={() => navigate('/token?tab=sell')}
               className={`w-full py-2.5 px-3 font-extrabold text-xs flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
                 isFamApp
                   ? 'rounded-full bg-[#26262B] hover:bg-[#313137] text-white border border-[#3B3B43]'
                   : 'rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm'
               }`}
             >
-              <ArrowUpRight className={`w-4 h-4 stroke-[2.5] ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-300'}`} />
-              <span>Withdraw</span>
+              <RefreshCw className={`w-4 h-4 stroke-[2.5] ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-300'}`} />
+              <span>Start Sell</span>
             </button>
           </div>
 
-          {/* Sub-Footer: The FamPay Token Holdings */}
-          <div className={`flex items-center justify-between pt-2.5 border-t text-xs ${
+          {/* Sub-Footer: Token Holdings + Live Commission & USDT Rate */}
+          <div className={`pt-2.5 border-t space-y-1.5 text-xs ${
             isFamApp ? 'border-[#303033]' : 'border-white/15'
           }`}>
-            <span className={`text-[11px] font-semibold ${isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}`}>Token Holdings</span>
-            <span className={`font-mono font-black ${isFamApp ? 'text-[#F5A623]' : 'text-white'}`}>
-              {Number(portfolio.tokenBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })} FPT
-            </span>
+            <div className="flex items-center justify-between">
+              <span className={`text-[11px] font-semibold ${isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}`}>Token Holdings</span>
+              <span className={`font-mono font-black ${isFamApp ? 'text-[#F5A623]' : 'text-white'}`}>
+                {Number(portfolio.tokenBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })} FPT
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className={isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}>
+                Commission: <strong className="text-[#4FD6A8]">{Number(marketSettings?.extraBonusPercent ?? 5)}%</strong>
+              </span>
+              <span className={isFamApp ? 'text-[#A6A6A6]' : 'text-purple-200'}>
+                USDT Market: <strong className="text-white font-mono">₹{Number(marketSettings?.usdtInrRate || 88.5).toFixed(2)}</strong> • Platform: <strong className="text-white font-mono">₹{Number(marketSettings?.appRate || 100).toFixed(0)}</strong>
+              </span>
+            </div>
           </div>
 
         </div>
