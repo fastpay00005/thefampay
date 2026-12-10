@@ -82,22 +82,28 @@ html.theme-famapp .famapp-scope .border-purple-300 {
 
 html.theme-famapp .famapp-scope .bg-\[\#6D28D9\],
 html.theme-famapp .famapp-scope .bg-\[\#7C3AED\],
-html.theme-famapp .famapp-scope .bg-purple-600 {
+html.theme-famapp .famapp-scope .bg-purple-600,
+html.theme-famapp .famapp-scope .bg-blue-600,
+html.theme-famapp .famapp-scope .bg-indigo-600 {
   background-color: #F5A623;
-  color: #000000 !important;
+  color: #09090B !important;
 }
 
 html.theme-famapp .famapp-scope .from-purple-600.text-white,
-html.theme-famapp .famapp-scope .from-\[\#6D28D9\].text-white {
-  color: #000000 !important;
+html.theme-famapp .famapp-scope .from-\[\#6D28D9\].text-white,
+html.theme-famapp .famapp-scope .from-blue-600.text-white,
+html.theme-famapp .famapp-scope .from-indigo-600.text-white {
+  color: #09090B !important;
 }
 
 html.theme-famapp .famapp-scope .bg-\[\#6D28D9\]:hover,
 html.theme-famapp .famapp-scope .bg-\[\#7C3AED\]:hover,
 html.theme-famapp .famapp-scope .bg-purple-600:hover,
-html.theme-famapp .famapp-scope .hover\:bg-purple-700:hover {
+html.theme-famapp .famapp-scope .hover\:bg-purple-700:hover,
+html.theme-famapp .famapp-scope .bg-blue-600:hover,
+html.theme-famapp .famapp-scope .hover\:bg-blue-700:hover {
   background-color: #FBAF03;
-  color: #000000;
+  color: #09090B;
 }
 
 html.theme-famapp .famapp-scope .file\:bg-\[\#6D28D9\]::file-selector-button {
@@ -110,7 +116,9 @@ html.theme-famapp .famapp-scope .hover\:file\:bg-purple-700:hover::file-selector
 }
 
 html.theme-famapp .famapp-scope .from-purple-600,
-html.theme-famapp .famapp-scope .from-\[\#6D28D9\] {
+html.theme-famapp .famapp-scope .from-\[\#6D28D9\],
+html.theme-famapp .famapp-scope .from-blue-600,
+html.theme-famapp .famapp-scope .from-indigo-600 {
   --tw-gradient-from: #F5A623 var(--tw-gradient-from-position);
   --tw-gradient-to: rgb(245 166 35 / 0) var(--tw-gradient-to-position);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
@@ -118,7 +126,8 @@ html.theme-famapp .famapp-scope .from-\[\#6D28D9\] {
 
 html.theme-famapp .famapp-scope .to-indigo-600,
 html.theme-famapp .famapp-scope .to-indigo-700,
-html.theme-famapp .famapp-scope .to-purple-700 {
+html.theme-famapp .famapp-scope .to-purple-700,
+html.theme-famapp .famapp-scope .to-blue-600 {
   --tw-gradient-to: #D9820B var(--tw-gradient-to-position);
 }
 
@@ -128,7 +137,11 @@ html.theme-famapp .famapp-scope .text-purple-600,
 html.theme-famapp .famapp-scope .text-\[\#6D28D9\],
 html.theme-famapp .famapp-scope .text-\[\#5B1EB7\],
 html.theme-famapp .famapp-scope .text-indigo-400,
-html.theme-famapp .famapp-scope .text-indigo-600 {
+html.theme-famapp .famapp-scope .text-indigo-500,
+html.theme-famapp .famapp-scope .text-indigo-600,
+html.theme-famapp .famapp-scope .text-blue-400,
+html.theme-famapp .famapp-scope .text-blue-500,
+html.theme-famapp .famapp-scope .text-blue-600 {
   color: #F5A623;
 }
 
@@ -145,12 +158,20 @@ html.theme-famapp .famapp-scope .bg-purple-500\/15,
 html.theme-famapp .famapp-scope .bg-purple-500\/20,
 html.theme-famapp .famapp-scope .bg-purple-900\/30,
 html.theme-famapp .famapp-scope .bg-purple-950\/20,
-html.theme-famapp .famapp-scope .bg-purple-950\/40 {
-  background-color: rgba(245, 166, 35, 0.14);
+html.theme-famapp .famapp-scope .bg-purple-950\/40,
+html.theme-famapp .famapp-scope .bg-blue-500\/10,
+html.theme-famapp .famapp-scope .bg-blue-500\/15,
+html.theme-famapp .famapp-scope .bg-blue-600\/15,
+html.theme-famapp .famapp-scope .bg-indigo-500\/10,
+html.theme-famapp .famapp-scope .bg-indigo-500\/15 {
+  background-color: rgba(245, 166, 35, 0.13);
 }
 
-html.theme-famapp .famapp-scope .border-\[\#6D28D9\] {
-  border-color: #F5A623;
+html.theme-famapp .famapp-scope .border-\[\#6D28D9\],
+html.theme-famapp .famapp-scope .border-blue-500,
+html.theme-famapp .famapp-scope .border-blue-500\/30,
+html.theme-famapp .famapp-scope .border-indigo-500\/30 {
+  border-color: rgba(245, 166, 35, 0.45);
 }
 
 html.theme-famapp .famapp-scope .focus\:ring-\[\#6D28D9\]:focus,

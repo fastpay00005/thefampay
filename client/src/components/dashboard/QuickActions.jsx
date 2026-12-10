@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { ActionBuy3D, ActionSell3D, ActionDeposit3D, ActionWithdraw3D } from '../common/Icons3D';
+import { ArrowDownLeft, ArrowUpRight, Zap, RefreshCw } from 'lucide-react';
 
 export const QuickActions = () => {
   const navigate = useNavigate();
@@ -11,21 +12,29 @@ export const QuickActions = () => {
     {
       label: 'Deposit',
       IconComponent: ActionDeposit3D,
+      FamIcon: ArrowDownLeft,
+      famColor: 'text-[#4FD6A8]',
       action: () => navigate('/deposit'),
     },
     {
       label: 'Withdraw',
       IconComponent: ActionWithdraw3D,
+      FamIcon: ArrowUpRight,
+      famColor: 'text-white',
       action: () => navigate('/withdraw'),
     },
     {
       label: 'Buy Token',
       IconComponent: ActionBuy3D,
+      FamIcon: Zap,
+      famColor: 'text-[#F5A623]',
       action: () => navigate('/token?tab=buy'),
     },
     {
       label: 'Sell Token',
       IconComponent: ActionSell3D,
+      FamIcon: RefreshCw,
+      famColor: 'text-[#F5A623]',
       action: () => navigate('/token?tab=sell'),
     },
   ];
@@ -50,12 +59,16 @@ export const QuickActions = () => {
               >
                 <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-transform duration-150 group-active:scale-95 ${
                   isFamApp
-                    ? 'bg-[#121215] border border-[#2A2A30]'
+                    ? 'bg-[#1B1B20] border border-[#2C2C34]'
                     : isDark
                     ? 'bg-slate-900/80 border border-slate-800'
                     : 'bg-[#F6F3FF] border border-purple-100/80'
                 }`}>
-                  <IconComponent className="w-8 h-8" />
+                  {isFamApp ? (
+                    <act.FamIcon className={`w-5 h-5 stroke-[2.2] ${act.famColor}`} />
+                  ) : (
+                    <IconComponent className="w-8 h-8" />
+                  )}
                 </div>
 
                 <span className={`text-[11px] font-bold leading-tight text-center block ${

@@ -13,20 +13,20 @@ export const BalanceCard = () => {
       {/* Main Hero Balance Card */}
       <div className={`rounded-3xl p-5 text-white shadow-xl relative overflow-hidden transition-all duration-200 ${
         isFamApp
-          ? 'bg-gradient-to-br from-[#202024] via-[#151518] to-[#0C0C0E] border border-[#2F2F35] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_14px_40px_rgba(0,0,0,0.65)]'
+          ? 'bg-[#141417] border border-[#27272E] shadow-[0_14px_36px_rgba(0,0,0,0.65)]'
           : isDark 
           ? 'bg-gradient-to-br from-[#1E113E] via-[#2D1663] to-[#140B2D] border border-purple-800/40 shadow-purple-950/40' 
           : 'bg-gradient-to-br from-[#6820DA] via-[#5B1EB7] to-[#431093] shadow-purple-900/25'
       }`}>
-        {/* Soft Ambient Lights inside card */}
-        <div className={`absolute -top-12 -right-12 w-36 h-36 rounded-full blur-2xl pointer-events-none ${
-          isFamApp ? 'bg-[#F5A623]/15' : 'bg-white/10'
-        }`} />
-        <div className={`absolute -bottom-8 -left-8 w-28 h-28 rounded-full blur-xl pointer-events-none ${
-          isFamApp ? 'bg-[#F79223]/10' : 'bg-indigo-400/10'
-        }`} />
+        {/* Soft Ambient Lights inside card (Classic only — FamApp uses clean matte carbon) */}
+        {!isFamApp && (
+          <>
+            <div className="absolute -top-12 -right-12 w-36 h-36 rounded-full blur-2xl pointer-events-none bg-white/10" />
+            <div className="absolute -bottom-8 -left-8 w-28 h-28 rounded-full blur-xl pointer-events-none bg-indigo-400/10" />
+          </>
+        )}
         {isFamApp && (
-          <div className="absolute top-0 inset-x-0 h-[1.5px] bg-gradient-to-r from-transparent via-[#F5A623]/60 to-transparent pointer-events-none" />
+          <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none" />
         )}
 
         <div className="relative z-10">
