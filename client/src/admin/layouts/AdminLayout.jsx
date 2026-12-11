@@ -10,7 +10,7 @@ import {
   SlidersHorizontal, ChevronLeft, ChevronRight, LogOut, 
   Zap, Menu, X, Shield, CheckCircle2,
   ChevronDown, Landmark, ShieldCheck, Megaphone, Wrench, Sparkles, ExternalLink, Gift,
-  Eye, WalletCards, Clock, Sun, Moon, UserCheck, Coins, ClipboardCheck, Radio
+  Eye, WalletCards, Clock, Sun, Moon, UserCheck, Coins, ClipboardCheck, Radio, RefreshCw, Settings, Smartphone
 } from 'lucide-react';
 
 export const AdminLayout = ({ children }) => {

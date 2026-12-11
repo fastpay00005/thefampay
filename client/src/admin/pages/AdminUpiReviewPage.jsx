@@ -319,7 +319,7 @@ export const AdminUpiReviewPage = () => {
                           </span>
                         )}
                         {acc.status === 'PENDING_REVIEW' && (
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30 whitespace-nowrap inline-block">
                             Pending Review
                           </span>
                         )}
@@ -355,7 +355,7 @@ export const AdminUpiReviewPage = () => {
                           {acc.status !== 'APPROVED' && acc.status !== 'CODE_REQUIRED' && acc.status !== 'RELINK_REQUIRED' && (
                             <button
                               onClick={() => handleOpenActionModal(acc, 'ASK_CODE')}
-                              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] transition-all flex items-center gap-1"
+                              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] transition-all flex items-center gap-1 whitespace-nowrap"
                             >
                               <KeyRound className="w-3 h-3" /> Ask Code
                             </button>
