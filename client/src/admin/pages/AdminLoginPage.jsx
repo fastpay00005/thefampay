@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ShieldCheck, Lock, Mail, ArrowRight, Loader2, Zap, Eye, EyeOff,
+  ShieldCheck, Lock, Mail, ArrowRight, Loader2, Eye, EyeOff,
   KeyRound, ArrowLeft, Sun, Moon, CheckCircle2, Smartphone
 } from 'lucide-react';
 import { authService } from '../../services/authService';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { FamBirdLogo } from '../../components/common/BrandIcons';
 
 export const AdminLoginPage = () => {
   const navigate = useNavigate();
@@ -160,14 +161,14 @@ export const AdminLoginPage = () => {
         {/* Brand Header */}
         <div className="text-center space-y-2.5">
           <div className="relative w-16 h-16 mx-auto">
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 blur-md opacity-45 animate-pulse" />
-            <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-xl">
+            <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-amber-500/40 via-orange-500/30 to-amber-400/40 blur-md opacity-60 animate-pulse" />
+            <div className="relative w-16 h-16 rounded-2xl bg-[#0D0D11] border border-amber-400/35 flex items-center justify-center text-white shadow-xl">
               {mode === '2FA' ? (
-                <Smartphone className="w-8 h-8" />
+                <Smartphone className="w-8 h-8 text-amber-400" />
               ) : mode.startsWith('FORGOT') ? (
-                <KeyRound className="w-8 h-8" />
+                <KeyRound className="w-8 h-8 text-amber-400" />
               ) : (
-                <Zap className="w-8 h-8 fill-white" />
+                <FamBirdLogo className="w-9 h-9 drop-shadow-[0_4px_14px_rgba(255,149,0,0.45)]" />
               )}
             </div>
           </div>

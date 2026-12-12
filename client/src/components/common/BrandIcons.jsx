@@ -1,4 +1,52 @@
-import React from 'react';
+import React, { useId } from 'react';
+
+/**
+ * Sleek two-tone Fam Bird emblem matching the F-wing swift silhouette.
+ */
+export const FamBirdLogo = ({ className = 'w-8 h-8', animated = false }) => {
+  const uid = useId().replace(/:/g, '');
+  const topGradId = `fam-bird-top-${uid}`;
+  const lowerGradId = `fam-bird-lower-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width="32"
+      height="32"
+      className={className}
+      fill="none"
+      overflow="visible"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={topGradId} x1="15" y1="5" x2="86" y2="38" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFD147" />
+          <stop offset="0.52" stopColor="#FFA31A" />
+          <stop offset="1" stopColor="#EB7200" />
+        </linearGradient>
+        <linearGradient id={lowerGradId} x1="27" y1="30" x2="68" y2="88" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#F7931E" />
+          <stop offset="0.58" stopColor="#E26A00" />
+          <stop offset="1" stopColor="#C64B00" />
+        </linearGradient>
+      </defs>
+
+      {/* Swept Lower Spine & Second Feather Blade */}
+      <path
+        d="M 27 29 C 32 43, 41 61, 49 87 C 50.5 72, 50.5 60, 56.5 51 C 62.5 41.5, 70 36, 78.5 30 C 74.5 29.5, 70.5 30, 66.5 31.5 C 57 35, 48 39, 41 37 C 35 36, 30 32, 27 29 Z"
+        fill={`url(#${lowerGradId})`}
+        style={animated ? { transformOrigin: '44px 44px', animation: 'famLowerWingBreath 0.9s ease-in-out infinite alternate' } : undefined}
+      />
+
+      {/* Head, Left Beak & Tall Soaring Top Wing */}
+      <path
+        d="M 15 21 C 21 14, 29 14, 33 21 C 36 27, 41 28, 47 24 C 60 17, 74 10, 86 5 C 78 21, 62 32, 43 37 C 35 38, 29 33, 25 27 C 21 25, 18 23, 15 21 Z"
+        fill={`url(#${topGradId})`}
+        style={animated ? { transformOrigin: '38px 28px', animation: 'famUpperWingBreath 0.9s ease-in-out infinite alternate' } : undefined}
+      />
+    </svg>
+  );
+};
 
 /**
  * Official-style Telegram brand logo SVG (circle + asymmetrical paper plane).

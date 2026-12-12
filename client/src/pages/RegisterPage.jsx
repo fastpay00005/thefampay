@@ -3,8 +3,9 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { authService } from '../services/authService';
 import { signInWithGoogle } from '../services/supabaseClient';
-import { User, Mail, Smartphone, Lock, Gift, ArrowRight, Loader2, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { User, Mail, Smartphone, Lock, Gift, ArrowRight, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import { TermsModal } from '../components/common/TermsModal';
+import { FamBirdLogo } from '../components/common/BrandIcons';
 
 const GoogleIcon = () => (
   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -139,7 +140,7 @@ export const RegisterPage = () => {
                     isFamApp ? 'bg-[#121212]' : 'bg-gradient-to-br from-purple-950 via-[#5B1EB7] to-[#2E0854]'
                   }`}>
                     <div className="absolute inset-0 bg-gradient-to-tr from-white/35 via-transparent to-transparent pointer-events-none" />
-                    <Zap className={`w-6 h-6 animate-pulse ${isFamApp ? 'text-[#F5A623] fill-[#F5A623]' : 'text-amber-300 fill-amber-400 drop-shadow-[0_2px_8px_rgba(251,191,36,0.9)]'}`} />
+                    <FamBirdLogo className="w-7 h-7 drop-shadow-[0_2px_10px_rgba(255,149,0,0.45)]" />
                   </div>
 
                   <div className={`absolute -top-1 -right-1 w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shadow-xs ${

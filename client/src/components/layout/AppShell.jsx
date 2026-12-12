@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { NavHome3D, NavDeposit3D, NavTools3D, NavTeams3D, NavAssets3D } from '../common/PremiumIcons3D';
 import { WarningModal } from '../common/WarningModal';
-import { TelegramLogo, WhatsAppLogo } from '../common/BrandIcons';
+import { TelegramLogo, WhatsAppLogo, FamBirdLogo } from '../common/BrandIcons';
 import { 
   Bell, ArrowLeft, Coins, Headphones, X, ExternalLink,
   ChevronRight, Crown, Home, ArrowDownLeft, Wrench, Users, Wallet
@@ -126,6 +126,7 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                           {user.role === 'ADMIN' ? 'Super Admin' : currentAppName}
                         </span>
                       )}
+                      <FamBirdLogo className="w-3.5 h-3.5 shrink-0 -mt-0.5" />
                     </div>
                     <div className="flex items-center gap-0.5 mt-0.5">
                       <h2 className={`text-sm font-black tracking-tight leading-tight truncate ${

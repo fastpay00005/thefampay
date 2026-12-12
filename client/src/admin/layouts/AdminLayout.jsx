@@ -4,11 +4,12 @@ import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
 import { playAdminAlertTone } from '../../utils/soundEffects';
+import { FamBirdLogo } from '../../components/common/BrandIcons';
 import { 
   LayoutDashboard, Users, ArrowLeftRight, 
   ArrowDownLeft, ArrowUpRight, Bell, ReceiptText, 
   SlidersHorizontal, ChevronLeft, ChevronRight, LogOut, 
-  Zap, Menu, X, Shield, CheckCircle2,
+  Menu, X, Shield, CheckCircle2,
   ChevronDown, Landmark, ShieldCheck, Megaphone, Wrench, Sparkles, ExternalLink, Gift,
   Eye, WalletCards, Clock, Sun, Moon, UserCheck, Coins, ClipboardCheck, Radio, RefreshCw, Settings, Smartphone
 } from 'lucide-react';
@@ -380,8 +381,8 @@ export const AdminLayout = ({ children }) => {
             isDark ? 'border-slate-800' : 'border-slate-100'
           }`}>
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30 shrink-0">
-                <Zap className="w-5 h-5 fill-white text-white" />
+              <div className="w-10 h-10 rounded-xl bg-[#0D0D11] border border-amber-400/30 flex items-center justify-center shadow-lg shadow-amber-500/15 shrink-0">
+                <FamBirdLogo className="w-6 h-6" />
               </div>
               {!isCollapsed && (
                 <div className="min-w-0">
@@ -498,8 +499,8 @@ export const AdminLayout = ({ children }) => {
             <Menu className="w-5 h-5" />
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
-              <Zap className="w-4 h-4 fill-white" />
+            <div className="w-7 h-7 rounded-lg bg-[#0D0D11] border border-amber-400/30 flex items-center justify-center shadow-sm">
+              <FamBirdLogo className="w-4 h-4" />
             </div>
             <div>
               <span className="text-sm font-black tracking-tight leading-none block">{currentAppName}</span>
@@ -653,8 +654,8 @@ export const AdminLayout = ({ children }) => {
             {/* Drawer Header */}
             <div className="shrink-0 flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-sm">
-                  <Zap className="w-4 h-4 fill-white" />
+                <div className="w-8 h-8 rounded-xl bg-[#0D0D11] border border-amber-400/30 flex items-center justify-center shadow-sm">
+                  <FamBirdLogo className="w-5 h-5" />
                 </div>
                 <div>
                   <h2 className="text-sm font-black">{currentAppName} Admin</h2>
