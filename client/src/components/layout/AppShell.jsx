@@ -171,14 +171,14 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => navigate('/token')}
-                  className={`h-9 px-3 rounded-2xl flex items-center gap-1.5 text-[11px] font-black active:scale-95 transition-all shadow-sm ${
+                  className={`h-9 px-3 rounded-full flex items-center gap-1.5 text-[11px] font-black active:scale-95 transition-all shadow-sm ${
                     isFamApp
                       ? location.pathname === '/token'
-                        ? 'bg-[#F5A623] text-black shadow-[#F5A623]/20'
-                        : 'bg-[#1B1B1F] border border-white/15 text-white hover:border-[#F5A623]/60 active:bg-[#F5A623] active:text-black'
+                        ? 'bg-gradient-to-r from-[#FFAD00] to-[#F97316] text-black shadow-[0_4px_16px_rgba(255,173,0,0.35)]'
+                        : 'bg-[#16161C] border border-[#FFAD00]/35 text-[#FFAD00] hover:bg-[#FFAD00] hover:text-black'
                       : isDark
-                      ? 'bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white hover:brightness-110 shadow-purple-900/30'
-                      : 'bg-gradient-to-r from-[#6D28D9] to-[#5B21B6] text-white hover:brightness-110 shadow-purple-600/20'
+                      ? 'rounded-2xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white hover:brightness-110 shadow-purple-900/30'
+                      : 'rounded-2xl bg-gradient-to-r from-[#6D28D9] to-[#5B21B6] text-white hover:brightness-110 shadow-purple-600/20'
                   }`}
                   title="Token & Cash Out"
                 >
@@ -292,21 +292,21 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
         )}
 
         {/* Scrollable Page Body */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto no-scrollbar pb-24">
+        <main ref={mainRef} className={`flex-1 overflow-y-auto no-scrollbar ${isFamApp ? 'pb-28' : 'pb-24'}`}>
           {children}
         </main>
 
         {/* Global Warning Pop-up Modal */}
         <WarningModal />
 
-        {/* FIXED BOTTOM NAVIGATION DOCK (Original 3D App Style) */}
+        {/* FIXED BOTTOM NAVIGATION DOCK (Floating Pill Dock for FamApp, Classic Bar for Light/Dark) */}
         {!hideBottomNav && (
-          <nav className={`fixed bottom-0 w-full max-w-[430px] backdrop-blur-xl border-t min-h-[64px] py-1.5 pb-[max(env(safe-area-inset-bottom,0px),6px)] px-2 flex items-center justify-around z-40 transition-colors duration-200 ${
+          <nav className={`fixed z-40 flex items-center justify-around transition-all duration-200 backdrop-blur-2xl ${
             isFamApp
-              ? 'bg-[#101012]/95 border-[#2A2A2D] shadow-[0_-8px_30px_rgba(0,0,0,0.65)]'
+              ? 'bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[406px] rounded-[26px] bg-[#121218]/92 border border-white/[0.12] px-2 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_44px_rgba(0,0,0,0.9)]'
               : isDark 
-              ? 'bg-[#0D1322]/95 border-slate-800/80 shadow-[0_-4px_30px_rgba(0,0,0,0.5)]' 
-              : 'bg-white/95 border-purple-100/90 shadow-[0_-4px_25px_rgba(109,40,217,0.09)]'
+              ? 'bottom-0 w-full max-w-[430px] border-t min-h-[64px] py-1.5 pb-[max(env(safe-area-inset-bottom,0px),6px)] px-2 bg-[#0D1322]/95 border-slate-800/80 shadow-[0_-4px_30px_rgba(0,0,0,0.5)]' 
+              : 'bottom-0 w-full max-w-[430px] border-t min-h-[64px] py-1.5 pb-[max(env(safe-area-inset-bottom,0px),6px)] px-2 bg-white/95 border-purple-100/90 shadow-[0_-4px_25px_rgba(109,40,217,0.09)]'
           }`}>
             {navItems.map((item) => {
               const IconComp = item.IconComponent;
@@ -316,14 +316,14 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                 <NavLink
                   key={item.label}
                   to={item.to}
-                  className={`flex flex-col items-center justify-center py-1 px-3 rounded-2xl transition-all duration-200 group ${
-                    isActive
-                      ? isFamApp
-                        ? 'scale-105 bg-[#FFAD00]/12'
-                        : 'scale-105'
-                      : isFamApp
-                        ? 'opacity-80 hover:opacity-100 active:scale-95'
-                        : 'opacity-70 hover:opacity-100'
+                  className={`flex flex-col items-center justify-center transition-all duration-200 group ${
+                    isFamApp
+                      ? isActive
+                        ? 'px-3.5 py-1.5 rounded-2xl bg-[#FFAD00]/16 border border-[#FFAD00]/35 scale-[1.03]'
+                        : 'px-3 py-1.5 rounded-2xl opacity-75 hover:opacity-100 active:scale-95'
+                      : isActive
+                        ? 'py-1 px-3 rounded-2xl scale-105'
+                        : 'py-1 px-3 rounded-2xl opacity-70 hover:opacity-100'
                   }`}
                 >
                   <div className="mb-0.5">

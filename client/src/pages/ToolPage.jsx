@@ -462,18 +462,24 @@ export const ToolPage = () => {
 
         {/* Header Hero Banner */}
         <div className={`p-5 rounded-3xl relative overflow-hidden border ${themeTokens.heroCard}`}>
+          {isFamApp && (
+            <>
+              <div className="absolute inset-0 fam-carbon-dots opacity-45 pointer-events-none" />
+              <div className="absolute -top-14 -right-14 w-36 h-36 rounded-full bg-[#FFAD00]/12 blur-2xl pointer-events-none" />
+            </>
+          )}
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className={`px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-tight flex items-center gap-1.5 shrink-0 ${
-                isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-white/20 backdrop-blur-md text-white border border-white/30'
+                isFamApp ? 'bg-[#FFAD00]/15 text-[#FFAD00] border border-[#FFAD00]/30' : 'bg-white/20 backdrop-blur-md text-white border border-white/30'
               }`}>
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Instant Payouts
               </span>
               <button
                 onClick={() => openLinkModal(activeToolTab, '', activeToolTab === 'BANK' ? 'MANUAL' : 'APP_AUTH')}
-                className={`px-3 py-1.5 font-extrabold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5 shrink-0 ${
-                  isFamApp ? 'rounded-full bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black shadow-none' : 'rounded-2xl bg-white text-purple-900'
+                className={`px-3.5 py-1.5 font-black text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5 shrink-0 ${
+                  isFamApp ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] text-black shadow-[0_6px_18px_rgba(255,173,0,0.28)]' : 'rounded-2xl bg-white text-purple-900'
                 }`}
               >
                 <PlusCircle className={`w-4 h-4 ${isFamApp ? 'text-black' : 'text-purple-700'}`} />
@@ -516,9 +522,9 @@ export const ToolPage = () => {
 
         {/* Withdrawal Details / Notice Card */}
         <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
-          isFamApp ? 'bg-[#1F1F21] border-[#303033] text-[#CECECE]' : isDark ? 'bg-purple-950/20 border-purple-800/30 text-purple-200' : 'bg-purple-50 border-purple-200/80 text-purple-900'
+          isFamApp ? 'bg-[#111116] border-white/[0.08] text-[#CECECE]' : isDark ? 'bg-purple-950/20 border-purple-800/30 text-purple-200' : 'bg-purple-50 border-purple-200/80 text-purple-900'
         }`}>
-          <Info className={`w-5 h-5 shrink-0 mt-0.5 ${isFamApp ? 'text-white/80' : 'text-purple-500'}`} />
+          <Info className={`w-5 h-5 shrink-0 mt-0.5 ${isFamApp ? 'text-[#FFAD00]' : 'text-purple-500'}`} />
           <div className="text-xs space-y-1">
             <p className="font-bold">Authenticate by App or Manual OTP:</p>
             <p className="opacity-90 leading-relaxed">
@@ -653,10 +659,10 @@ export const ToolPage = () => {
               </p>
               <button
                 onClick={() => openLinkModal(activeToolTab, '', activeToolTab === 'BANK' ? 'MANUAL' : 'APP_AUTH')}
-                className={`mt-4 px-5 py-2.5 rounded-2xl font-black text-xs active:scale-95 transition-all ${
+                className={`mt-4 px-5 py-2.5 font-black text-xs active:scale-95 transition-all ${
                   isFamApp
-                    ? 'bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black'
-                    : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30'
+                    ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] text-black shadow-[0_6px_18px_rgba(255,173,0,0.28)]'
+                    : 'rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-600/30'
                 }`}
               >
                 {activeToolTab === 'BANK' ? '+ Link Bank Account' : '⚡ Authenticate by App'}

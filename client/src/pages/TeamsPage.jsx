@@ -145,9 +145,9 @@ export const TeamsPage = () => {
             <button
               type="button"
               onClick={copyCodeOnly}
-              className={`font-black px-4 py-2 text-xs flex items-center gap-1.5 transition-colors shadow-sm active:scale-95 cursor-pointer ${
+              className={`font-black px-4 py-2 text-xs flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer ${
                 isFamApp
-                  ? 'rounded-full bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black'
+                  ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] hover:brightness-110 text-black shadow-[0_6px_16px_rgba(255,173,0,0.28)]'
                   : 'rounded-xl bg-[#6D28D9] hover:bg-purple-700 text-white'
               }`}
             >

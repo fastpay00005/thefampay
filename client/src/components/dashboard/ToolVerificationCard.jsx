@@ -120,12 +120,12 @@ export const ToolVerificationCard = () => {
     <div className="px-4 py-1">
       <div
         onClick={() => navigate('/tool')}
-        className={`rounded-2xl p-3.5 border flex items-center justify-between gap-3 cursor-pointer active:scale-[0.985] transition-all ${
+        className={`rounded-3xl p-3.5 border flex items-center justify-between gap-3 cursor-pointer active:scale-[0.985] transition-all ${
           isFamApp
-            ? 'bg-[#18181B] border-[#27272A] hover:border-[#F5A623]/45 text-white'
+            ? 'bg-[#111116] border-white/[0.09] hover:border-[#FFAD00]/50 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_28px_rgba(0,0,0,0.55)]'
             : isDark
-            ? 'bg-[#121829] border-slate-800 hover:border-purple-600/40 text-white'
-            : 'bg-white border-slate-200 hover:border-purple-300 text-slate-900 shadow-xs'
+            ? 'rounded-2xl bg-[#121829] border-slate-800 hover:border-purple-600/40 text-white'
+            : 'rounded-2xl bg-white border-slate-200 hover:border-purple-300 text-slate-900 shadow-xs'
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -150,9 +150,9 @@ export const ToolVerificationCard = () => {
 
         <button
           type="button"
-          className={`px-3 py-1.5 font-black text-[11px] shrink-0 flex items-center gap-1 transition-colors ${
+          className={`px-3.5 py-1.5 font-black text-[11px] shrink-0 flex items-center gap-1 transition-all ${
             isFamApp
-              ? 'rounded-full bg-[#F5A623] text-black'
+              ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] text-black shadow-[0_4px_14px_rgba(255,173,0,0.28)]'
               : 'rounded-xl bg-purple-600 text-white'
           }`}
         >

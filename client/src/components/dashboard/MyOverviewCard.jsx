@@ -30,15 +30,18 @@ export const MyOverviewCard = () => {
 
       {/* 2-Card Grid */}
       <div className="grid grid-cols-2 gap-3">
-        {/* Card 1: Total Deposits with 3D Golden Money Pot */}
+        {/* Card 1: Total Deposits */}
         <div 
           onClick={() => navigate('/deposit')}
-          className={`p-3.5 rounded-2xl border cursor-pointer transition-all duration-150 group flex flex-col justify-between overflow-hidden ${themeTokens.cardInteractive}`}
+          className={`p-3.5 rounded-3xl border cursor-pointer transition-all duration-150 group flex flex-col justify-between overflow-hidden relative ${themeTokens.cardInteractive}`}
         >
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-            isFamApp ? 'bg-white/[0.07] border border-white/[0.1] text-white group-hover:text-[#FFAD00]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-[#F8F5FF] border border-purple-100/80'
+          {isFamApp && (
+            <div className="absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#FFAD00]/10 blur-xl pointer-events-none" />
+          )}
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors relative z-10 ${
+            isFamApp ? 'bg-[#FFAD00]/15 border border-[#FFAD00]/30 text-[#FFAD00]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-[#F8F5FF] border border-purple-100/80'
           }`}>
-            {isFamApp ? <ArrowDownLeft className="w-5 h-5 stroke-[2.2]" /> : <MoneyBag3D className="w-8 h-8" />}
+            {isFamApp ? <ArrowDownLeft className="w-5 h-5 stroke-[2.4]" /> : <MoneyBag3D className="w-8 h-8" />}
           </div>
 
           <div className="mt-2.5">
@@ -55,15 +58,18 @@ export const MyOverviewCard = () => {
           </div>
         </div>
 
-        {/* Card 2: Total Earnings with 3D Glossy Trend Chart */}
+        {/* Card 2: Total Earnings */}
         <div 
           onClick={() => navigate('/assets')}
-          className={`p-3.5 rounded-2xl border cursor-pointer transition-all duration-150 group flex flex-col justify-between overflow-hidden ${themeTokens.cardInteractive}`}
+          className={`p-3.5 rounded-3xl border cursor-pointer transition-all duration-150 group flex flex-col justify-between overflow-hidden relative ${themeTokens.cardInteractive}`}
         >
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${
-            isFamApp ? 'bg-white/[0.07] border border-white/[0.1] text-white group-hover:text-[#02B377]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-emerald-50/80 border border-emerald-100/80'
+          {isFamApp && (
+            <div className="absolute -top-8 -right-8 w-20 h-20 rounded-full bg-[#02B377]/12 blur-xl pointer-events-none" />
+          )}
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors relative z-10 ${
+            isFamApp ? 'bg-[#02B377]/15 border border-[#02B377]/30 text-[#4FD6A8]' : isDark ? 'bg-slate-900/80 border border-slate-800' : 'bg-emerald-50/80 border border-emerald-100/80'
           }`}>
-            {isFamApp ? <TrendingUp className="w-5 h-5 stroke-[2.2]" /> : <ChartTrend3D className="w-8 h-8" />}
+            {isFamApp ? <TrendingUp className="w-5 h-5 stroke-[2.4]" /> : <ChartTrend3D className="w-8 h-8" />}
           </div>
 
           <div className="mt-2.5">

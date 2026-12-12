@@ -71,15 +71,15 @@ export const DailyLadderCard = () => {
 
   return (
     <div className="px-4 py-1.5">
-      <div className={`p-4 rounded-2xl border relative overflow-hidden transition-all duration-150 ${themeTokens.card}`}>
+      <div className={`p-4 rounded-3xl border relative overflow-hidden transition-all duration-150 ${themeTokens.card}`}>
         
         {/* Header with Live Midnight Countdown */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-              isFamApp ? 'bg-white/10 text-white border border-white/15' : isDark ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-100 text-amber-600'
+              isFamApp ? 'bg-[#FFAD00]/15 text-[#FFAD00] border border-[#FFAD00]/30' : isDark ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-100 text-amber-600'
             }`}>
-              <Flame className={`w-4 h-4 ${isFamApp ? 'text-white' : 'text-amber-500'}`} />
+              <Flame className="w-4 h-4 text-amber-500" />
             </div>
             <h3 className={`text-sm font-black tracking-tight ${
               isDark ? 'text-white' : 'text-slate-900'
@@ -89,14 +89,14 @@ export const DailyLadderCard = () => {
           </div>
 
           {/* Midnight Countdown Pill */}
-          <div className={`flex items-center gap-1.5 px-3 py-1 rounded-xl border text-[11px] font-black ${
+          <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-black ${
             isFamApp
-              ? 'bg-[#141416] border-white/15 text-white/90'
+              ? 'bg-[#FFAD00]/12 border-[#FFAD00]/30 text-[#FFAD00]'
               : isDark 
-              ? 'bg-purple-950/60 border-purple-800/50 text-purple-300' 
-              : 'bg-purple-100/90 border-purple-200/90 text-[#6D28D9]'
+              ? 'rounded-xl bg-purple-950/60 border-purple-800/50 text-purple-300' 
+              : 'rounded-xl bg-purple-100/90 border-purple-200/90 text-[#6D28D9]'
           }`}>
-            <Clock className={`w-3.5 h-3.5 stroke-[2.5] ${isFamApp ? 'text-white/80' : 'text-purple-600 dark:text-purple-400'}`} />
+            <Clock className={`w-3.5 h-3.5 stroke-[2.5] ${isFamApp ? 'text-[#FFAD00]' : 'text-purple-600 dark:text-purple-400'}`} />
             <span className="font-mono">{formatCountdown(secondsUntilMidnight)}</span>
           </div>
         </div>
@@ -131,8 +131,8 @@ export const DailyLadderCard = () => {
               className={`py-2 px-1 sm:p-2.5 rounded-2xl border transition-all overflow-hidden ${
                 isFamApp
                   ? idx === 3
-                    ? 'bg-[#1B1B20] border-white/25'
-                    : 'bg-[#141416] border-[#2D2D32]'
+                    ? 'bg-gradient-to-b from-[#2A1F0B] to-[#131008] border-[#FFAD00]/50 shadow-[0_0_16px_rgba(255,173,0,0.12)]'
+                    : 'bg-[#0B0B0F] border-white/[0.08]'
                   : isDark ? t.darkBg : t.lightBg
               }`}
             >

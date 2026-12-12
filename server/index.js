@@ -99,6 +99,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 dotenv.config();
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 5000;
 
 app.use(cors({
@@ -259,8 +260,15 @@ function assertSelfOrAdmin(req, res, targetUserId) {
   return false;
 }
 
-// Initialize Supabase Storage and Check SQL Schema on startup
-initStorage().then(() => checkSqlTables());
+// Check SQL schema first so sqlTablesAvailable is resolved before Storage fallback
+const dbReadyPromise = checkSqlTables().then(() => initStorage());
+
+app.use(async (req, res, next) => {
+  if (req.path !== '/api/health') {
+    await dbReadyPromise.catch(() => {});
+  }
+  next();
+});
 
 // Multer memory storage for direct streaming to Supabase Storage
 const upload = multer({
@@ -781,8 +789,8 @@ app.post('/api/auth/login', authRateLimiter, async (req, res) => {
     return res.status(403).json({ success: false, message: 'This account has been suspended. Please contact customer support.' });
   }
 
-  // Grant 1-time welcome free spin if not yet granted
-  if (!user.welcomeSpinGranted) {
+  // Grant 1-time welcome free spin for standard users only
+  if (!user.welcomeSpinGranted && !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role)) {
     try {
       const appSettings = await getAppSettings();
       const spinSettings = appSettings?.spin;
@@ -4061,6 +4069,7 @@ app.listen(PORT, '0.0.0.0', async () => {
   console.log(`===================================================`);
 
   try {
+    await dbReadyPromise.catch(() => {});
     const currentSettings = await getAppSettings();
     if (!currentSettings?.general?.adminCredentialsCustomized) {
       const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@thefampay.com').trim().toLowerCase();

@@ -5,22 +5,40 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL
 
 async function safeFetchJson(url, options = {}) {
   try {
+    const isAdminUrl = String(url).includes('/api/admin/') || String(url).includes('/admin/');
     const adminToken = localStorage.getItem('fampay_admin_token') || '';
     const userToken = localStorage.getItem('fampay_token') || '';
 
     const headers = {
       ...(options.headers || {}),
       ...(adminToken ? { 'X-Admin-Token': adminToken } : {}),
-      ...(userToken ? { 'Authorization': `Bearer ${userToken}` } : {})
+      ...(isAdminUrl
+        ? (adminToken ? { 'Authorization': `Bearer ${adminToken}` } : {})
+        : (userToken ? { 'Authorization': `Bearer ${userToken}` } : {}))
     };
 
     const res = await fetch(url, { ...options, headers });
     const text = await res.text();
+    let parsed;
     try {
-      return JSON.parse(text);
+      parsed = JSON.parse(text);
     } catch {
-      return { success: false, message: text || `Server error (${res.status})` };
+      parsed = { success: false, message: text || `Server error (${res.status})` };
     }
+
+    if (
+      isAdminUrl &&
+      (res.status === 401 ||
+        (res.status === 403 && /Invalid or expired administrative security credentials/i.test(parsed?.message || '')))
+    ) {
+      localStorage.removeItem('fampay_admin_token');
+      localStorage.removeItem('fampay_admin_user');
+      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin') && window.location.pathname !== '/admin/login') {
+        window.location.replace('/admin/login');
+      }
+    }
+
+    return parsed;
   } catch (err) {
     console.error('[Network Error]:', err);
     return { success: false, message: 'Server communication error. Check connection.' };

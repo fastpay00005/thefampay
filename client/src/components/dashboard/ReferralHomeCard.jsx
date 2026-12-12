@@ -29,21 +29,21 @@ export const ReferralHomeCard = () => {
 
   return (
     <div className="px-4 py-1.5">
-      <div className={`p-4 rounded-2xl border relative overflow-hidden transition-all duration-150 ${
+      <div className={`p-4 rounded-3xl border relative overflow-hidden transition-all duration-150 ${
         isFamApp
-          ? 'bg-gradient-to-br from-[#212126] via-[#17171A] to-[#101012] border-[#323238] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_10px_28px_rgba(0,0,0,0.45)]'
+          ? 'bg-gradient-to-br from-[#231B0E] via-[#131216] to-[#0B0B0E] border-[#FFAD00]/30 text-white shadow-[inset_0_1px_0_rgba(255,173,0,0.22),0_14px_32px_rgba(0,0,0,0.65)]'
           : isDark 
-          ? 'bg-gradient-to-br from-[#1E1138] via-[#28154C] to-[#130A24] border-purple-500/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.45)]' 
-          : 'bg-gradient-to-br from-[#3B1278] via-[#531CA8] to-[#280954] border-purple-400/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_26px_rgba(76,29,149,0.22)]'
+          ? 'rounded-2xl bg-gradient-to-br from-[#1E1138] via-[#28154C] to-[#130A24] border-purple-500/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_28px_rgba(0,0,0,0.45)]' 
+          : 'rounded-2xl bg-gradient-to-br from-[#3B1278] via-[#531CA8] to-[#280954] border-purple-400/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_10px_26px_rgba(76,29,149,0.22)]'
       }`}>
         {/* Subtle metallic top rim & corner sheen */}
         <div className={`absolute top-0 inset-x-0 h-[1px] pointer-events-none ${
           isFamApp
-            ? 'bg-gradient-to-r from-transparent via-white/25 to-transparent'
+            ? 'bg-gradient-to-r from-transparent via-[#FFAD00]/60 to-transparent'
             : 'bg-gradient-to-r from-transparent via-white/35 to-transparent'
         }`} />
         <div className={`absolute -top-14 -right-14 w-36 h-36 rounded-full blur-2xl pointer-events-none ${
-          isFamApp ? 'bg-white/5' : 'bg-purple-300/12'
+          isFamApp ? 'bg-[#FFAD00]/15' : 'bg-purple-300/12'
         }`} />
 
         <div className="relative z-10">
@@ -51,19 +51,19 @@ export const ReferralHomeCard = () => {
             <div className="flex items-center gap-2">
               <div className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
                 isFamApp
-                  ? 'bg-white/10 border-white/15 text-white'
+                  ? 'bg-[#FFAD00]/15 border-[#FFAD00]/35 text-[#FFAD00]'
                   : 'bg-white/12 border-white/15 text-amber-300'
               }`}>
                 <Gift className="w-3.5 h-3.5" />
               </div>
               <h3 className="text-sm font-black tracking-tight text-white">
-                Invite &amp; Earn <span className={isFamApp ? 'text-white' : 'text-amber-300'}>30%</span>
+                Invite &amp; Earn <span className={isFamApp ? 'text-[#FFAD00]' : 'text-amber-300'}>30%</span>
               </h3>
             </div>
             <button 
               onClick={() => navigate('/teams')}
               className={`text-xs font-bold flex items-center gap-0.5 transition-colors ${
-                isFamApp ? 'text-white/80 hover:text-[#F5A623]' : 'text-purple-200 hover:text-white'
+                isFamApp ? 'text-[#FFAD00]/90 hover:text-[#FFAD00]' : 'text-purple-200 hover:text-white'
               }`}
             >
               Network <ArrowRight className="w-3 h-3" />
@@ -74,7 +74,7 @@ export const ReferralHomeCard = () => {
             isFamApp ? 'text-[#B4B4BC]' : 'text-purple-100/85'
           }`}>
             Lifetime rewards:{' '}
-            <span className={`font-bold ${isFamApp ? 'text-white' : 'text-amber-300'}`}>L1: 30%</span>
+            <span className={`font-bold ${isFamApp ? 'text-[#FFAD00]' : 'text-amber-300'}`}>L1: 30%</span>
             <span className="mx-1.5 opacity-40">•</span>
             <span className="text-white/90 font-semibold">L2: 10%</span>
             <span className="mx-1.5 opacity-40">•</span>
@@ -82,10 +82,10 @@ export const ReferralHomeCard = () => {
           </p>
 
           {/* Premium Brushed-Glass Code Strip */}
-          <div className={`p-2 rounded-xl border flex items-center justify-between gap-2 ${
+          <div className={`p-2 rounded-2xl border flex items-center justify-between gap-2 ${
             isFamApp
-              ? 'bg-[#101013]/90 border-[#2D2D34]'
-              : 'bg-black/25 backdrop-blur-md border-white/15'
+              ? 'bg-[#09090C]/90 border-white/[0.1]'
+              : 'rounded-xl bg-black/25 backdrop-blur-md border-white/15'
           }`}>
             <div className="pl-1.5 min-w-0">
               <span className={`text-[9.5px] uppercase tracking-wider font-bold block leading-none ${
@@ -101,7 +101,7 @@ export const ReferralHomeCard = () => {
                 onClick={handleCopyCode}
                 className={`px-3 py-1.5 font-extrabold text-xs active:scale-95 transition-all flex items-center gap-1 ${
                   isFamApp
-                    ? 'rounded-full bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black shadow-sm'
+                    ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] hover:brightness-110 text-black shadow-[0_4px_14px_rgba(255,173,0,0.28)]'
                     : 'rounded-lg bg-white hover:bg-purple-50 text-[#3B1278] shadow-sm'
                 }`}
               >
@@ -113,7 +113,7 @@ export const ReferralHomeCard = () => {
                 onClick={handleWhatsAppShare}
                 className={`px-3 py-1.5 font-extrabold text-xs active:scale-95 transition-all flex items-center gap-1 ${
                   isFamApp
-                    ? 'rounded-full bg-[#242429] hover:bg-[#2E2E35] text-[#4FD6A8] border border-[#35353D]'
+                    ? 'rounded-full bg-[#0E1915] hover:bg-[#13241E] text-[#4FD6A8] border border-[#02B377]/45'
                     : 'rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white shadow-sm'
                 }`}
                 title="Share on WhatsApp"

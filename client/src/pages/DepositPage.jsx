@@ -306,11 +306,11 @@ export const DepositPage = () => {
   const visiblePackages = depositRail === 'INR' ? inrPackages : cryptoPackages;
 
   const cardBg = isFamApp
-    ? isDark ? 'bg-[#17171f] border-white/10 text-white' : 'bg-white border-amber-200/70 text-slate-900 shadow-sm'
+    ? 'bg-[#111116] border-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_28px_rgba(0,0,0,0.55)]'
     : isDark ? 'bg-[#121829] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-sm';
 
   const accentBtn = isFamApp
-    ? 'bg-white hover:bg-[#F5A623] active:bg-[#F5A623] text-black font-black shadow-sm transition-colors'
+    ? 'rounded-full bg-gradient-to-r from-[#FFAD00] via-[#FF9900] to-[#F97316] hover:brightness-110 text-[#070709] font-black shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_22px_rgba(255,173,0,0.28)] transition-all'
     : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black shadow-lg shadow-blue-600/25';
 
   const selectedToolObj = allowedPayTools.find(t => t.name === activeOrder?.selectedTool) || allowedPayTools[0];
@@ -322,7 +322,7 @@ export const DepositPage = () => {
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-md shrink-0 ${
-              isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-blue-600/15 text-blue-500'
+              isFamApp ? 'bg-[#FFAD00]/15 text-[#FFAD00] border border-[#FFAD00]/30' : 'bg-blue-600/15 text-blue-500'
             }`}>
               <ArrowDownLeft className="w-5 h-5" />
             </div>

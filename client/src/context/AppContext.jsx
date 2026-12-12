@@ -378,7 +378,9 @@ export const AppProvider = ({ children }) => {
   useEffect(() => {
     // Initial fetch
     fetchGlobalConfig();
-    if (user?.id) {
+    if (window.location.pathname.startsWith('/admin') && localStorage.getItem('fampay_admin_token')) {
+      loadAdminData();
+    } else if (user?.id) {
       refreshUserData(user.id);
     }
 
@@ -845,7 +847,7 @@ export const AppProvider = ({ children }) => {
       if (usersRes.status === 'fulfilled' && usersRes.value?.success) {
         setAllUsers(usersRes.value.users || []);
       }
-      if (txRes.status === 'fulfilled' && txRes.value?.success && !window.location.pathname.startsWith('/admin')) {
+      if (txRes.status === 'fulfilled' && txRes.value?.success) {
         setTransactions(txRes.value.transactions || []);
       }
       if (tasksRes.status === 'fulfilled' && tasksRes.value?.success) {

@@ -58,10 +58,11 @@ export const AdminLayout = ({ children }) => {
   };
 
   useEffect(() => {
+    loadAdminData();
     fetchAdminNotifs(true);
     const timer = setInterval(() => fetchAdminNotifs(false), 8000);
     return () => clearInterval(timer);
-  }, []);
+  }, [loadAdminData]);
 
   const handleOpenNotifDetail = async (notif) => {
     setInspectedNotif(notif);
@@ -95,6 +96,7 @@ export const AdminLayout = ({ children }) => {
 
   const handleAdminLogout = () => {
     localStorage.removeItem('fampay_admin_token');
+    localStorage.removeItem('fampay_admin_user');
     navigate('/admin/login');
   };
 

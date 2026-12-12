@@ -44,13 +44,13 @@ export const EarningsPeriodCard = () => {
 
   return (
     <div className="px-4 py-1.5">
-      <div className={`p-4 rounded-2xl border transition-all duration-150 ${themeTokens.card}`}>
+      <div className={`p-4 rounded-3xl border transition-all duration-150 ${themeTokens.card}`}>
         
         {/* Header & 3-Period Toggle */}
         <div className="flex items-center justify-between mb-3.5">
           <div className="flex items-center gap-2">
             <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-              isFamApp ? 'bg-white/10 text-white border border-white/15' : isDark ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-[#6D28D9]'
+              isFamApp ? 'bg-[#02B377]/15 text-[#4FD6A8] border border-[#02B377]/30' : isDark ? 'bg-purple-500/20 text-purple-400' : 'bg-purple-100 text-[#6D28D9]'
             }`}>
               <TrendingUp className="w-4 h-4 stroke-[2.5]" />
             </div>
@@ -112,18 +112,18 @@ export const EarningsPeriodCard = () => {
           {/* Commission */}
           <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all ${
             isFamApp
-              ? 'bg-[#141416] border-[#303033]'
+              ? 'bg-[#0C0C10] border-white/[0.08]'
               : isDark 
               ? 'bg-[#1E1238] border-purple-800/60' 
               : 'bg-[#FAF5FF] border-[#E9D5FF] shadow-xs'
           }`}>
             <span className={`text-[10px] sm:text-[11px] font-bold block leading-tight ${
-              isFamApp ? 'text-[#CECECE]' : isDark ? 'text-purple-300' : 'text-purple-700'
+              isFamApp ? 'text-[#A1A1AA]' : isDark ? 'text-purple-300' : 'text-purple-700'
             }`}>
               Commission
             </span>
             <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight ${
-              isFamApp ? 'text-white' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+              isFamApp ? 'text-sky-400' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
             }`}>
               ₹{teamCommission}
             </span>
@@ -132,13 +132,13 @@ export const EarningsPeriodCard = () => {
           {/* Deposit Bonus */}
           <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all ${
             isFamApp
-              ? 'bg-[#141416] border-[#303033]'
+              ? 'bg-[#0C0C10] border-[#02B377]/20'
               : isDark 
               ? 'bg-[#0F1B2E] border-blue-800/60' 
               : 'bg-[#EFF6FF] border-[#BFDBFE] shadow-xs'
           }`}>
             <span className={`text-[10px] sm:text-[11px] font-bold block leading-tight ${
-              isFamApp ? 'text-[#CECECE]' : isDark ? 'text-blue-300' : 'text-blue-700'
+              isFamApp ? 'text-[#A1A1AA]' : isDark ? 'text-blue-300' : 'text-blue-700'
             }`}>
               Deposit Bonus
             </span>
@@ -152,18 +152,18 @@ export const EarningsPeriodCard = () => {
           {/* Trade Profit */}
           <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all ${
             isFamApp
-              ? 'bg-[#141416] border-[#303033]'
+              ? 'bg-[#0C0C10] border-[#FFAD00]/20'
               : isDark 
               ? 'bg-[#24170B] border-amber-800/60' 
               : 'bg-[#FFFBEB] border-[#FDE68A] shadow-xs'
           }`}>
             <span className={`text-[10px] sm:text-[11px] font-bold block leading-tight ${
-              isFamApp ? 'text-[#CECECE]' : isDark ? 'text-amber-300' : 'text-amber-700'
+              isFamApp ? 'text-[#A1A1AA]' : isDark ? 'text-amber-300' : 'text-amber-700'
             }`}>
               Trade Profit
             </span>
             <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight ${
-              isFamApp ? 'text-[#FBAF03]' : isDark ? 'text-amber-400' : 'text-[#D97706]'
+              isFamApp ? 'text-[#FFAD00]' : isDark ? 'text-amber-400' : 'text-[#D97706]'
             }`}>
               ₹{tradeEarnings}
             </span>

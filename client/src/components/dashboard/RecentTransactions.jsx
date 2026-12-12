@@ -101,8 +101,8 @@ export const RecentTransactions = () => {
         </button>
       </div>
 
-      <div className={`rounded-2xl border overflow-hidden divide-y transition-all ${cardStyle} ${
-        isFamApp ? 'divide-[#27272A]' : isDark ? 'divide-slate-800/80' : 'divide-slate-100'
+      <div className={`rounded-3xl border overflow-hidden divide-y transition-all ${cardStyle} ${
+        isFamApp ? 'divide-white/[0.07]' : isDark ? 'divide-slate-800/80' : 'divide-slate-100'
       }`}>
         {transactions.length === 0 ? (
           <div className={`py-8 px-4 text-center text-xs font-medium ${isFamApp ? 'text-[#A1A1AA]' : 'text-slate-400'}`}>

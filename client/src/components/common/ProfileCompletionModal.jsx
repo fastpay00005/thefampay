@@ -12,8 +12,13 @@ export const ProfileCompletionModal = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Only apply to logged-in users who are not Admin
-    if (!user?.isLoggedIn || !user?.id || user?.role === 'ADMIN') {
+    // Only apply to logged-in non-admin users outside the /admin portal
+    if (
+      !user?.isLoggedIn ||
+      !user?.id ||
+      ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user?.role) ||
+      (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin'))
+    ) {
       setIsOpen(false);
       return;
     }

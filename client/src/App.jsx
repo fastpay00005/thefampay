@@ -29,6 +29,7 @@ import { AuthCallbackPage } from './pages/AuthCallbackPage';
 
 // Standalone Dedicated Admin Portal
 import { AdminRoute } from './admin/components/AdminRoute';
+import { AdminThemeProvider } from './admin/context/AdminThemeContext';
 import { AdminLoginPage } from './admin/pages/AdminLoginPage';
 import { AdminOverviewPage } from './admin/pages/AdminOverviewPage';
 import { AdminUsersPage } from './admin/pages/AdminUsersPage';
@@ -136,7 +137,7 @@ export default function App() {
             {/* ========================================= */}
             {/* 3. DEDICATED STANDALONE ADMIN PORTAL      */}
             {/* ========================================= */}
-            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin/login" element={<AdminThemeProvider><AdminLoginPage /></AdminThemeProvider>} />
             <Route element={<AdminRoute />}>
               <Route path="/admin" element={<AdminOverviewPage />} />
               <Route path="/admin/users" element={<AdminUsersPage />} />

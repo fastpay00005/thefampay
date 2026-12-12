@@ -437,9 +437,13 @@ export async function getAllUsers() {
   if (sqlTablesAvailable) {
     const { data, error } = await supabase.from('users').select('*').order('created_at', { ascending: false });
     if (!error && data) {
+      const settings = await getAppSettings().catch(() => ({}));
+      const rbacMeta = settings?.user_rbac_meta || dbState.settings?.user_rbac_meta || {};
+
       const mapped = data.map(u => {
         const isPaused = u.account_paused !== undefined ? Boolean(u.account_paused) : (u.status === 'paused');
         const fallbackUser = dbState.users.find(du => du.id === u.id || du.uid === u.uid) || {};
+        const meta = rbacMeta[u.id] || {};
         const code = u.referral_code || fallbackUser.referralCode || `FP${Math.floor(100000 + Math.random() * 900000)}`;
         const directDownlineCount = data.filter(other => other.referred_by && other.referred_by.toUpperCase() === code.toUpperCase()).length;
 
@@ -451,6 +455,9 @@ export async function getAllUsers() {
           mobile: u.mobile,
           password: u.password,
           role: u.role,
+          permissions: Array.isArray(u.permissions) ? u.permissions : (Array.isArray(meta.permissions) ? meta.permissions : fallbackUser.permissions),
+          managedById: u.managed_by_id || meta.managedById || fallbackUser.managedById || null,
+          pendingBalance: Number(meta.pendingBalance ?? fallbackUser.pendingBalance ?? 0),
           inrBalance: Number(u.inr_balance || 0),
           usdtBalance: Number(u.usdt_balance || 0),
           tokenBalance: Number(u.token_balance || fallbackUser.tokenBalance || 0),
@@ -467,13 +474,18 @@ export async function getAllUsers() {
           referralCode: code,
           referredBy: u.referred_by || fallbackUser.referredBy || null,
           referralCount: directDownlineCount || fallbackUser.referralCount || 0,
-          referralEarnings: Number(fallbackUser.referralEarnings || 0),
+          referralBonus: Number(meta.referralBonus ?? fallbackUser.referralBonus ?? 0),
+          referralEarnings: Number(meta.referralEarnings ?? fallbackUser.referralEarnings ?? 0),
           upiId: u.upi_id || fallbackUser.upiId || '',
           avatar: fallbackUser.avatar || 'avatar-1',
           status: isPaused && u.status === 'active' ? 'paused' : (u.status || 'active'),
           createdAt: u.created_at
         };
       });
+      if (!mapped.some(u => u.id === 'USR-ADMIN')) {
+        const defaultAdmin = dbState.users.find(u => u.id === 'USR-ADMIN');
+        if (defaultAdmin) mapped.unshift(defaultAdmin);
+      }
       cache.users.data = mapped;
       cache.users.lastFetched = Date.now();
       return mapped;
@@ -569,9 +581,20 @@ export async function createNewUser(userData) {
     referredBy: validReferredBy,
     referralCount: 0,
     referralEarnings: 0,
+    permissions: Array.isArray(userData.permissions) ? userData.permissions : undefined,
+    managedById: userData.managedById || null,
     status: 'active',
     createdAt: new Date().toISOString()
   };
+
+  if (newUser.permissions || newUser.managedById) {
+    await updateAppSetting('user_rbac_meta', {
+      [newUser.id]: {
+        ...(newUser.permissions ? { permissions: newUser.permissions } : {}),
+        ...(newUser.managedById ? { managedById: newUser.managedById } : {})
+      }
+    }).catch(() => {});
+  }
 
   if (sqlTablesAvailable) {
     try {
@@ -660,9 +683,34 @@ export async function updateUserRecord(id, updates) {
 
   Object.assign(user, updates);
 
+  if (
+    updates.permissions !== undefined ||
+    updates.managedById !== undefined ||
+    updates.pendingBalance !== undefined ||
+    updates.referralBonus !== undefined ||
+    updates.referralEarnings !== undefined
+  ) {
+    const curSettings = await getAppSettings().catch(() => ({}));
+    const prevMeta = curSettings?.user_rbac_meta?.[user.id] || {};
+    await updateAppSetting('user_rbac_meta', {
+      [user.id]: {
+        ...prevMeta,
+        ...(updates.permissions !== undefined ? { permissions: updates.permissions } : {}),
+        ...(updates.managedById !== undefined ? { managedById: updates.managedById } : {}),
+        ...(updates.pendingBalance !== undefined ? { pendingBalance: Number(updates.pendingBalance) } : {}),
+        ...(updates.referralBonus !== undefined ? { referralBonus: Number(updates.referralBonus) } : {}),
+        ...(updates.referralEarnings !== undefined ? { referralEarnings: Number(updates.referralEarnings) } : {})
+      }
+    }).catch(() => {});
+  }
+
   if (sqlTablesAvailable) {
     try {
       const sqlUpdates = {};
+      if (updates.fullName !== undefined) sqlUpdates.full_name = updates.fullName;
+      if (updates.email !== undefined) sqlUpdates.email = updates.email;
+      if (updates.mobile !== undefined) sqlUpdates.mobile = updates.mobile;
+      if (updates.role !== undefined) sqlUpdates.role = updates.role;
       if (updates.inrBalance !== undefined) sqlUpdates.inr_balance = Number(updates.inrBalance);
       if (updates.usdtBalance !== undefined) sqlUpdates.usdt_balance = Number(updates.usdtBalance);
       if (updates.tokenBalance !== undefined) sqlUpdates.token_balance = Number(updates.tokenBalance);
