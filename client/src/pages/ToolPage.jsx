@@ -5,7 +5,6 @@ import { ModalPortal } from '../components/common/ModalPortal';
 import { apiService } from '../services/apiService';
 import { playFamPayChime } from '../utils/soundEffects';
 import {
-  ShieldCheck,
   Plus,
   CheckCircle2,
   Clock,
@@ -15,6 +14,10 @@ import {
   KeyRound,
   Star,
   ArrowLeft,
+  ChevronRight,
+  Copy,
+  Check,
+  X,
   ExternalLink,
   Trash2,
   RefreshCw,
@@ -35,6 +38,10 @@ export const ToolPage = () => {
   const [appAuthMode, setAppAuthMode] = useState('SANDBOX');
   const [filterTab, setFilterTab] = useState('ALL'); // 'ALL' | 'UPI' | 'UPI_BUSINESS' | 'BANK'
   const [loading, setLoading] = useState(true);
+
+  // Selected Tool Detail Popup
+  const [selectedToolDetail, setSelectedToolDetail] = useState(null);
+  const [copiedField, setCopiedField] = useState('');
 
   // Full-Page Add / Re-Authenticate State
   const [linkMethod, setLinkMethod] = useState('APP_AUTH'); // 'APP_AUTH' | 'MANUAL'
@@ -91,6 +98,7 @@ export const ToolPage = () => {
         setMerchantName('');
       }
 
+      setSelectedToolDetail(null);
       const next = new URLSearchParams(searchParams);
       next.set('add', '1');
       setSearchParams(next);
@@ -115,7 +123,11 @@ export const ToolPage = () => {
         apiService.getPartnerTools()
       ]);
       if (res?.success) {
-        setAccounts(res.accounts || []);
+        const freshList = res.accounts || [];
+        setAccounts(freshList);
+        setSelectedToolDetail((prev) =>
+          prev ? freshList.find((a) => a.id === prev.id) || null : null
+        );
         setLatestAuthSession(res.latestAuthSession || null);
         if (res.appAuthMode) setAppAuthMode(res.appAuthMode);
       }
@@ -221,6 +233,14 @@ export const ToolPage = () => {
 
     return () => clearInterval(poller);
   }, [activeAuthSession?.sessionId, activeAuthSession?.status, fetchAccounts, showToast]);
+
+  const copyText = (text, label) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedField(label);
+    showToast(`${label} copied!`, 'success');
+    setTimeout(() => setCopiedField(''), 1800);
+  };
 
   const handleInitiateAppAuth = async (e) => {
     e.preventDefault();
@@ -432,7 +452,7 @@ export const ToolPage = () => {
     try {
       const res = await apiService.setPrimaryToolAccount(accountId, user.id);
       if (res.success) {
-        showToast('Primary payout account updated!', 'success');
+        showToast('Primary tool updated!', 'success');
         await fetchAccounts();
       }
     } catch {
@@ -441,11 +461,12 @@ export const ToolPage = () => {
   };
 
   const handleDeleteAccount = async (accountId) => {
-    if (!window.confirm('Remove this payout tool? You can re-add it anytime.')) return;
+    if (!window.confirm('Remove this tool? You can re-add it anytime.')) return;
     try {
       const res = await apiService.deleteToolAccount(accountId);
       if (res.success) {
         showToast('Tool removed successfully', 'success');
+        setSelectedToolDetail(null);
         await fetchAccounts();
       } else {
         showToast(res.message || 'Failed to remove tool', 'error');
@@ -466,7 +487,7 @@ export const ToolPage = () => {
     modalProviders[0] ||
     null;
 
-  // Put Online/Active & Primary tools right at the top
+  // Sort Online/Active & Primary tools at top
   const sortedAccounts = useMemo(() => {
     const rank = (acc) => {
       if (acc.status === 'APPROVED' && acc.isPrimary) return 0;
@@ -480,35 +501,70 @@ export const ToolPage = () => {
       .sort((a, b) => rank(a) - rank(b));
   }, [accounts, filterTab]);
 
-  const activeOnlineCount = useMemo(
-    () => accounts.filter((a) => a.status === 'APPROVED').length,
-    [accounts]
-  );
-
   const cardStyle = themeTokens.card;
   const subBox = themeTokens.subBox;
   const mutedText = themeTokens.mutedText;
   const primaryBtn = `${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.primaryBtn}`;
 
+  const renderStatusPill = (status) => {
+    if (status === 'APPROVED') {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 inline-flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          Online
+        </span>
+      );
+    }
+    if (status === 'CODE_REQUIRED') {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-amber-500/15 text-amber-500 border border-amber-500/30 inline-flex items-center gap-1 animate-pulse">
+          <KeyRound className="w-3 h-3" />
+          Code Req
+        </span>
+      );
+    }
+    if (status === 'RELINK_REQUIRED') {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-orange-500/15 text-orange-400 border border-orange-500/30 inline-flex items-center gap-1">
+          <RefreshCw className="w-3 h-3" />
+          Offline
+        </span>
+      );
+    }
+    if (status === 'PENDING_REVIEW') {
+      return (
+        <span className={`px-2.5 py-1 rounded-full text-[10.5px] font-black inline-flex items-center gap-1 ${themeTokens.accentBadge}`}>
+          <Clock className="w-3 h-3" />
+          Pending
+        </span>
+      );
+    }
+    return (
+      <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-rose-500/15 text-rose-500 border border-rose-500/30 inline-flex items-center gap-1">
+        <XCircle className="w-3 h-3" />
+        Failed
+      </span>
+    );
+  };
+
   return (
-    <AppShell title={isAddPage ? 'Add Payout Tool' : 'Tools'}>
+    <AppShell title={isAddPage ? 'Add Tool' : 'Tools'}>
       {isAddPage ? (
         /* ======================================================== */
-        /* FULL-PAGE ADD TOOL SCREEN (Opens when tapping + icon)    */
+        /* FULL-PAGE ADD TOOL SCREEN (Opens from bottom + button)   */
         /* ======================================================== */
         <div className="px-4 py-4 pb-28 space-y-4 animate-fade-up">
-          {/* Top Return Bar */}
-          <div className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2 ${cardStyle}`}>
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={closeAddPage}
               className={`px-3 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all ${subBox}`}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Tools</span>
+              <span>Back</span>
             </button>
             <span className={`px-2.5 py-1 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
-              {relinkTargetAccount ? 'Re-Authenticate' : 'New Tool'}
+              {relinkTargetAccount ? 'Re-Authenticate' : 'Add Tool'}
             </span>
           </div>
 
@@ -517,7 +573,7 @@ export const ToolPage = () => {
             {!relinkTargetAccount && (
               <div>
                 <p className={`text-[10px] font-black uppercase tracking-wider mb-1.5 ${mutedText}`}>
-                  1. Tool Category
+                  Tool Category
                 </p>
                 <div className={`grid grid-cols-3 gap-1 p-1 rounded-2xl border ${themeTokens.tabTrack}`}>
                   {[
@@ -549,11 +605,11 @@ export const ToolPage = () => {
               </div>
             )}
 
-            {/* Auth Method Toggle (App Auth vs Manual/OTP) */}
+            {/* Method Toggle (App Auth vs Manual/OTP) */}
             {accountType !== 'BANK' && (
               <div>
                 <p className={`text-[10px] font-black uppercase tracking-wider mb-1.5 ${mutedText}`}>
-                  2. Connection Method
+                  Connection Method
                 </p>
                 <div className={`grid grid-cols-2 gap-1.5 p-1 rounded-2xl border ${themeTokens.tabTrack}`}>
                   <button
@@ -646,7 +702,7 @@ export const ToolPage = () => {
 
                 <div>
                   <label className={`text-[11px] font-bold block mb-1.5 ${mutedText}`}>
-                    Registered Mobile Number (Auto-filled from profile)
+                    Registered Mobile Number
                   </label>
                   <input
                     type="tel"
@@ -662,7 +718,7 @@ export const ToolPage = () => {
                 <div className={`p-3 rounded-2xl border flex items-start gap-2 text-[11px] ${subBox}`}>
                   <Lock className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                   <p className={`leading-relaxed ${mutedText}`}>
-                    Connects <strong>{selectedProvider?.name || 'your UPI app'}</strong> and sets it Active &amp; Online outside on your Tools screen.
+                    Selected app will connect and appear directly in your active Tools list.
                   </p>
                 </div>
 
@@ -685,7 +741,7 @@ export const ToolPage = () => {
                 {modalProviders.length > 0 && (
                   <div>
                     <label className={`text-[11px] font-bold block mb-1.5 ${mutedText}`}>
-                      Select Provider ({accountType === 'BANK' ? 'Bank' : 'App'})
+                      Select {accountType === 'BANK' ? 'Bank' : 'App'}
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       {modalProviders.map((tool) => {
@@ -830,7 +886,7 @@ export const ToolPage = () => {
                   disabled={submitting}
                   className={`w-full py-3.5 text-sm font-black active:scale-95 disabled:opacity-50 mt-2 ${primaryBtn}`}
                 >
-                  {submitting ? 'Submitting...' : 'Save & Submit Tool'}
+                  {submitting ? 'Saving...' : 'Save & Submit Tool'}
                 </button>
               </form>
             )}
@@ -838,150 +894,97 @@ export const ToolPage = () => {
         </div>
       ) : (
         /* ======================================================== */
-        /* CLEAN OUTER SCREEN: ONLY USER'S CONNECTED TOOLS + '+'    */
+        /* SIMPLE OUTER TOOLS LIST + BOTTOM '+' FLOATING BUTTON     */
         /* ======================================================== */
-        <div className="px-4 py-4 pb-28 space-y-4 animate-fade-up">
-          {/* Compact Top Status + Add (+) Icon Row */}
-          <div className={`p-4 rounded-3xl border flex items-center justify-between gap-3 ${cardStyle}`}>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-base font-black tracking-tight">My Payout Tools</h1>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-black inline-flex items-center gap-1 border ${
-                    activeOnlineCount > 0
-                      ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
-                      : `${subBox} ${mutedText}`
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      activeOnlineCount > 0 ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'
-                    }`}
-                  />
-                  <span>{activeOnlineCount} Online</span>
-                </span>
-              </div>
-              <p className={`text-[11px] mt-0.5 ${mutedText}`}>
-                {accounts.length > 0
-                  ? 'Active tools appear first for fast withdrawals'
-                  : 'Tap + to connect your UPI App or Bank account'}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => openAddPage(filterTab === 'ALL' ? 'UPI' : filterTab)}
-              aria-label="Add New Tool"
-              title="Add New Tool"
-              className={`w-10 h-10 shrink-0 flex items-center justify-center active:scale-95 transition-all ${primaryBtn}`}
-            >
-              <Plus className="w-5 h-5 stroke-[2.75]" />
-            </button>
-          </div>
-
-          {/* Last App-Auth Failed Banner (only if latest failed & zero approved tools) */}
-          {latestAuthSession?.status === 'FAILED' && accounts.every((a) => a.status !== 'APPROVED') && (
-            <div className="p-3.5 rounded-2xl border border-rose-500/35 bg-rose-500/10 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-black text-rose-400 truncate">
-                    {latestAuthSession.providerName || 'UPI App'} Verification Failed
-                  </p>
-                  <p className="text-[11px] text-rose-300/80 truncate">
-                    {latestAuthSession.failureReason || 'Authorization was declined or timed out.'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => openAddPage('UPI', latestAuthSession.providerId || '', 'APP_AUTH')}
-                className="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-black shrink-0 active:scale-95"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-
-          {/* Clean Category Filter Strip */}
-          {accounts.length > 0 && (
-            <div className={`grid grid-cols-4 gap-1 p-1 rounded-2xl border ${themeTokens.tabTrack}`}>
-              {[
-                { id: 'ALL', label: `All (${accounts.length})` },
-                { id: 'UPI', label: 'UPI' },
-                { id: 'UPI_BUSINESS', label: 'Business' },
-                { id: 'BANK', label: 'Bank' }
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilterTab(tab.id)}
-                  className={`py-2 px-1 rounded-xl text-[11px] font-black transition-all truncate ${
-                    filterTab === tab.id ? themeTokens.tabActive : themeTokens.tabInactive
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Connected / Active Tools List */}
-          {loading ? (
-            <div className={`p-8 rounded-3xl border text-center text-xs animate-pulse ${cardStyle} ${mutedText}`}>
-              Loading your tools...
-            </div>
-          ) : sortedAccounts.length === 0 ? (
-            <div className={`p-8 rounded-3xl border border-dashed text-center space-y-3 ${cardStyle}`}>
-              <button
-                type="button"
-                onClick={() => openAddPage(filterTab === 'ALL' ? 'UPI' : filterTab)}
-                className={`w-14 h-14 mx-auto flex items-center justify-center active:scale-95 transition-all ${primaryBtn}`}
-                aria-label="Add Payout Tool"
-              >
-                <Plus className="w-7 h-7 stroke-[2.5]" />
-              </button>
-              <div>
-                <h3 className="font-black text-sm">
-                  {filterTab === 'ALL'
-                    ? 'No Tools Added Yet'
-                    : `No ${filterTab === 'BANK' ? 'Bank Account' : filterTab === 'UPI_BUSINESS' ? 'Business Tool' : 'Personal UPI'} Added`}
-                </h3>
-                <p className={`text-xs mt-1 max-w-[250px] mx-auto ${mutedText}`}>
-                  Tap the + button to connect your UPI App or Bank Account. Added tools will appear right here.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {sortedAccounts.map((acc) => {
-                const isApproved = acc.status === 'APPROVED';
-                const isCodeReq = acc.status === 'CODE_REQUIRED';
-                const isRelink = acc.status === 'RELINK_REQUIRED';
-                const isPending = acc.status === 'PENDING_REVIEW';
-                const isRejected = acc.status === 'REJECTED';
-
-                return (
-                  <div
-                    key={acc.id}
-                    className={`p-4 rounded-3xl border transition-all ${cardStyle} ${
-                      acc.isPrimary
-                        ? isFamApp
-                          ? 'ring-1 ring-[#FFAD00]/45 border-[#FFAD00]/40'
-                          : 'ring-1 ring-purple-500/45 border-purple-500/40'
-                        : ''
+        <>
+          <div className="px-4 py-3.5 pb-32 space-y-3 animate-fade-up">
+            {/* Simple Category Filter Strip (only when tools exist) */}
+            {accounts.length > 0 && (
+              <div className={`grid grid-cols-4 gap-1 p-1 rounded-2xl border ${themeTokens.tabTrack}`}>
+                {[
+                  { id: 'ALL', label: `All (${accounts.length})` },
+                  { id: 'UPI', label: 'UPI' },
+                  { id: 'UPI_BUSINESS', label: 'Business' },
+                  { id: 'BANK', label: 'Bank' }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilterTab(tab.id)}
+                    className={`py-2 px-1 rounded-xl text-[11px] font-black transition-all truncate ${
+                      filterTab === tab.id ? themeTokens.tabActive : themeTokens.tabInactive
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2.5">
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Failed Auth Quick Retry (only if no active tool exists) */}
+            {latestAuthSession?.status === 'FAILED' && accounts.every((a) => a.status !== 'APPROVED') && (
+              <div className="p-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <p className="text-xs font-bold text-rose-300 truncate">
+                    {latestAuthSession.providerName || 'UPI App'} verification failed
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openAddPage('UPI', latestAuthSession.providerId || '', 'APP_AUTH')}
+                  className="px-2.5 py-1 rounded-xl bg-rose-500 text-white text-[11px] font-black shrink-0 active:scale-95"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {/* Simple Active/Connected Tool Cards (Click any to open details modal) */}
+            {loading ? (
+              <div className={`p-8 rounded-3xl border text-center text-xs animate-pulse ${cardStyle} ${mutedText}`}>
+                Loading tools...
+              </div>
+            ) : sortedAccounts.length === 0 ? (
+              <div className={`p-10 rounded-3xl border border-dashed text-center space-y-2.5 mt-4 ${cardStyle}`}>
+                <div className={`w-12 h-12 rounded-2xl mx-auto flex items-center justify-center ${themeTokens.accentIconBox}`}>
+                  <Smartphone className="w-6 h-6" />
+                </div>
+                <h3 className="font-black text-sm">No Connected Tools</h3>
+                <p className={`text-xs max-w-[230px] mx-auto ${mutedText}`}>
+                  Tap the <strong className={themeTokens.accentText}>+</strong> button below to add your UPI or Bank tool.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {sortedAccounts.map((acc) => {
+                  const subtitle =
+                    acc.accountType === 'BANK'
+                      ? `${acc.bankName || 'Bank'} ••${acc.accountNumber?.slice(-4)}`
+                      : acc.upiId;
+
+                  return (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      onClick={() => setSelectedToolDetail(acc)}
+                      className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.985] ${cardStyle} ${
+                        acc.isPrimary
+                          ? isFamApp
+                            ? 'border-[#FFAD00]/45'
+                            : 'border-purple-500/45'
+                          : ''
+                      }`}
+                    >
                       <div className="flex items-center gap-3 min-w-0">
                         {acc.providerLogoUrl ? (
                           <img
                             src={acc.providerLogoUrl}
                             alt={acc.providerName || 'Provider'}
-                            className="w-11 h-11 rounded-2xl object-contain bg-white p-1.5 border border-slate-200 shrink-0"
+                            className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0"
                           />
                         ) : (
-                          <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${themeTokens.accentIconBox}`}>
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${themeTokens.accentIconBox}`}>
                             {acc.accountType === 'BANK' ? (
                               <Building2 className="w-5 h-5" />
                             ) : (
@@ -991,145 +994,259 @@ export const ToolPage = () => {
                         )}
 
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h3 className="font-black text-sm truncate">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-black text-sm truncate">
                               {acc.providerName || acc.bankName || acc.holderName}
-                            </h3>
+                            </span>
                             {acc.isPrimary && (
-                              <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black ${themeTokens.accentBadge}`}>
-                                PRIMARY
-                              </span>
+                              <Star className={`w-3.5 h-3.5 shrink-0 fill-current ${themeTokens.accentText}`} />
                             )}
                           </div>
-
-                          <p className={`text-xs font-mono font-bold mt-0.5 truncate ${mutedText}`}>
-                            {acc.accountType === 'BANK'
-                              ? `${acc.bankName || 'Bank'} ••${acc.accountNumber?.slice(-4)} (${acc.ifscCode})`
-                              : acc.accountType === 'UPI_BUSINESS'
-                              ? `${acc.merchantName ? `${acc.merchantName} • ` : ''}${acc.upiId}`
-                              : acc.upiId}
+                          <p className={`text-xs font-mono truncate mt-0.5 ${mutedText}`}>
+                            {subtitle}
                           </p>
-
-                          <div className={`flex items-center gap-2 text-[10.5px] mt-0.5 ${mutedText}`}>
-                            <span className="truncate">{acc.holderName}</span>
-                            {acc.mobile && <span className="font-mono shrink-0">• {acc.mobile}</span>}
-                          </div>
                         </div>
                       </div>
 
-                      {/* Status Badge */}
-                      <div className="shrink-0">
-                        {isApproved && (
-                          <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                            Online
-                          </span>
-                        )}
-                        {isCodeReq && (
-                          <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-amber-500/15 text-amber-500 border border-amber-500/30 flex items-center gap-1 animate-pulse">
-                            <KeyRound className="w-3 h-3" />
-                            Code Req
-                          </span>
-                        )}
-                        {isRelink && (
-                          <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center gap-1">
-                            <RefreshCw className="w-3 h-3" />
-                            Offline
-                          </span>
-                        )}
-                        {isPending && (
-                          <span className={`px-2.5 py-1 rounded-full text-[10.5px] font-black flex items-center gap-1 ${themeTokens.accentBadge}`}>
-                            <Clock className="w-3 h-3" />
-                            Verifying
-                          </span>
-                        )}
-                        {isRejected && (
-                          <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center gap-1">
-                            <XCircle className="w-3 h-3" />
-                            Failed
-                          </span>
-                        )}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {renderStatusPill(acc.status)}
+                        <ChevronRight className={`w-4 h-4 opacity-50 ${mutedText}`} />
                       </div>
-                    </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
-                    {/* Action Row for Code Challenge / Relink / Failed */}
-                    {(isCodeReq || isRelink || isRejected) && (
-                      <div className={`mt-3 pt-2.5 border-t border-dashed flex flex-wrap items-center justify-between gap-2 ${themeTokens.divider}`}>
-                        <span className="text-[11px] text-amber-400 font-semibold">
-                          {isRelink
-                            ? 'Re-authenticate to go back Online'
-                            : isRejected
-                            ? 'Verification failed — retry to go Online'
-                            : 'Enter verification code from system'}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          {acc.accountType !== 'BANK' && (isRelink || isRejected) && (
-                            <button
-                              type="button"
-                              onClick={() => openAddPage(acc.accountType || 'UPI', acc.providerId || '', 'APP_AUTH', acc)}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 flex items-center gap-1 shrink-0"
-                            >
-                              <Zap className="w-3.5 h-3.5" />
-                              <span>Auth App</span>
-                            </button>
-                          )}
-                          {(isCodeReq || isRelink) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedAccountForCode(acc);
-                                setVerificationCodeInput('');
-                              }}
-                              className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs active:scale-95 flex items-center gap-1 shrink-0"
-                            >
-                              {isRelink ? <RefreshCw className="w-3.5 h-3.5" /> : <KeyRound className="w-3.5 h-3.5" />}
-                              <span>{isRelink ? 'Relink' : 'Enter Code'}</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
+          {/* Bottom Floating '+' Button */}
+          <div className="fixed inset-x-0 bottom-24 z-30 pointer-events-none flex justify-center">
+            <div className="w-full max-w-[430px] px-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => openAddPage(filterTab === 'ALL' ? 'UPI' : filterTab)}
+                aria-label="Add Tool"
+                title="Add Tool"
+                className={`pointer-events-auto w-14 h-14 rounded-full flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.45)] active:scale-90 transition-all ${themeTokens.primaryBtn}`}
+              >
+                <Plus className="w-6 h-6 stroke-[2.75]" />
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
-                    {/* Card Footer Actions */}
-                    <div className={`mt-3 pt-2.5 border-t flex items-center justify-between gap-2 ${themeTokens.divider}`}>
-                      <div>
-                        {isApproved && !acc.isPrimary ? (
-                          <button
-                            type="button"
-                            onClick={() => handleSetPrimary(acc.id)}
-                            className={`text-[11px] font-bold flex items-center gap-1 ${themeTokens.accentText}`}
-                          >
-                            <Star className="w-3.5 h-3.5" />
-                            <span>Set Primary</span>
-                          </button>
-                        ) : isApproved && acc.isPrimary ? (
-                          <span className={`text-[11px] font-bold flex items-center gap-1 ${themeTokens.positiveText}`}>
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Active Default Tool</span>
-                          </span>
-                        ) : null}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteAccount(acc.id)}
-                        className="text-[11px] font-bold text-rose-400 hover:text-rose-300 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Remove</span>
-                      </button>
-                    </div>
+      {/* ======================================================== */}
+      {/* MODAL 0: SELECTED TOOL DETAILS POPUP (Full Data Behind)  */}
+      {/* ======================================================== */}
+      {selectedToolDetail && (
+        <ModalPortal>
+          <div
+            onClick={() => setSelectedToolDetail(null)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-5 border shadow-2xl space-y-4 animate-modal-pop relative ${themeTokens.modalBg}`}
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedToolDetail(null)}
+                className={`absolute top-4 right-4 w-8 h-8 rounded-full border flex items-center justify-center ${subBox}`}
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
 
-                    {isRejected && acc.adminNotes && (
-                      <div className="mt-2 text-[11px] text-rose-400 bg-rose-500/10 p-2 rounded-xl border border-rose-500/25">
-                        {acc.adminNotes}
-                      </div>
+              {/* Provider Header */}
+              <div className="flex items-center gap-3 pr-8">
+                {selectedToolDetail.providerLogoUrl ? (
+                  <img
+                    src={selectedToolDetail.providerLogoUrl}
+                    alt={selectedToolDetail.providerName || 'Provider'}
+                    className="w-12 h-12 rounded-2xl object-contain bg-white p-1.5 border border-slate-200 shrink-0"
+                  />
+                ) : (
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${themeTokens.accentIconBox}`}>
+                    {selectedToolDetail.accountType === 'BANK' ? (
+                      <Building2 className="w-6 h-6" />
+                    ) : (
+                      <Smartphone className="w-6 h-6" />
                     )}
                   </div>
-                );
-              })}
+                )}
+                <div className="min-w-0">
+                  <h3 className="text-base font-black truncate">
+                    {selectedToolDetail.providerName || selectedToolDetail.bankName || 'Payout Tool'}
+                  </h3>
+                  <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                    {renderStatusPill(selectedToolDetail.status)}
+                    {selectedToolDetail.isPrimary && (
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
+                        Primary
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Full Account Details */}
+              <div className={`p-3.5 rounded-2xl border space-y-2.5 text-xs ${subBox}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={mutedText}>Type</span>
+                  <span className="font-bold">
+                    {selectedToolDetail.accountType === 'BANK'
+                      ? 'Bank Account'
+                      : selectedToolDetail.accountType === 'UPI_BUSINESS'
+                      ? 'Business UPI'
+                      : 'Personal UPI'}
+                  </span>
+                </div>
+
+                <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                  <span className={mutedText}>Holder Name</span>
+                  <span className="font-black text-right">{selectedToolDetail.holderName}</span>
+                </div>
+
+                {selectedToolDetail.merchantName && (
+                  <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                    <span className={mutedText}>Merchant</span>
+                    <span className="font-bold text-right">{selectedToolDetail.merchantName}</span>
+                  </div>
+                )}
+
+                {selectedToolDetail.accountType !== 'BANK' ? (
+                  <>
+                    <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                      <span className={mutedText}>UPI ID</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono font-black truncate">{selectedToolDetail.upiId}</span>
+                        <button
+                          type="button"
+                          onClick={() => copyText(selectedToolDetail.upiId, 'UPI ID')}
+                          className={`p-1 rounded-lg shrink-0 ${themeTokens.accentText}`}
+                        >
+                          {copiedField === 'UPI ID' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {selectedToolDetail.mobile && (
+                      <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                        <span className={mutedText}>Mobile</span>
+                        <span className="font-mono font-bold">{selectedToolDetail.mobile}</span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {selectedToolDetail.bankName && (
+                      <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                        <span className={mutedText}>Bank</span>
+                        <span className="font-bold">{selectedToolDetail.bankName}</span>
+                      </div>
+                    )}
+                    <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                      <span className={mutedText}>Account No.</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-black">{selectedToolDetail.accountNumber}</span>
+                        <button
+                          type="button"
+                          onClick={() => copyText(selectedToolDetail.accountNumber, 'Account No.')}
+                          className={`p-1 rounded-lg ${themeTokens.accentText}`}
+                        >
+                          {copiedField === 'Account No.' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                      <span className={mutedText}>IFSC</span>
+                      <span className="font-mono font-bold">{selectedToolDetail.ifscCode}</span>
+                    </div>
+                  </>
+                )}
+
+                {selectedToolDetail.adminNotes && (
+                  <div className={`pt-2 border-t text-[11px] ${themeTokens.divider} ${
+                    selectedToolDetail.status === 'REJECTED' ? 'text-rose-400' : mutedText
+                  }`}>
+                    {selectedToolDetail.adminNotes}
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons Inside Detail Popup */}
+              <div className="space-y-2">
+                {selectedToolDetail.accountType !== 'BANK' &&
+                  (selectedToolDetail.status === 'RELINK_REQUIRED' || selectedToolDetail.status === 'REJECTED') && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openAddPage(
+                          selectedToolDetail.accountType || 'UPI',
+                          selectedToolDetail.providerId || '',
+                          'APP_AUTH',
+                          selectedToolDetail
+                        )
+                      }
+                      className={`w-full py-3 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 ${primaryBtn}`}
+                    >
+                      <Zap className="w-4 h-4" />
+                      <span>Re-Authenticate via App</span>
+                    </button>
+                  )}
+
+                {(selectedToolDetail.status === 'CODE_REQUIRED' ||
+                  selectedToolDetail.status === 'RELINK_REQUIRED') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = selectedToolDetail;
+                      setSelectedToolDetail(null);
+                      setSelectedAccountForCode(target);
+                      setVerificationCodeInput('');
+                    }}
+                    className="w-full py-3 rounded-2xl bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95"
+                  >
+                    <KeyRound className="w-4 h-4" />
+                    <span>Enter Verification Code</span>
+                  </button>
+                )}
+
+                {selectedToolDetail.status === 'APPROVED' && !selectedToolDetail.isPrimary && (
+                  <button
+                    type="button"
+                    onClick={() => handleSetPrimary(selectedToolDetail.id)}
+                    className={`w-full py-3 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 ${primaryBtn}`}
+                  >
+                    <Star className="w-4 h-4" />
+                    <span>Set as Primary Tool</span>
+                  </button>
+                )}
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteAccount(selectedToolDetail.id)}
+                    className={`flex-1 py-2.5 border border-rose-500/35 bg-rose-500/10 text-rose-500 text-xs font-black flex items-center justify-center gap-1.5 hover:bg-rose-500/20 active:scale-95 ${
+                      isFamApp ? 'rounded-full' : 'rounded-2xl'
+                    }`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedToolDetail(null)}
+                    className={`flex-1 py-2.5 text-xs font-bold ${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.secondaryBtn}`}
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
             </div>
-          )}
-        </div>
+          </div>
+        </ModalPortal>
       )}
 
       {/* ======================================================== */}
