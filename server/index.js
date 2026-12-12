@@ -3973,7 +3973,8 @@ app.get('/api/deposit/packages', async (req, res) => {
         reviewTimerMinutes: config.reviewTimerMinutes,
         minSellLimit: config.minSellLimit,
         defaultCommissionPercent: config.defaultCommissionPercent ?? 5,
-        allowedPayTools
+        allowedPayTools,
+        partnerTools: config.partnerTools || []
       }
     });
   } catch (err) {

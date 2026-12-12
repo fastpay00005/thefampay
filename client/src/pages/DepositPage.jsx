@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { ModalPortal } from '../components/common/ModalPortal';
@@ -24,6 +25,7 @@ import {
   CheckCircle2,
   XCircle,
   X,
+  Plus,
   Send,
   Zap,
   IndianRupee,
@@ -32,6 +34,7 @@ import {
 
 export const DepositPage = () => {
   const { user, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
+  const navigate = useNavigate();
 
   // Rail Switcher: 'INR' | 'CRYPTO'
   const [depositRail, setDepositRail] = useState('INR');
@@ -39,6 +42,8 @@ export const DepositPage = () => {
 
   const [packages, setPackages] = useState([]);
   const [allowedPayTools, setAllowedPayTools] = useState([]);
+  const [allPartnerTools, setAllPartnerTools] = useState([]);
+  const [userConnectedTools, setUserConnectedTools] = useState([]);
   const [depositConfig, setDepositConfig] = useState({
     timerMinutes: 15,
     reviewTimerMinutes: 10,
@@ -60,6 +65,7 @@ export const DepositPage = () => {
   // Tool Picker Modal State (for INR orders)
   const [pickingPackage, setPickingPackage] = useState(null);
   const [selectedTool, setSelectedTool] = useState('');
+  const [selectedOptionKey, setSelectedOptionKey] = useState('');
   const [reserving, setReserving] = useState(false);
 
   // "Go for Pay" Share/App Sheet Modal
@@ -79,11 +85,13 @@ export const DepositPage = () => {
   const loadDepositData = useCallback(async () => {
     if (!user?.id) return;
     try {
-      const [pkgRes, orderRes, settingsRes, txRes] = await Promise.allSettled([
+      const [pkgRes, orderRes, settingsRes, txRes, toolsRes, partnerRes] = await Promise.allSettled([
         apiService.getDepositPackages(),
         apiService.getActiveDepositOrder(user.id),
         apiService.getSettings(),
-        apiService.getUserTransactions(user.id)
+        apiService.getUserTransactions(user.id),
+        apiService.getToolAccounts(user.id),
+        apiService.getPartnerTools()
       ]);
 
       if (pkgRes.status === 'fulfilled' && pkgRes.value?.success) {
@@ -92,8 +100,16 @@ export const DepositPage = () => {
           setDepositConfig(pkgRes.value.config);
           const tools = pkgRes.value.config.allowedPayTools || [];
           setAllowedPayTools(tools);
-          setSelectedTool((prev) => prev || tools[0]?.name || '');
+          if (Array.isArray(pkgRes.value.config.partnerTools) && pkgRes.value.config.partnerTools.length > 0) {
+            setAllPartnerTools(pkgRes.value.config.partnerTools);
+          }
         }
+      }
+      if (partnerRes.status === 'fulfilled' && partnerRes.value?.success && Array.isArray(partnerRes.value.tools)) {
+        setAllPartnerTools(partnerRes.value.tools);
+      }
+      if (toolsRes.status === 'fulfilled' && toolsRes.value?.success) {
+        setUserConnectedTools(toolsRes.value.accounts || []);
       }
       if (orderRes.status === 'fulfilled' && orderRes.value?.success) {
         setActiveOrder(orderRes.value.order || null);
@@ -231,17 +247,62 @@ export const DepositPage = () => {
     setTimeout(() => setCopiedField(''), 2000);
   };
 
+  const paymentAppOptions = useMemo(() => {
+    const approvedUserUpi = (userConnectedTools || []).filter(
+      (acc) => acc.status === 'APPROVED' && (acc.accountType || 'UPI') !== 'BANK'
+    );
+
+    if (approvedUserUpi.length > 0) {
+      const sorted = [...approvedUserUpi].sort((a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary)));
+      return sorted.map((acc) => {
+        const matched = allPartnerTools.find(
+          (t) =>
+            (acc.providerId && t.id === acc.providerId) ||
+            (acc.providerName && t.name.toLowerCase() === acc.providerName.toLowerCase())
+        );
+        return {
+          optionKey: acc.id,
+          id: acc.providerId || matched?.id || acc.id,
+          name: acc.providerName || matched?.name || acc.holderName || 'UPI App',
+          subLabel: acc.upiId || 'Online',
+          logoUrl: acc.providerLogoUrl || matched?.logoUrl || '',
+          shortCode: matched?.shortCode || '',
+          accent: matched?.accent || '#6d28d9',
+          upiScheme: matched?.upiScheme || 'upi://pay',
+          accountType: acc.accountType || 'UPI',
+          isUserTool: true
+        };
+      });
+    }
+
+    return (allowedPayTools || []).map((t) => ({
+      optionKey: t.id,
+      id: t.id,
+      name: t.name,
+      subLabel: 'Payin Allowed',
+      logoUrl: t.logoUrl || '',
+      shortCode: t.shortCode || '',
+      accent: t.accent || '#6d28d9',
+      upiScheme: t.upiScheme || 'upi://pay',
+      accountType: t.accountForm || 'UPI',
+      isUserTool: false
+    }));
+  }, [userConnectedTools, allPartnerTools, allowedPayTools]);
+
+  const usingConnectedUserTools = useMemo(
+    () => paymentAppOptions.some((o) => o.isUserTool),
+    [paymentAppOptions]
+  );
+
   const handleClickPackage = (pkg) => {
     if (pkg.mode === 'CRYPTO') {
       handleConfirmReserve(pkg, '');
       return;
     }
-    if (allowedPayTools.length === 0) {
-      showToast('No Payin UPI tools are currently enabled on the system.', 'error');
-      return;
-    }
     setPickingPackage(pkg);
-    setSelectedTool(allowedPayTools[0]?.name || '');
+    const firstOpt = paymentAppOptions[0];
+    setSelectedOptionKey(firstOpt?.optionKey || '');
+    setSelectedTool(firstOpt?.name || '');
   };
 
   const handleConfirmReserve = async (pkg, toolName) => {
@@ -346,7 +407,12 @@ export const DepositPage = () => {
   const subBox = themeTokens.subBox;
   const mutedText = themeTokens.mutedText;
   const accentBtn = `${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.primaryBtn}`;
-  const selectedToolObj = allowedPayTools.find((t) => t.name === activeOrder?.selectedTool) || allowedPayTools[0];
+  const selectedToolObj =
+    paymentAppOptions.find((t) => t.name === activeOrder?.selectedTool) ||
+    allPartnerTools.find((t) => t.name === activeOrder?.selectedTool) ||
+    allowedPayTools.find((t) => t.name === activeOrder?.selectedTool) ||
+    paymentAppOptions[0] ||
+    allowedPayTools[0];
 
   return (
     <AppShell title="Deposit">
@@ -846,7 +912,9 @@ export const DepositPage = () => {
                 <div>
                   <h3 className="text-base font-black">Choose Payment App</h3>
                   <p className={`text-xs ${mutedText}`}>
-                    Select tool to pay ₹{Number(pickingPackage.amount).toLocaleString('en-IN')}
+                    {usingConnectedUserTools
+                      ? `Your connected tools for ₹${Number(pickingPackage.amount).toLocaleString('en-IN')}`
+                      : `Select app to pay ₹${Number(pickingPackage.amount).toLocaleString('en-IN')}`}
                   </p>
                 </div>
                 <button
@@ -859,49 +927,98 @@ export const DepositPage = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                {allowedPayTools.map((tool) => {
-                  const isSelected = selectedTool === tool.name;
-                  return (
-                    <button
-                      key={tool.id}
-                      type="button"
-                      onClick={() => setSelectedTool(tool.name)}
-                      className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all active:scale-95 ${
-                        isSelected
-                          ? isFamApp
-                            ? 'border-[#FFAD00] bg-[#FFAD00]/12 ring-2 ring-[#FFAD00]/25'
-                            : 'border-purple-500 bg-purple-500/12 ring-2 ring-purple-500/25'
-                          : subBox
-                      }`}
-                    >
-                      <PartnerAppIcon
-                        id={tool.id}
-                        name={tool.name}
-                        logoUrl={tool.logoUrl}
-                        shortCode={tool.shortCode}
-                        accent={tool.accent}
-                        accountType={tool.accountForm || 'UPI'}
-                        className="w-8 h-8"
-                      />
-                      <div className="min-w-0">
-                        <p className="text-xs font-black truncate">{tool.name}</p>
-                        <p className={`text-[10px] ${mutedText}`}>Payin Allowed</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              {!usingConnectedUserTools && (
+                <div className={`p-3 rounded-2xl border flex items-center justify-between gap-2.5 ${subBox}`}>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black">No Tool Connected Yet</p>
+                    <p className={`text-[10.5px] ${mutedText}`}>Add your Paytm, PhonePe or GPay in Tools to pay directly.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickingPackage(null);
+                      navigate('/tool?add=1');
+                    }}
+                    className={`px-3 py-1.5 text-[11px] font-black shrink-0 flex items-center gap-1 active:scale-95 ${accentBtn}`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Tool</span>
+                  </button>
+                </div>
+              )}
 
-              <button
-                type="button"
-                disabled={!selectedTool || reserving}
-                onClick={() => handleConfirmReserve(pickingPackage, selectedTool)}
-                className={`w-full py-3 text-xs flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 ${accentBtn}`}
-              >
-                <span>{reserving ? 'Locking Order...' : `Continue with ${selectedTool}`}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              {paymentAppOptions.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {paymentAppOptions.map((tool) => {
+                    const isSelected = selectedOptionKey
+                      ? selectedOptionKey === tool.optionKey
+                      : selectedTool === tool.name;
+                    return (
+                      <button
+                        key={tool.optionKey}
+                        type="button"
+                        onClick={() => {
+                          setSelectedOptionKey(tool.optionKey);
+                          setSelectedTool(tool.name);
+                        }}
+                        className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all active:scale-95 ${
+                          isSelected
+                            ? isFamApp
+                              ? 'border-[#FFAD00] bg-[#FFAD00]/12 ring-2 ring-[#FFAD00]/25'
+                              : 'border-purple-500 bg-purple-500/12 ring-2 ring-purple-500/25'
+                            : subBox
+                        }`}
+                      >
+                        <PartnerAppIcon
+                          id={tool.id}
+                          name={tool.name}
+                          logoUrl={tool.logoUrl}
+                          shortCode={tool.shortCode}
+                          accent={tool.accent}
+                          accountType={tool.accountType || 'UPI'}
+                          className="w-8 h-8"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-black truncate">{tool.name}</p>
+                          <p className={`text-[10px] truncate ${tool.isUserTool ? 'text-emerald-500 font-bold' : mutedText}`}>
+                            {tool.subLabel}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              <div className="space-y-2">
+                {paymentAppOptions.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={!selectedTool || reserving}
+                    onClick={() => handleConfirmReserve(pickingPackage, selectedTool)}
+                    className={`w-full py-3 text-xs flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 ${accentBtn}`}
+                  >
+                    <span>{reserving ? 'Locking Order...' : `Continue with ${selectedTool}`}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                )}
+
+                {usingConnectedUserTools && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickingPackage(null);
+                      navigate('/tool?add=1');
+                    }}
+                    className={`w-full py-2.5 text-[11px] font-bold flex items-center justify-center gap-1 ${
+                      isFamApp ? 'rounded-full' : 'rounded-2xl'
+                    } ${themeTokens.secondaryBtn}`}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Another Tool</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </ModalPortal>
