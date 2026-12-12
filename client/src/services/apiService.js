@@ -609,6 +609,18 @@ export const apiService = {
     });
   },
 
+  async adminDeleteNotification(id) {
+    return await safeFetchJson(`${BASE_URL}/admin/notifications/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async adminClearNotifications(mode = 'read') {
+    return await safeFetchJson(`${BASE_URL}/admin/notifications?mode=${encodeURIComponent(mode)}`, {
+      method: 'DELETE',
+    });
+  },
+
   async adminDeleteDeposit(txId) {
     return await safeFetchJson(`${BASE_URL}/admin/deposits/${txId}`, {
       method: 'DELETE',

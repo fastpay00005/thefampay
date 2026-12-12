@@ -38,6 +38,7 @@ import { AdminWithdrawalsPage } from './admin/pages/AdminWithdrawalsPage';
 import { AdminChannelsPage } from './admin/pages/AdminChannelsPage';
 import { AdminTasksPage } from './admin/pages/AdminTasksPage';
 import { AdminBroadcastPage } from './admin/pages/AdminBroadcastPage';
+import { AdminNotificationsPage } from './admin/pages/AdminNotificationsPage';
 import { AdminSettingsPage } from './admin/pages/AdminSettingsPage';
 import { AdminUpiReviewPage } from './admin/pages/AdminUpiReviewPage';
 import { AdminSellRequestsPage } from './admin/pages/AdminSellRequestsPage';
@@ -153,6 +154,7 @@ export default function App() {
               <Route path="/admin/spin" element={<AdminSpinPage />} />
               <Route path="/admin/maintenance" element={<AdminMaintenancePage />} />
               <Route path="/admin/broadcast" element={<AdminBroadcastPage />} />
+              <Route path="/admin/notifications" element={<AdminNotificationsPage />} />
               <Route path="/admin/settings" element={<AdminSettingsPage />} />
               <Route path="/admin/transactions" element={<AdminTransactionsPage />} />
               <Route path="/admin/sell-users" element={<AdminSellUsersPage />} />

@@ -2440,6 +2440,22 @@ export async function cancelDepositOrder({ orderId, userId }) {
   dbState.depositCancelCounts = counts;
   await updateAppSetting('deposit_cancel_counts', counts);
 
+  try {
+    const owner = await findUserById(order.userId);
+    await addAdminNotification({
+      type: 'ORDER_CANCELLED',
+      title: '🚫 Deposit Order Cancelled',
+      message: `${owner?.fullName || order.userName || order.userId} cancelled ${order.channelDetails?.mode || 'INR'} order #${order.orderId} (₹${Number(order.packageAmount || 0).toLocaleString('en-IN')}).`,
+      userId: order.userId,
+      userUid: owner?.uid || order.userId,
+      userName: owner?.fullName || order.userName || 'FamPay User',
+      orderId: order.orderId,
+      packageAmount: Number(order.packageAmount || 0),
+      selectedTool: order.selectedTool || order.channelDetails?.selectedTool || '',
+      mode: order.channelDetails?.mode || 'UPI'
+    });
+  } catch {}
+
   await persistStateToSupabase();
   return {
     order,
@@ -2613,6 +2629,20 @@ export async function markAllAdminNotificationsRead() {
   dbState.adminNotifications = updated;
   await updateAppSetting('admin_notifications', updated);
   return true;
+}
+
+export async function deleteAdminNotification(notifId) {
+  const list = await getAdminNotifications();
+  const updated = list.filter(n => n.id !== notifId);
+  await updateAppSetting('admin_notifications', updated);
+  return updated;
+}
+
+export async function clearAdminNotifications(mode = 'read') {
+  const list = await getAdminNotifications();
+  const updated = mode === 'all' ? [] : list.filter(n => !n.read);
+  await updateAppSetting('admin_notifications', updated);
+  return updated;
 }
 
 export async function getAllDepositOrders() {

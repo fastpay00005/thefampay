@@ -15,6 +15,21 @@ import {
   Eye, WalletCards, Clock, Sun, Moon, UserCheck, Coins, ClipboardCheck, Radio, RefreshCw, Settings, Smartphone
 } from 'lucide-react';
 
+const ADMIN_NOTIF_BADGE_META = {
+  ORDER_PICKED: { label: 'Order Picked', cls: 'bg-amber-500/15 text-amber-500' },
+  DEPOSIT_SUBMITTED: { label: 'Deposit Proof', cls: 'bg-emerald-500/15 text-emerald-500' },
+  ORDER_CANCELLED: { label: 'Cancelled', cls: 'bg-rose-500/15 text-rose-500' },
+  WITHDRAWAL_REQUEST: { label: 'Withdrawal', cls: 'bg-sky-500/15 text-sky-500' },
+  SELL_REQUEST: { label: 'Cash Out', cls: 'bg-purple-500/15 text-purple-500' },
+  TOOL_SUBMITTED: { label: 'Tool Link', cls: 'bg-indigo-500/15 text-indigo-400' },
+};
+
+const getNotifBadgeMeta = (type) =>
+  ADMIN_NOTIF_BADGE_META[String(type || '').toUpperCase()] || {
+    label: 'System Alert',
+    cls: 'bg-blue-500/15 text-blue-500',
+  };
+
 export const AdminLayout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -63,17 +78,31 @@ export const AdminLayout = ({ children }) => {
     loadAdminData();
     fetchAdminNotifs(true);
     const timer = setInterval(() => fetchAdminNotifs(false), 8000);
-    return () => clearInterval(timer);
+    const handleSync = (e) => {
+      if (e?.detail && Array.isArray(e.detail.notifications)) {
+        setAdminNotifs(e.detail.notifications);
+        setUnreadNotifCount(Number(e.detail.unreadCount || 0));
+      } else {
+        fetchAdminNotifs(false);
+      }
+    };
+    window.addEventListener('fampay:admin-notifs-updated', handleSync);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('fampay:admin-notifs-updated', handleSync);
+    };
   }, [loadAdminData]);
 
   const handleOpenNotifDetail = async (notif) => {
-    setInspectedNotif(notif);
     setNotifDropdownOpen(false);
     setLivePushToast(null);
-    if (!notif.read) {
-      await apiService.adminMarkNotificationRead(notif.id);
-      fetchAdminNotifs(false);
+    setInspectedNotif(null);
+    if (notif?.id && !notif.read) {
+      setAdminNotifs(prev => prev.map(n => (n.id === notif.id ? { ...n, read: true } : n)));
+      setUnreadNotifCount(prev => Math.max(0, prev - 1));
+      apiService.adminMarkNotificationRead(notif.id).catch(() => {});
     }
+    navigate(notif?.id ? `/admin/notifications?id=${encodeURIComponent(notif.id)}` : '/admin/notifications');
   };
 
   const handleMarkAllNotifsRead = async () => {
@@ -148,6 +177,7 @@ export const AdminLayout = ({ children }) => {
     if (path === '/admin/spin') return { title: 'Lucky Spin', desc: 'Spin price, free spins & prize settings' };
     if (path === '/admin/maintenance') return { title: 'Maintenance Mode', desc: 'Schedule downtime & user maintenance notice' };
     if (path === '/admin/broadcast') return { title: 'Broadcasts', desc: 'Send alerts to all or selected users' };
+    if (path === '/admin/notifications') return { title: 'Notifications', desc: 'Live order alerts, deposit slips, payouts & tool links' };
     if (path === '/admin/settings') return { title: 'Settings', desc: 'Rates, commission, theme, 2FA & support links' };
     if (path === '/admin/transactions') return { title: 'Transactions', desc: 'Complete history of settled transactions' };
     if (path === '/admin/sell-users') return { title: 'Sell Access', desc: 'Enable or pause Cash Out access for users' };
@@ -233,6 +263,7 @@ export const AdminLayout = ({ children }) => {
         { to: '/admin/banners', icon: Megaphone, iconTone: 'text-indigo-500 bg-indigo-500/12', label: 'Banners', isActive: isNavActive('/admin/banners'), show: hasPerm('MARKETING') },
         { to: '/admin/maintenance', icon: Wrench, iconTone: 'text-rose-500 bg-rose-500/12', label: 'Maintenance', isActive: isNavActive('/admin/maintenance'), show: hasPerm('FULL') },
         { to: '/admin/broadcast', icon: Radio, iconTone: 'text-sky-500 bg-sky-500/12', label: 'Broadcasts', isActive: isNavActive('/admin/broadcast'), show: hasPerm('SUPPORT') },
+        { to: '/admin/notifications', icon: Bell, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Notifications', badge: unreadNotifCount > 0 ? unreadNotifCount : null, badgeColor: 'bg-rose-500 text-white animate-pulse', isActive: isNavActive('/admin/notifications'), show: true },
         { to: '/admin/settings', icon: SlidersHorizontal, iconTone: 'text-slate-400 bg-slate-500/12', label: 'Settings', isActive: isNavActive('/admin/settings'), show: hasPerm('FULL') },
       ].filter(i => i.show)
     }
@@ -592,13 +623,14 @@ export const AdminLayout = ({ children }) => {
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
-                              n.type === 'ORDER_PICKED'
-                                ? 'bg-amber-500/15 text-amber-500'
-                                : 'bg-emerald-500/15 text-emerald-500'
-                            }`}>
-                              {n.type === 'ORDER_PICKED' ? 'Order Picked' : 'Deposit Proof'}
-                            </span>
+                            {(() => {
+                              const badgeMeta = getNotifBadgeMeta(n.type);
+                              return (
+                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${badgeMeta.cls}`}>
+                                  {badgeMeta.label}
+                                </span>
+                              );
+                            })()}
                             {n.selectedTool && (
                               <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
                                 {n.selectedTool}
@@ -618,6 +650,19 @@ export const AdminLayout = ({ children }) => {
                       </div>
                     ))
                   )}
+                </div>
+                <div className={`px-4 py-2.5 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifDropdownOpen(false);
+                      navigate('/admin/notifications');
+                    }}
+                    className="w-full py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    <span>Open Notifications Center</span>
+                  </button>
                 </div>
               </div>
             )}
@@ -820,14 +865,15 @@ export const AdminLayout = ({ children }) => {
                           }`}
                         >
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${
-                                n.type === 'ORDER_PICKED'
-                                  ? 'bg-amber-500/15 text-amber-500'
-                                  : 'bg-emerald-500/15 text-emerald-500'
-                              }`}>
-                                {n.type === 'ORDER_PICKED' ? 'Order Picked' : 'Deposit Proof'}
-                              </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {(() => {
+                                const badgeMeta = getNotifBadgeMeta(n.type);
+                                return (
+                                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${badgeMeta.cls}`}>
+                                    {badgeMeta.label}
+                                  </span>
+                                );
+                              })()}
                               {n.selectedTool && (
                                 <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
                                   {n.selectedTool}
@@ -851,6 +897,19 @@ export const AdminLayout = ({ children }) => {
                         </div>
                       ))
                     )}
+                  </div>
+                  <div className={`px-4 py-2.5 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifDropdownOpen(false);
+                        navigate('/admin/notifications');
+                      }}
+                      className="w-full py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <Bell className="w-3.5 h-3.5" />
+                      <span>Open Notifications Center</span>
+                    </button>
                   </div>
                 </div>
               )}

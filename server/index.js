@@ -62,8 +62,11 @@ import {
   updateDepositPackage,
   deleteDepositPackage,
   getAdminNotifications,
+  addAdminNotification,
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
+  deleteAdminNotification,
+  clearAdminNotifications,
   deleteDepositRecord,
   getAllDepositOrders,
   getActiveDepositOrder,
@@ -1703,6 +1706,23 @@ app.post('/api/user/deposit', requireUserAuth, async (req, res) => {
     channelLabel: channelLabel || 'Deposit Channel'
   });
 
+  try {
+    await addAdminNotification({
+      type: 'DEPOSIT_SUBMITTED',
+      title: '📥 Manual Deposit Submitted!',
+      message: `${user.fullName || user.uid || user.id} submitted ${currency} deposit of ₹${depAmount.toLocaleString('en-IN')} (Ref: ${cleanRef}).`,
+      userId: user.id,
+      userUid: user.uid || user.id,
+      userName: user.fullName || 'FamPay User',
+      orderId: tx.id,
+      packageAmount: depAmount,
+      selectedTool: channelLabel || method || 'Direct Channel',
+      mode: method || currency,
+      utr: cleanRef,
+      proofUrl: proofUrl || ''
+    });
+  } catch {}
+
   return res.json({
     success: true,
     message: 'Deposit submitted for approval! Admin will verify and credit your balance.',
@@ -1788,6 +1808,21 @@ app.post('/api/user/withdraw', requireUserAuth, async (req, res) => {
     refNumber: `WD-${Math.floor(100000 + Math.random() * 900000)}`,
     channelLabel: destinationDetails || 'Withdrawal Account'
   });
+
+  try {
+    await addAdminNotification({
+      type: 'WITHDRAWAL_REQUEST',
+      title: '💸 Withdrawal Request Submitted',
+      message: `${user.fullName || user.uid || user.id} requested ${currency} payout of ${currency === 'INR' ? `₹${numAmount.toLocaleString('en-IN')}` : `${numAmount} USDT`} via ${method || 'BANK'}.`,
+      userId: user.id,
+      userUid: user.uid || user.id,
+      userName: user.fullName || 'FamPay User',
+      orderId: tx.refNumber || tx.id,
+      packageAmount: numAmount,
+      selectedTool: destinationDetails || method || 'Withdrawal Account',
+      mode: method || currency
+    });
+  } catch {}
 
   return res.json({
     success: true,
@@ -1876,6 +1911,21 @@ app.post('/api/withdrawals', requireUserAuth, async (req, res) => {
     refNumber: `WD-${Math.floor(100000 + Math.random() * 900000)}`,
     channelLabel: destinationDetails || 'UPI Withdrawal'
   });
+
+  try {
+    await addAdminNotification({
+      type: 'WITHDRAWAL_REQUEST',
+      title: '💸 Withdrawal Request Submitted',
+      message: `${user.fullName || user.uid || user.id} requested ${currency} withdrawal of ${currency === 'INR' ? `₹${numAmount.toLocaleString('en-IN')}` : `${numAmount} USDT`} via ${method}.`,
+      userId: user.id,
+      userUid: user.uid || user.id,
+      userName: user.fullName || 'FamPay User',
+      orderId: tx.refNumber || tx.id,
+      packageAmount: numAmount,
+      selectedTool: destinationDetails || method || 'UPI Withdrawal',
+      mode: method || currency
+    });
+  } catch {}
 
   return res.json({
     success: true,
@@ -3713,6 +3763,24 @@ app.post('/api/tool/accounts', requireUserAuth, async (req, res) => {
     providerName,
     providerLogoUrl
   });
+
+  try {
+    const owner = await findUserById(userId);
+    await addAdminNotification({
+      type: 'TOOL_SUBMITTED',
+      title: '🔗 Payout Tool Submitted',
+      message: `${owner?.fullName || holderName} linked ${providerName || cleanType} (${cleanType === 'BANK' ? accountNumber : upiId}) for verification.`,
+      userId,
+      userUid: owner?.uid || userId,
+      userName: owner?.fullName || holderName || 'FamPay User',
+      orderId: account.id,
+      packageAmount: 0,
+      selectedTool: providerName || cleanType,
+      mode: cleanType,
+      utr: cleanType === 'BANK' ? `${accountNumber}${ifscCode ? ` • ${ifscCode}` : ''}` : upiId
+    });
+  } catch {}
+
   return res.json({ success: true, message: 'Provider account submitted for verification!', account });
 });
 
@@ -3923,6 +3991,22 @@ app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
       targetUserId: userId
     });
 
+    try {
+      await addAdminNotification({
+        type: 'SELL_REQUEST',
+        title: '🔄 Token Cash-Out Request',
+        message: `${user.fullName || user.uid || user.id} requested ₹${Number(inrAmount).toLocaleString('en-IN')} cash-out to ${approvedAccount.providerName || approvedAccount.upiId || 'UPI'}.`,
+        userId: user.id,
+        userUid: user.uid || user.id,
+        userName: user.fullName || 'FamPay User',
+        orderId: newReq.id,
+        packageAmount: Number(inrAmount),
+        selectedTool: approvedAccount.providerName || approvedAccount.upiId || 'UPI',
+        mode: approvedAccount.accountType || 'UPI',
+        utr: approvedAccount.upiId || ''
+      });
+    } catch {}
+
     return res.json({ success: true, message: 'Cash out request submitted successfully!', request: newReq });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
@@ -4046,6 +4130,27 @@ app.post('/api/admin/notifications/:id/read', requireAdminAuth, async (req, res)
 app.post('/api/admin/notifications/mark-all-read', requireAdminAuth, async (req, res) => {
   await markAllAdminNotificationsRead();
   return res.json({ success: true });
+});
+
+app.delete('/api/admin/notifications/:id', requireAdminAuth, async (req, res) => {
+  try {
+    const notifications = await deleteAdminNotification(req.params.id);
+    const unreadCount = notifications.filter(n => !n.read).length;
+    return res.json({ success: true, notifications, unreadCount });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/admin/notifications', requireAdminAuth, async (req, res) => {
+  try {
+    const mode = req.query.mode === 'all' ? 'all' : 'read';
+    const notifications = await clearAdminNotifications(mode);
+    const unreadCount = notifications.filter(n => !n.read).length;
+    return res.json({ success: true, notifications, unreadCount });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.delete('/api/admin/deposits/:id', requireAdminAuth, async (req, res) => {
