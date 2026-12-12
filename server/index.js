@@ -204,12 +204,21 @@ function verifyAuthToken(token) {
   }
 }
 
+function hasConfiguredPin(user) {
+  if (!user) return false;
+  if (user.pinConfigured) return true;
+  const rawPin = String(user.transactionPin || user.securityPin || '').trim();
+  return /^\d{4}$/.test(rawPin) && rawPin !== '1234';
+}
+
 function sanitizeUser(user) {
   if (!user) return null;
   const { password, transactionPin, securityPin, ...safe } = user;
+  const configured = hasConfiguredPin(user);
   return {
     ...safe,
-    hasPin: Boolean(transactionPin || securityPin)
+    hasPin: configured,
+    pinConfigured: configured
   };
 }
 
@@ -1303,7 +1312,7 @@ app.post('/api/user/change-password', requireUserAuth, async (req, res) => {
   return res.json({ success: true, message: 'Password changed successfully!' });
 });
 
-// Change 4-digit Security PIN
+// Set Up or Change 4-digit Security PIN
 app.post('/api/user/change-pin', requireUserAuth, async (req, res) => {
   const { userId, currentPin, newPin } = req.body;
   if (!assertSelfOrAdmin(req, res, userId)) return;
@@ -1314,16 +1323,28 @@ app.post('/api/user/change-pin', requireUserAuth, async (req, res) => {
     return res.status(403).json({ success: false, message: 'PIN is locked by Admin. Please contact support.' });
   }
 
-  if (user.transactionPin && currentPin && user.transactionPin !== currentPin) {
-    return res.status(400).json({ success: false, message: 'Current PIN does not match' });
+  const alreadyConfigured = hasConfiguredPin(user);
+  if (alreadyConfigured) {
+    if (!currentPin || String(user.transactionPin) !== String(currentPin)) {
+      return res.status(400).json({ success: false, message: 'Current PIN does not match' });
+    }
   }
 
-  if (!newPin || !/^\d{4}$/.test(newPin)) {
+  if (!newPin || !/^\d{4}$/.test(String(newPin))) {
     return res.status(400).json({ success: false, message: 'New PIN must be exactly 4 digits' });
   }
 
-  await updateUserRecord(user.id, { transactionPin: newPin, pinAttempts: 0 });
-  return res.json({ success: true, message: '4-Digit PIN updated successfully!' });
+  const updated = await updateUserRecord(user.id, {
+    transactionPin: String(newPin),
+    pinConfigured: true,
+    pinAttempts: 0
+  });
+  return res.json({
+    success: true,
+    hasPin: true,
+    user: sanitizeUser(updated),
+    message: alreadyConfigured ? '4-Digit Security PIN updated successfully!' : '4-Digit Security PIN set up successfully!'
+  });
 });
 
 // Revoke all other login sessions
@@ -1337,7 +1358,7 @@ app.post('/api/user/revoke-sessions', requireUserAuth, async (req, res) => {
   return res.json({ success: true, message: 'All other active sessions have been logged out.' });
 });
 
-// Verify 4-digit Security PIN for Sell Only (Max 3 attempts, locks if failed)
+// Verify 4-digit Security PIN (Max 3 attempts, locks if failed)
 app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
   const { userId, pin } = req.body;
   if (!assertSelfOrAdmin(req, res, userId)) return;
@@ -1353,7 +1374,15 @@ app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
     });
   }
 
-  if (user.transactionPin !== pin) {
+  if (!hasConfiguredPin(user)) {
+    return res.status(400).json({
+      success: false,
+      needsPinSetup: true,
+      message: 'Please set up your 4-digit Security PIN first.'
+    });
+  }
+
+  if (String(user.transactionPin) !== String(pin)) {
     const attempts = (user.pinAttempts || 0) + 1;
     const isLocked = attempts >= 3;
     await updateUserRecord(user.id, {
@@ -1809,9 +1838,12 @@ app.post('/api/withdrawals', requireUserAuth, async (req, res) => {
     }
   }
 
-  // Always validate 4-digit Transaction PIN
+  // Always validate user-configured 4-digit Transaction PIN
+  if (!hasConfiguredPin(user)) {
+    return res.status(400).json({ success: false, needsPinSetup: true, message: 'Please set up your 4-digit Security PIN first.' });
+  }
   const expectedPin = user.transactionPin || user.securityPin;
-  if (expectedPin && (!pin || String(expectedPin) !== String(pin))) {
+  if (!pin || String(expectedPin) !== String(pin)) {
     return res.status(400).json({ success: false, message: 'Invalid 4-digit Security PIN' });
   }
 
@@ -2838,11 +2870,13 @@ app.put('/api/admin/users/:id/fund-lock', async (req, res) => {
   });
 });
 
-// Admin: 1-Click Reset PIN
+// Admin: 1-Click Reset / Unlock PIN Setup
 app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
-  const { newPin = '1234' } = req.body;
+  const rawNewPin = req.body?.newPin;
+  const hasExplicitPin = typeof rawNewPin === 'string' && /^\d{4}$/.test(rawNewPin) && rawNewPin !== '1234';
   const updated = await updateUserRecord(req.params.id, {
-    transactionPin: newPin,
+    transactionPin: hasExplicitPin ? rawNewPin : '',
+    pinConfigured: hasExplicitPin,
     pinLocked: false,
     pinAttempts: 0
   });
@@ -2851,13 +2885,17 @@ app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
   await addNotification({
     targetType: 'SPECIFIC',
     targetUserId: updated.id,
-    title: '🔑 PIN Reset By Admin',
-    message: `Your transaction PIN has been reset to: ${newPin}. Keep it confidential.`
+    title: '🔑 Security PIN Reset By Admin',
+    message: hasExplicitPin
+      ? `Your transaction PIN has been reset to ${rawNewPin}. Keep it confidential.`
+      : 'Your Security PIN lock has been cleared. Tap Security PIN in the app to set up a new 4-digit PIN.'
   });
 
   return res.json({
     success: true,
-    message: `PIN reset successfully to ${newPin} and unlock cleared!`,
+    message: hasExplicitPin
+      ? `PIN reset to ${rawNewPin} and lock cleared!`
+      : 'PIN unlocked & cleared so user can set a new Security PIN!',
     user: sanitizeUser(updated)
   });
 });

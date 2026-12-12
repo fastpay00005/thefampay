@@ -484,7 +484,8 @@ export async function getAllUsers() {
           accountPaused: isPaused,
           depositAllowed: u.deposit_allowed !== undefined ? (u.deposit_allowed !== false) : true,
           pinLocked: Boolean(u.pin_locked),
-          transactionPin: u.transaction_pin,
+          transactionPin: u.transaction_pin || '',
+          pinConfigured: Boolean(meta.pinConfigured ?? fallbackUser.pinConfigured ?? (u.transaction_pin && u.transaction_pin !== '1234')),
           pinAttempts: u.pin_attempts || 0,
           referralCode: code,
           referredBy: u.referred_by || fallbackUser.referredBy || null,
@@ -590,7 +591,8 @@ export async function createNewUser(userData) {
     depositAllowed: true,
     accountPaused: false,
     pinLocked: false,
-    transactionPin: userData.transactionPin || '1234',
+    transactionPin: userData.transactionPin || '',
+    pinConfigured: Boolean(userData.transactionPin && String(userData.transactionPin).trim().length === 4),
     pinAttempts: 0,
     referralCode: ownReferralCode,
     referredBy: validReferredBy,
@@ -630,7 +632,7 @@ export async function createNewUser(userData) {
         fund_locked: Boolean(newUser.fundLocked),
         sell_allowed: newUser.sellAllowed !== false,
         pin_locked: Boolean(newUser.pinLocked),
-        transaction_pin: newUser.transactionPin || '1234',
+        transaction_pin: newUser.transactionPin || '',
         pin_attempts: newUser.pinAttempts || 0,
         referral_code: newUser.referralCode,
         referred_by: newUser.referredBy,
@@ -703,7 +705,8 @@ export async function updateUserRecord(id, updates) {
     updates.managedById !== undefined ||
     updates.pendingBalance !== undefined ||
     updates.referralBonus !== undefined ||
-    updates.referralEarnings !== undefined
+    updates.referralEarnings !== undefined ||
+    updates.pinConfigured !== undefined
   ) {
     const curSettings = await getAppSettings().catch(() => ({}));
     const prevMeta = curSettings?.user_rbac_meta?.[user.id] || {};
@@ -714,7 +717,8 @@ export async function updateUserRecord(id, updates) {
         ...(updates.managedById !== undefined ? { managedById: updates.managedById } : {}),
         ...(updates.pendingBalance !== undefined ? { pendingBalance: Number(updates.pendingBalance) } : {}),
         ...(updates.referralBonus !== undefined ? { referralBonus: Number(updates.referralBonus) } : {}),
-        ...(updates.referralEarnings !== undefined ? { referralEarnings: Number(updates.referralEarnings) } : {})
+        ...(updates.referralEarnings !== undefined ? { referralEarnings: Number(updates.referralEarnings) } : {}),
+        ...(updates.pinConfigured !== undefined ? { pinConfigured: Boolean(updates.pinConfigured) } : {})
       }
     }).catch(() => {});
   }

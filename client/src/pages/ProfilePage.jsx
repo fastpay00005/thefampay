@@ -422,7 +422,11 @@ export const ProfilePage = () => {
               <div>
                 <h4 className="text-xs font-black">4-Digit Security PIN</h4>
                 <p className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {user.pinLocked ? 'PIN is LOCKED! Contact Support to unlock.' : 'Used to authorize payouts & sell transactions'}
+                  {user.pinLocked
+                    ? 'PIN is LOCKED! Contact Support to unlock.'
+                    : !user?.hasPin
+                    ? 'Not set up yet — create your own 4-digit Security PIN'
+                    : 'Used to authorize payouts & sell transactions'}
                 </p>
               </div>
             </div>
@@ -430,13 +434,13 @@ export const ProfilePage = () => {
             {!user.pinLocked && (
               <button
                 onClick={() => setShowPinModal(true)}
-                className={`text-xs font-black px-3 py-1.5 rounded-xl border active:scale-95 transition-all ${
+                className={`text-xs font-black px-3 py-1.5 rounded-xl border active:scale-95 transition-all shrink-0 ${
                   isFamApp
                     ? 'bg-[#F5A623]/15 text-[#F5A623] border-[#F5A623]/30 hover:bg-[#F5A623]/25'
                     : 'bg-purple-50 dark:bg-purple-900/30 text-[#6D28D9] dark:text-purple-300 border-purple-200 dark:border-purple-800/40'
                 }`}
               >
-                Change PIN
+                {!user?.hasPin ? 'Set Up PIN' : 'Change PIN'}
               </button>
             )}
           </div>

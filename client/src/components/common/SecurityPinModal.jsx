@@ -3,12 +3,14 @@ import { useApp } from '../../context/AppContext';
 import { apiService } from '../../services/apiService';
 import { Lock, ShieldCheck, AlertTriangle, X } from 'lucide-react';
 
-export const SecurityPinModal = ({ isOpen, onClose }) => {
-  const { user, setUser, showToast, isDark, isFamApp, themeTokens } = useApp();
+export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
+  const { user, setUser, showToast, refreshUserData, isDark, isFamApp, themeTokens } = useApp();
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
   const [savingPin, setSavingPin] = useState(false);
+
+  const isSetupMode = !user?.hasPin;
 
   useEffect(() => {
     if (isOpen) {
@@ -22,27 +24,45 @@ export const SecurityPinModal = ({ isOpen, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!isSetupMode && !/^\d{4}$/.test(currentPin)) {
+      showToast('Enter your current 4-digit PIN!', 'error');
+      return;
+    }
     if (!/^\d{4}$/.test(newPin)) {
-      showToast('New PIN must be exactly 4 digits!', 'error');
+      showToast('Security PIN must be exactly 4 digits!', 'error');
       return;
     }
     if (newPin !== confirmPin) {
-      showToast('New PINs do not match!', 'error');
+      showToast('Both PIN fields must match!', 'error');
       return;
     }
 
     setSavingPin(true);
     try {
-      const res = await apiService.changePin(user.id, currentPin, newPin);
+      const res = await apiService.changePin(user.id, isSetupMode ? '' : currentPin, newPin);
       if (res?.success) {
-        setUser((prev) => ({ ...prev, transactionPin: newPin, pinAttempts: 0 }));
-        showToast('4-Digit Security PIN updated successfully!', 'success');
-        onClose();
+        setUser((prev) => ({
+          ...prev,
+          ...(res.user || {}),
+          hasPin: true,
+          pinConfigured: true,
+          pinLocked: false,
+          pinAttempts: 0,
+        }));
+        if (refreshUserData) {
+          refreshUserData(user.id).catch(() => {});
+        }
+        showToast(
+          isSetupMode ? '4-Digit Security PIN set up successfully!' : '4-Digit Security PIN updated successfully!',
+          'success'
+        );
+        if (onSuccess) onSuccess();
+        else onClose();
       } else {
-        showToast(res?.message || 'Failed to update PIN', 'error');
+        showToast(res?.message || 'Failed to save Security PIN', 'error');
       }
     } catch {
-      showToast('Network error updating PIN. Try again.', 'error');
+      showToast('Network error saving PIN. Try again.', 'error');
     } finally {
       setSavingPin(false);
     }
@@ -59,7 +79,7 @@ export const SecurityPinModal = ({ isOpen, onClose }) => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl space-y-4 border relative animate-modal-pop ${themeTokens.modalBg}`}
+        className={`w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4 border relative animate-modal-pop ${themeTokens.modalBg}`}
       >
         <button
           type="button"
@@ -72,22 +92,26 @@ export const SecurityPinModal = ({ isOpen, onClose }) => {
           <X className="w-4 h-4" />
         </button>
 
-        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto border ${
+        <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mx-auto border ${
           user?.pinLocked
             ? 'bg-rose-500/15 border-rose-500/30 text-rose-500'
             : isFamApp
             ? 'bg-[#FFAD00]/15 border-[#FFAD00]/30 text-[#FFAD00]'
             : 'bg-purple-500/15 border-purple-500/25 text-purple-600 dark:text-purple-400'
         }`}>
-          {user?.pinLocked ? <AlertTriangle className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
+          {user?.pinLocked ? <AlertTriangle className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
         </div>
 
         <div className="text-center">
-          <h3 className="text-base font-black">Security PIN</h3>
-          <p className={`text-xs mt-1 ${themeTokens.mutedText}`}>
+          <h3 className="text-base font-black">
+            {user?.pinLocked ? 'Security PIN Locked' : isSetupMode ? 'Set Up Security PIN' : 'Change Security PIN'}
+          </h3>
+          <p className={`text-xs mt-1 leading-snug ${themeTokens.mutedText}`}>
             {user?.pinLocked
               ? 'Your 4-digit PIN is locked due to failed attempts. Contact Support or Admin to reset it.'
-              : 'Set or change your 4-digit transaction Security PIN (default for new accounts: 1234).'}
+              : isSetupMode
+              ? 'Create your own 4-digit Security PIN to authorize withdrawals & payouts.'
+              : 'Enter your current 4-digit PIN and choose your new Security PIN.'}
           </p>
         </div>
 
@@ -95,28 +119,32 @@ export const SecurityPinModal = ({ isOpen, onClose }) => {
           <button
             type="button"
             onClick={onClose}
-            className={`w-full py-3 rounded-2xl text-xs font-black ${themeTokens.primaryBtn}`}
+            className={`w-full py-2.5 rounded-2xl text-xs font-black ${themeTokens.primaryBtn}`}
           >
             Close
           </button>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3">
-            <div>
-              <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>Current 4-Digit PIN</label>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                required
-                placeholder="••••"
-                value={currentPin}
-                onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                className={inputClass}
-              />
-            </div>
+            {!isSetupMode && (
+              <div>
+                <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>Current 4-Digit PIN</label>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  required
+                  placeholder="••••"
+                  value={currentPin}
+                  onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  className={inputClass}
+                />
+              </div>
+            )}
 
             <div>
-              <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>New 4-Digit PIN</label>
+              <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>
+                {isSetupMode ? 'Choose 4-Digit PIN' : 'New 4-Digit PIN'}
+              </label>
               <input
                 type="password"
                 inputMode="numeric"
@@ -130,7 +158,7 @@ export const SecurityPinModal = ({ isOpen, onClose }) => {
             </div>
 
             <div>
-              <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>Confirm New PIN</label>
+              <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>Confirm 4-Digit PIN</label>
               <input
                 type="password"
                 inputMode="numeric"
@@ -143,7 +171,7 @@ export const SecurityPinModal = ({ isOpen, onClose }) => {
               />
             </div>
 
-            <div className="flex gap-2 pt-2">
+            <div className="flex gap-2 pt-1.5">
               <button
                 type="button"
                 onClick={onClose}
@@ -159,7 +187,7 @@ export const SecurityPinModal = ({ isOpen, onClose }) => {
                 } ${themeTokens.primaryBtn}`}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{savingPin ? 'Saving...' : 'Save PIN'}</span>
+                <span>{savingPin ? 'Saving...' : isSetupMode ? 'Set PIN' : 'Save PIN'}</span>
               </button>
             </div>
           </form>
@@ -168,4 +196,3 @@ export const SecurityPinModal = ({ isOpen, onClose }) => {
     </div>
   );
 };
-

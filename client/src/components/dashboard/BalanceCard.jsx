@@ -17,9 +17,9 @@ export const BalanceCard = () => {
   });
 
   return (
-    <div className="px-4 py-2">
+    <div className="px-4 py-1.5">
       {/* Main Hero Balance Card */}
-      <div className={`rounded-[26px] p-5 text-white shadow-xl relative overflow-hidden transition-all duration-200 ${
+      <div className={`rounded-[22px] p-4 text-white shadow-xl relative overflow-hidden transition-all duration-200 ${
         isFamApp
           ? 'bg-gradient-to-br from-[#1C1C24] via-[#101015] to-[#060608] border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_20px_48px_rgba(0,0,0,0.82)]'
           : isDark 
@@ -90,12 +90,12 @@ export const BalanceCard = () => {
           </div>
 
           {/* Big Full Amount + Numberless FamX Tag */}
-          <div className="mt-2.5 mb-5 flex items-end justify-between gap-2">
-            <h1 className="text-3xl sm:text-[34px] font-black tracking-tight tabular-nums font-sans text-white">
+          <div className="mt-1.5 mb-3.5 flex items-end justify-between gap-2">
+            <h1 className="text-[28px] sm:text-[32px] font-black tracking-tight tabular-nums font-sans text-white leading-none">
               {showBalance ? `₹${fullWalletBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••••'}
             </h1>
             {isFamApp && (
-              <span className="text-[10px] font-mono font-bold tracking-widest text-white/35 pb-1 shrink-0">
+              <span className="text-[10px] font-mono font-bold tracking-widest text-white/35 pb-0.5 shrink-0">
                 •••• FAMX
               </span>
             )}
@@ -105,7 +105,7 @@ export const BalanceCard = () => {
           <div className="grid grid-cols-2 gap-2.5">
             <button
               onClick={() => navigate('/deposit')}
-              className={`w-full py-2.5 px-3 font-black text-xs flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
+              className={`w-full py-2 px-3 font-black text-xs flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
                 isFamApp
                   ? 'rounded-full bg-gradient-to-r from-[#FFAD00] via-[#FF9900] to-[#F97316] hover:brightness-110 text-[#070709] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_20px_rgba(255,173,0,0.3)]'
                   : 'rounded-xl bg-white text-slate-900 shadow-sm hover:bg-purple-50'
@@ -117,7 +117,7 @@ export const BalanceCard = () => {
 
             <button
               onClick={() => navigate('/token')}
-              className={`w-full py-2.5 px-3 font-black text-xs flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
+              className={`w-full py-2 px-3 font-black text-xs flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
                 isFamApp
                   ? 'rounded-full bg-[#0E1915] hover:bg-[#13241E] text-[#4FD6A8] border border-[#02B377]/45 shadow-[inset_0_1px_0_rgba(79,214,168,0.12)]'
                   : 'rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm'

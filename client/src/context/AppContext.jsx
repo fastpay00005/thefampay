@@ -63,7 +63,9 @@ export const AppProvider = ({ children }) => {
     twoFactorEnabled: false,
     
     // Security 4-Digit PIN & Lock Controls
-    transactionPin: storedUser?.transactionPin || '1234',
+    transactionPin: '',
+    hasPin: Boolean(storedUser?.hasPin),
+    pinConfigured: Boolean(storedUser?.pinConfigured ?? storedUser?.hasPin),
     pinAttempts: storedUser?.pinAttempts || 0,
     pinLocked: storedUser?.pinLocked || false,
     askPinForSellOnly: true,
@@ -368,7 +370,9 @@ export const AppProvider = ({ children }) => {
           depositAllowed: u.depositAllowed !== false,
           status: u.status || 'active',
           pinLocked: Boolean(u.pinLocked),
-          transactionPin: u.transactionPin || '1234',
+          hasPin: Boolean(u.hasPin),
+          pinConfigured: Boolean(u.pinConfigured ?? u.hasPin),
+          transactionPin: '',
           tradingVolume: Number(u.tradingVolume || 0),
           spinChances: Number(u.spinChances || 0),
         }));
@@ -627,10 +631,8 @@ export const AppProvider = ({ children }) => {
           return false;
         }
       } catch {
-        if (pin !== user.transactionPin) {
-          showToast('Incorrect PIN!', 'error');
-          return false;
-        }
+        showToast('Network error verifying Security PIN!', 'error');
+        return false;
       }
     }
 
@@ -837,8 +839,8 @@ export const AppProvider = ({ children }) => {
       return false;
     }
 
-    if (pin !== user.transactionPin) {
-      showToast('Incorrect Transaction PIN!', 'error');
+    if (!user.hasPin) {
+      showToast('Please set up your 4-digit Security PIN first!', 'error');
       return false;
     }
 
@@ -854,7 +856,8 @@ export const AppProvider = ({ children }) => {
         amount: withdrawAmount,
         currency: 'INR',
         method: 'BANK',
-        destinationDetails: destination
+        destinationDetails: destination,
+        pin
       });
 
       if (res.success) {

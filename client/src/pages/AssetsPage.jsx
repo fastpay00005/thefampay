@@ -184,57 +184,57 @@ export const AssetsPage = () => {
         </div>
 
         {/* 2. Action Shortcuts Bar */}
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-1.5">
           <button
             onClick={() => navigate('/deposit')}
-            className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+            className={`py-2.5 px-1 rounded-2xl border flex flex-col items-center justify-start gap-1.5 transition-all active:scale-95 cursor-pointer min-w-0 ${
               isFamApp ? 'bg-[#111116] border-white/[0.08] hover:border-[#02B377]/50 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black ${
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black shrink-0 ${
               isFamApp ? 'bg-[#02B377]/15 text-[#4FD6A8] border border-[#02B377]/30' : 'bg-purple-500/15 text-purple-600 dark:text-purple-400'
             }`}>
               <ArrowDownLeft className="w-4 h-4" />
             </div>
-            <span className="text-[11px] font-black">Deposit</span>
+            <span className="text-[10px] sm:text-[10.5px] font-black whitespace-nowrap leading-none">Deposit</span>
           </button>
 
           <button
             onClick={() => navigate('/withdraw')}
-            className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+            className={`py-2.5 px-1 rounded-2xl border flex flex-col items-center justify-start gap-1.5 transition-all active:scale-95 cursor-pointer min-w-0 ${
               isFamApp ? 'bg-[#111116] border-white/[0.08] hover:border-[#FFAD00]/50 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-black ${
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black shrink-0 ${
               isFamApp ? 'bg-[#FFAD00]/15 text-[#FFAD00] border border-[#FFAD00]/30' : 'bg-amber-500/15 text-amber-500 dark:text-amber-400'
             }`}>
               <Coins className="w-4 h-4" />
             </div>
-            <span className="text-[11px] font-black">Withdraw</span>
+            <span className="text-[10px] sm:text-[10.5px] font-black whitespace-nowrap leading-none">Withdraw</span>
           </button>
 
           <button
             onClick={() => setShowPinModal(true)}
-            className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+            className={`py-2.5 px-1 rounded-2xl border flex flex-col items-center justify-start gap-1.5 transition-all active:scale-95 cursor-pointer min-w-0 ${
               isFamApp ? 'bg-[#111116] border-white/[0.08] hover:border-purple-400/50 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 flex items-center justify-center font-black border border-emerald-500/25">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 flex items-center justify-center font-black border border-emerald-500/25 shrink-0">
               <KeyRound className="w-4 h-4" />
             </div>
-            <span className="text-[11px] font-black whitespace-nowrap">Security PIN</span>
+            <span className="text-[10px] sm:text-[10.5px] font-black whitespace-nowrap leading-none">Security PIN</span>
           </button>
 
           <button
             onClick={() => navigate('/tool')}
-            className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+            className={`py-2.5 px-1 rounded-2xl border flex flex-col items-center justify-start gap-1.5 transition-all active:scale-95 cursor-pointer min-w-0 ${
               isFamApp ? 'bg-[#111116] border-white/[0.08] hover:border-sky-400/50 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
-            <div className="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center font-black border border-sky-400/25">
+            <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center font-black border border-sky-400/25 shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
-            <span className="text-[11px] font-black whitespace-nowrap">Tools</span>
+            <span className="text-[10px] sm:text-[10.5px] font-black whitespace-nowrap leading-none">Tools</span>
           </button>
         </div>
 

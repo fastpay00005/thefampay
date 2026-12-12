@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
+import { SecurityPinModal } from '../components/common/SecurityPinModal';
 import { apiService } from '../services/apiService';
 import { 
   ArrowUpRight, 
@@ -31,8 +32,9 @@ export const WithdrawPage = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // 4-Digit Transaction PIN Modal
+  // 4-Digit Transaction PIN Modal & First-Time Setup Modal
   const [showPinModal, setShowPinModal] = useState(false);
+  const [showPinSetupModal, setShowPinSetupModal] = useState(false);
   const [pin, setPin] = useState('');
   const [verifyingPin, setVerifyingPin] = useState(false);
   const [withdrawSuccessInfo, setWithdrawSuccessInfo] = useState(null);
@@ -90,6 +92,11 @@ export const WithdrawPage = () => {
       navigate('/tool');
       return;
     }
+    if (!user?.hasPin) {
+      showToast('Set up your 4-digit Security PIN first!', 'info');
+      setShowPinSetupModal(true);
+      return;
+    }
 
     setPin('');
     setShowPinModal(true);
@@ -107,6 +114,10 @@ export const WithdrawPage = () => {
       // 1. Verify PIN
       const pinRes = await apiService.verifyPin(user.id, pin);
       if (!pinRes.success) {
+        if (pinRes.needsPinSetup) {
+          setShowPinModal(false);
+          setShowPinSetupModal(true);
+        }
         showToast(pinRes.message || 'Incorrect Transaction PIN', 'error');
         setVerifyingPin(false);
         return;
@@ -467,6 +478,16 @@ export const WithdrawPage = () => {
           </div>
         </div>
       )}
+
+      <SecurityPinModal
+        isOpen={showPinSetupModal}
+        onClose={() => setShowPinSetupModal(false)}
+        onSuccess={() => {
+          setShowPinSetupModal(false);
+          setPin('');
+          setShowPinModal(true);
+        }}
+      />
 
     </AppShell>
   );
