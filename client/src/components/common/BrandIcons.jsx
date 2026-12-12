@@ -1,12 +1,13 @@
 import React, { useId } from 'react';
 
 /**
- * Sleek two-tone Fam Bird emblem matching the F-wing swift silhouette.
+ * Official-style 3-piece Fam Bird mark: rounded left-facing songbird head/breast,
+ * staggered twin-feather curved wing, and delicate curved tail crescent.
  */
 export const FamBirdLogo = ({ className = 'w-8 h-8', animated = false }) => {
   const uid = useId().replace(/:/g, '');
-  const topGradId = `fam-bird-top-${uid}`;
-  const lowerGradId = `fam-bird-lower-${uid}`;
+  const wingGradId = `fam-bird-wing-${uid}`;
+  const tailGradId = `fam-bird-tail-${uid}`;
 
   return (
     <svg
@@ -19,30 +20,34 @@ export const FamBirdLogo = ({ className = 'w-8 h-8', animated = false }) => {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={topGradId} x1="15" y1="5" x2="86" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FFD147" />
-          <stop offset="0.52" stopColor="#FFA31A" />
-          <stop offset="1" stopColor="#EB7200" />
+        <linearGradient id={wingGradId} x1="8" y1="10" x2="94" y2="62" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFC43D" />
+          <stop offset="0.55" stopColor="#FFA31A" />
+          <stop offset="1" stopColor="#F27E00" />
         </linearGradient>
-        <linearGradient id={lowerGradId} x1="27" y1="30" x2="68" y2="88" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#F7931E" />
-          <stop offset="0.58" stopColor="#E26A00" />
-          <stop offset="1" stopColor="#C64B00" />
+        <linearGradient id={tailGradId} x1="25" y1="60" x2="56" y2="95" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#F7941D" />
+          <stop offset="1" stopColor="#DE6800" />
         </linearGradient>
       </defs>
 
-      {/* Swept Lower Spine & Second Feather Blade */}
+      {/* 1. Left Bird Head, Crisp Beak, Curved Neck & Smooth Breast */}
       <path
-        d="M 27 29 C 32 43, 41 61, 49 87 C 50.5 72, 50.5 60, 56.5 51 C 62.5 41.5, 70 36, 78.5 30 C 74.5 29.5, 70.5 30, 66.5 31.5 C 57 35, 48 39, 41 37 C 35 36, 30 32, 27 29 Z"
-        fill={`url(#${lowerGradId})`}
-        style={animated ? { transformOrigin: '44px 44px', animation: 'famLowerWingBreath 0.9s ease-in-out infinite alternate' } : undefined}
+        d="M 5 21 C 11 14, 20 13, 25 18 C 29 22, 31 28, 33 34 C 30 40, 26 46, 22 52 C 19 42, 16 32, 13 26 C 11 24, 8 23, 5 21 Z"
+        fill={`url(#${wingGradId})`}
       />
 
-      {/* Head, Left Beak & Tall Soaring Top Wing */}
+      {/* 2. Raised Feathered Wing (Staggered Twin Rounded Blades + Curved Belly Fold) */}
       <path
-        d="M 15 21 C 21 14, 29 14, 33 21 C 36 27, 41 28, 47 24 C 60 17, 74 10, 86 5 C 78 21, 62 32, 43 37 C 35 38, 29 33, 25 27 C 21 25, 18 23, 15 21 Z"
-        fill={`url(#${topGradId})`}
-        style={animated ? { transformOrigin: '38px 28px', animation: 'famUpperWingBreath 0.9s ease-in-out infinite alternate' } : undefined}
+        d="M 35 34 C 48 21, 70 11, 95 4 C 95 10, 92 14, 85 19 C 74 26, 62 32, 54 37 C 52 38.5, 53 40, 57 39 C 67 35, 76 31, 85 29 C 85 34, 82 38, 76 42 C 66 51, 56 58, 43 60 C 35 61, 28 59, 24 54 C 28 47, 32 40, 35 34 Z"
+        fill={`url(#${wingGradId})`}
+        style={animated ? { transformOrigin: '34px 44px', animation: 'famUpperWingBreath 0.85s ease-in-out infinite alternate' } : undefined}
+      />
+
+      {/* 3. Delicate Curved Tail Feather Crescent */}
+      <path
+        d="M 26 57 C 33 62, 43 62, 51 60 C 49 72, 50 84, 56 95 C 44 86, 33 74, 26 57 Z"
+        fill={`url(#${tailGradId})`}
       />
     </svg>
   );
