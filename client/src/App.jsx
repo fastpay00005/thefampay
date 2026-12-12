@@ -55,6 +55,7 @@ import { MaintenanceBarrier } from './components/common/MaintenanceBarrier';
 import { ProfileCompletionModal } from './components/common/ProfileCompletionModal';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { SplashScreen } from './components/common/SplashScreen';
+import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 
 const ThemeSync = () => {
   const { theme, isDark, isFamApp } = useApp();
@@ -99,6 +100,7 @@ export default function App() {
         <ScrollToTop />
         <ToastNotification />
         <ProfileCompletionModal />
+        <PwaInstallBanner />
         <MaintenanceBarrier>
           <Routes>
             {/* ========================================= */}

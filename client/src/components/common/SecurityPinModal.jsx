@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apiService } from '../../services/apiService';
 import { ModalPortal } from './ModalPortal';
@@ -12,7 +12,21 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
   const [confirmPin, setConfirmPin] = useState('');
   const [savingPin, setSavingPin] = useState(false);
 
+  const currentPinRef = useRef(null);
+  const newPinRef = useRef(null);
+  const confirmPinRef = useRef(null);
+
   const isSetupMode = !user?.hasPin;
+
+  const focusPinInput = (targetRef) => {
+    const el = targetRef?.current;
+    if (!el) return;
+    el.focus();
+    const len = el.value?.length || 0;
+    try {
+      el.setSelectionRange(len, len);
+    } catch {}
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -24,6 +38,22 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
       }
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || user?.pinLocked) return undefined;
+    const timer = setTimeout(() => {
+      const active = document.activeElement;
+      const alreadyFocused =
+        active &&
+        (active === currentPinRef.current ||
+          active === newPinRef.current ||
+          active === confirmPinRef.current);
+      if (!alreadyFocused) {
+        focusPinInput(isSetupMode ? newPinRef : currentPinRef);
+      }
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [isOpen, isSetupMode, user?.pinLocked]);
 
   useEffect(() => {
     if (!isOpen || !onClose) return undefined;
@@ -149,9 +179,12 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
           <form onSubmit={handleSubmit} className="space-y-3.5" autoComplete="off">
             {!isSetupMode && (
               <PinSlotInput
+                ref={currentPinRef}
                 label="Current 4-Digit PIN"
                 value={currentPin}
                 onChange={setCurrentPin}
+                onComplete={() => focusPinInput(newPinRef)}
+                enterKeyHint="next"
                 autoFocus
                 isFamApp={isFamApp}
                 isDark={isDark}
@@ -160,9 +193,13 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
             )}
 
             <PinSlotInput
+              ref={newPinRef}
               label={isSetupMode ? 'Choose 4-Digit PIN' : 'New 4-Digit PIN'}
               value={newPin}
               onChange={setNewPin}
+              onComplete={() => focusPinInput(confirmPinRef)}
+              onBackspaceEmpty={!isSetupMode ? () => focusPinInput(currentPinRef) : undefined}
+              enterKeyHint="next"
               autoFocus={isSetupMode}
               isFamApp={isFamApp}
               isDark={isDark}
@@ -170,9 +207,12 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
             />
 
             <PinSlotInput
+              ref={confirmPinRef}
               label="Confirm 4-Digit PIN"
               value={confirmPin}
               onChange={setConfirmPin}
+              onBackspaceEmpty={() => focusPinInput(newPinRef)}
+              enterKeyHint="done"
               isFamApp={isFamApp}
               isDark={isDark}
               mutedText={themeTokens.mutedText}

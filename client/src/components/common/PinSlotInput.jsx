@@ -1,24 +1,51 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, forwardRef } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 /**
  * 4-digit empty-slot PIN input. Renders clean blank boxes with no placeholder
  * dots and uses autoComplete="one-time-code" to prevent browser password autofill.
  */
-export const PinSlotInput = ({
+export const PinSlotInput = forwardRef(({
   value = '',
   onChange,
+  onComplete,
+  onBackspaceEmpty,
   label,
   autoFocus = false,
   disabled = false,
+  enterKeyHint,
   isFamApp = false,
   isDark = false,
   mutedText = 'text-slate-400',
-}) => {
+}, ref) => {
   const [focused, setFocused] = useState(false);
   const [showDigits, setShowDigits] = useState(false);
   const inputRef = useRef(null);
   const cleanVal = String(value || '').replace(/\D/g, '').slice(0, 4);
+
+  const setInputRef = (node) => {
+    inputRef.current = node;
+    if (typeof ref === 'function') {
+      ref(node);
+    } else if (ref) {
+      ref.current = node;
+    }
+  };
+
+  const handleChange = (e) => {
+    const nextVal = e.target.value.replace(/\D/g, '').slice(0, 4);
+    onChange(nextVal);
+    if (cleanVal.length < 4 && nextVal.length === 4 && onComplete) {
+      onComplete(nextVal);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Backspace' && cleanVal.length === 0 && onBackspaceEmpty) {
+      e.preventDefault();
+      onBackspaceEmpty();
+    }
+  };
 
   return (
     <div>
@@ -53,11 +80,12 @@ export const PinSlotInput = ({
         className="relative"
       >
         <input
-          ref={inputRef}
+          ref={setInputRef}
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
           maxLength={4}
+          enterKeyHint={enterKeyHint}
           autoFocus={autoFocus}
           disabled={disabled}
           autoComplete="one-time-code"
@@ -65,7 +93,8 @@ export const PinSlotInput = ({
           value={cleanVal}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
           className="absolute inset-0 w-full h-full opacity-0 z-10 cursor-pointer text-base"
         />
 
@@ -117,4 +146,7 @@ export const PinSlotInput = ({
       </div>
     </div>
   );
-};
+});
+
+PinSlotInput.displayName = 'PinSlotInput';
+
