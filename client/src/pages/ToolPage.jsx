@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { ModalPortal } from '../components/common/ModalPortal';
+import { PartnerAppIcon } from '../components/common/PartnerAppIcons';
 import { apiService } from '../services/apiService';
 import { playFamPayChime } from '../utils/soundEffects';
 import {
@@ -9,7 +10,6 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
-  Building2,
   Smartphone,
   KeyRound,
   Star,
@@ -663,20 +663,15 @@ export const ToolPage = () => {
                               : subBox
                           }`}
                         >
-                          {tool.logoUrl ? (
-                            <img
-                              src={tool.logoUrl}
-                              alt={tool.name}
-                              className="w-8 h-8 rounded-xl object-contain bg-white p-0.5 shrink-0"
-                            />
-                          ) : (
-                            <span
-                              className="w-8 h-8 rounded-xl text-[11px] font-black text-white flex items-center justify-center shrink-0"
-                              style={{ backgroundColor: tool.accent || '#6d28d9' }}
-                            >
-                              {tool.shortCode}
-                            </span>
-                          )}
+                          <PartnerAppIcon
+                            id={tool.id}
+                            name={tool.name}
+                            logoUrl={tool.logoUrl}
+                            shortCode={tool.shortCode}
+                            accent={tool.accent}
+                            accountType={tool.accountForm || accountType}
+                            className="w-9 h-9"
+                          />
                           <span className="text-xs font-black truncate">{tool.name}</span>
                         </button>
                       );
@@ -755,20 +750,15 @@ export const ToolPage = () => {
                               active ? themeTokens.accentBadge : subBox
                             }`}
                           >
-                            {tool.logoUrl ? (
-                              <img
-                                src={tool.logoUrl}
-                                alt={tool.name}
-                                className="w-6 h-6 rounded-lg object-contain bg-white p-0.5 shrink-0"
-                              />
-                            ) : (
-                              <span
-                                className="w-6 h-6 rounded-lg text-[9px] font-black text-white flex items-center justify-center shrink-0"
-                                style={{ backgroundColor: tool.accent || '#6d28d9' }}
-                              >
-                                {tool.shortCode}
-                              </span>
-                            )}
+                            <PartnerAppIcon
+                              id={tool.id}
+                              name={tool.name}
+                              logoUrl={tool.logoUrl}
+                              shortCode={tool.shortCode}
+                              accent={tool.accent}
+                              accountType={tool.accountForm || accountType}
+                              className="w-7 h-7"
+                            />
                             <span className="text-[11px] font-black truncate">{tool.name}</span>
                           </button>
                         );
@@ -977,21 +967,13 @@ export const ToolPage = () => {
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        {acc.providerLogoUrl ? (
-                          <img
-                            src={acc.providerLogoUrl}
-                            alt={acc.providerName || 'Provider'}
-                            className="w-10 h-10 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0"
-                          />
-                        ) : (
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${themeTokens.accentIconBox}`}>
-                            {acc.accountType === 'BANK' ? (
-                              <Building2 className="w-5 h-5" />
-                            ) : (
-                              <Smartphone className="w-5 h-5" />
-                            )}
-                          </div>
-                        )}
+                        <PartnerAppIcon
+                          id={acc.providerId}
+                          name={acc.providerName || acc.bankName}
+                          logoUrl={acc.providerLogoUrl}
+                          accountType={acc.accountType}
+                          className="w-10 h-10"
+                        />
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
@@ -1060,21 +1042,13 @@ export const ToolPage = () => {
 
               {/* Provider Header */}
               <div className="flex items-center gap-3 pr-8">
-                {selectedToolDetail.providerLogoUrl ? (
-                  <img
-                    src={selectedToolDetail.providerLogoUrl}
-                    alt={selectedToolDetail.providerName || 'Provider'}
-                    className="w-12 h-12 rounded-2xl object-contain bg-white p-1.5 border border-slate-200 shrink-0"
-                  />
-                ) : (
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${themeTokens.accentIconBox}`}>
-                    {selectedToolDetail.accountType === 'BANK' ? (
-                      <Building2 className="w-6 h-6" />
-                    ) : (
-                      <Smartphone className="w-6 h-6" />
-                    )}
-                  </div>
-                )}
+                <PartnerAppIcon
+                  id={selectedToolDetail.providerId}
+                  name={selectedToolDetail.providerName || selectedToolDetail.bankName}
+                  logoUrl={selectedToolDetail.providerLogoUrl}
+                  accountType={selectedToolDetail.accountType}
+                  className="w-12 h-12"
+                />
                 <div className="min-w-0">
                   <h3 className="text-base font-black truncate">
                     {selectedToolDetail.providerName || selectedToolDetail.bankName || 'Payout Tool'}

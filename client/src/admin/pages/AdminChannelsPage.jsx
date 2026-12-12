@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
+import { PartnerAppIcon } from '../../components/common/PartnerAppIcons';
 import {
   Building2, QrCode, Coins, Plus, Trash2, Save, Zap, Clock,
   Smartphone, CheckCircle2, Eye, EyeOff, RotateCcw, Sparkles,
@@ -969,16 +970,15 @@ export const AdminChannelsPage = () => {
                     onClick={() => handleToggleToolPay(tool.id)}
                     className="flex items-center gap-2 min-w-0 flex-1 text-left"
                   >
-                    {tool.logoUrl ? (
-                      <img src={tool.logoUrl} alt={tool.name} className="w-7 h-7 rounded-lg object-contain bg-white p-0.5 border border-slate-200 shrink-0" />
-                    ) : (
-                      <span
-                        className="w-7 h-7 rounded-lg text-[10px] font-black text-white flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: tool.accent || '#3b82f6' }}
-                      >
-                        {tool.shortCode}
-                      </span>
-                    )}
+                    <PartnerAppIcon
+                      id={tool.id}
+                      name={tool.name}
+                      logoUrl={tool.logoUrl}
+                      shortCode={tool.shortCode}
+                      accent={tool.accent}
+                      accountType={tool.accountForm || 'UPI'}
+                      className="w-7 h-7"
+                    />
                     <div className="min-w-0">
                       <p className="text-xs font-bold truncate">{tool.name}</p>
                       <p className="text-[9px] opacity-75 truncate">

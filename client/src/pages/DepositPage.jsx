@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { ModalPortal } from '../components/common/ModalPortal';
+import { PartnerAppIcon } from '../components/common/PartnerAppIcons';
 import { RatesBannerCard } from '../components/dashboard/RatesBannerCard';
 import { apiService } from '../services/apiService';
 import { playFamPayChime, playWarningAlertTone } from '../utils/soundEffects';
@@ -874,20 +875,15 @@ export const DepositPage = () => {
                           : subBox
                       }`}
                     >
-                      {tool.logoUrl ? (
-                        <img
-                          src={tool.logoUrl}
-                          alt={tool.name}
-                          className="w-8 h-8 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0"
-                        />
-                      ) : (
-                        <span
-                          className="w-8 h-8 rounded-xl text-xs font-black text-white flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: tool.accent || '#3b82f6' }}
-                        >
-                          {tool.shortCode}
-                        </span>
-                      )}
+                      <PartnerAppIcon
+                        id={tool.id}
+                        name={tool.name}
+                        logoUrl={tool.logoUrl}
+                        shortCode={tool.shortCode}
+                        accent={tool.accent}
+                        accountType={tool.accountForm || 'UPI'}
+                        className="w-8 h-8"
+                      />
                       <div className="min-w-0">
                         <p className="text-xs font-black truncate">{tool.name}</p>
                         <p className={`text-[10px] ${mutedText}`}>Payin Allowed</p>
