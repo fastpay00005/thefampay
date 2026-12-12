@@ -1,58 +1,71 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 
-const BirdSvg = ({ className = 'w-20 h-20', flapSpeed = '0.32s' }) => (
-  <svg viewBox="0 0 120 120" width="80" height="80" className={className} fill="none" aria-hidden="true">
+/**
+ * Minimalist geometric swift bird emblem inspired by FamApp's signature orange flight motif.
+ * Smooth aerodynamic vector curves (no cartoon eyes/beak/serrated edges) with organic glide flex.
+ */
+const FamBirdMark = ({ className = 'w-14 h-14' }) => (
+  <svg
+    viewBox="0 0 120 120"
+    width="56"
+    height="56"
+    className={className}
+    fill="none"
+    overflow="visible"
+    aria-hidden="true"
+  >
     <defs>
-      <linearGradient id="fp-bird-body" x1="15" y1="20" x2="105" y2="100" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stopColor="#FFE58F" />
-        <stop offset="0.45" stopColor="#FFAD00" />
-        <stop offset="1" stopColor="#F97316" />
+      <linearGradient id="fam-bird-far" x1="44" y1="10" x2="74" y2="54" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stopColor="#FF922B" />
+        <stop offset="1" stopColor="#D9480F" />
       </linearGradient>
-      <linearGradient id="fp-bird-wing" x1="20" y1="10" x2="90" y2="85" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stopColor="#FFF7D6" />
-        <stop offset="0.55" stopColor="#FFC107" />
-        <stop offset="1" stopColor="#EA580C" />
+      <linearGradient id="fam-bird-body" x1="16" y1="88" x2="108" y2="34" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stopColor="#FF6B00" />
+        <stop offset="0.52" stopColor="#FF9500" />
+        <stop offset="1" stopColor="#FFC13B" />
+      </linearGradient>
+      <linearGradient id="fam-bird-wing" x1="20" y1="10" x2="64" y2="66" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stopColor="#FFE082" />
+        <stop offset="0.45" stopColor="#FFA41B" />
+        <stop offset="1" stopColor="#F76B00" />
       </linearGradient>
     </defs>
 
-    {/* Back Wing (animated flap) */}
+    {/* Far Wing — subtle perspective glide depth */}
     <path
-      d="M54 58 C40 30, 16 20, 10 28 C22 44, 34 54, 48 64 Z"
-      fill="url(#fp-bird-wing)"
-      opacity="0.72"
+      d="M58 52 C56 34, 51 18, 45 11 C57 18, 68 30, 72 45 Z"
+      fill="url(#fam-bird-far)"
       style={{
-        transformOrigin: '52px 60px',
-        animation: `fpWingBack ${flapSpeed} ease-in-out infinite alternate`,
+        transformOrigin: '60px 48px',
+        animation: 'famWingGlideFar 0.85s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate',
       }}
     />
 
-    {/* Sleek Tail Feathers */}
+    {/* Sleek Swift Body & Smooth Forked Tail */}
     <path
-      d="M36 69 L12 86 L28 78 L18 92 L46 74 Z"
-      fill="url(#fp-bird-body)"
-      opacity="0.92"
+      d="M15 84 C34 70, 52 54, 70 43 C83 35, 95 33, 107 34 C96 44, 86 57, 68 69 C54 78, 40 85, 26 91 C30 85, 33 81, 37 78 C29 80, 22 82, 15 84 Z"
+      fill="url(#fam-bird-body)"
     />
 
-    {/* Main Aerodynamic Body + Chest */}
-    <path
-      d="M36 69 C48 54, 68 48, 86 52 C92 53, 98 51, 106 47 C99 57, 94 61, 88 64 C76 76, 56 80, 36 69 Z"
-      fill="url(#fp-bird-body)"
-    />
-
-    {/* Front Hero Wing (animated flap) */}
-    <path
-      d="M58 59 C48 22, 24 8, 12 14 C22 36, 36 52, 52 65 Z"
-      fill="url(#fp-bird-wing)"
+    {/* Front Hero Wing — sculpted geometric sweep */}
+    <g
       style={{
-        transformOrigin: '56px 61px',
-        animation: `fpWingFront ${flapSpeed} ease-in-out infinite alternate`,
+        transformOrigin: '58px 58px',
+        animation: 'famWingGlideNear 0.85s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate',
       }}
-    />
-
-    {/* Crisp Eye & Beak Highlight */}
-    <circle cx="88" cy="54" r="2.1" fill="#0A0A0D" />
-    <path d="M92 50 L108 46.5 L94 55.5 Z" fill="#FFF1B8" opacity="0.9" />
+    >
+      <path
+        d="M63 56 C53 35, 37 17, 19 11 C22 33, 30 53, 45 66 C52 63, 58 60, 63 56 Z"
+        fill="url(#fam-bird-wing)"
+      />
+      {/* Subtle Light-Catching Fold Highlight */}
+      <path
+        d="M60 55 C51 39, 39 24, 24 16 C33 31, 41 47, 50 58 Z"
+        fill="#FFF6D6"
+        opacity="0.28"
+      />
+    </g>
   </svg>
 );
 
@@ -63,7 +76,7 @@ export const SplashScreen = ({ minDisplayTime = 3000, onFinished }) => {
 
   useEffect(() => {
     const totalMs = Math.max(3000, Number(minDisplayTime) || 3000);
-    const fadeStartMs = totalMs - 380;
+    const fadeStartMs = totalMs - 360;
 
     const fadeTimer = setTimeout(() => {
       setFading(true);
@@ -79,230 +92,177 @@ export const SplashScreen = ({ minDisplayTime = 3000, onFinished }) => {
     };
   }, [minDisplayTime, onFinished]);
 
-  const particles = [
-    { top: '18%', left: '16%', delay: '0.2s', dur: '1.8s', size: 6 },
-    { top: '26%', left: '78%', delay: '0.45s', dur: '2.1s', size: 5 },
-    { top: '68%', left: '20%', delay: '0.7s', dur: '1.9s', size: 7 },
-    { top: '72%', left: '82%', delay: '0.35s', dur: '2.2s', size: 5 },
-    { top: '38%', left: '12%', delay: '1.0s', dur: '1.7s', size: 4 },
-    { top: '34%', left: '88%', delay: '1.15s', dur: '1.8s', size: 6 },
-  ];
-
-  const miniFlock = [
-    { top: '22%', left: '10%', delay: '0.85s', scale: '0.48' },
-    { top: '28%', left: '72%', delay: '1.15s', scale: '0.42' },
-    { top: '66%', left: '15%', delay: '1.35s', scale: '0.44' },
-  ];
+  const isDefaultBrand = !appName || appName === 'The FamPay' || appName === 'FamPay';
 
   return (
     <div
-      className={`fixed inset-0 z-[999999] flex flex-col items-center justify-center select-none overflow-hidden ${
-        fading ? 'opacity-0 scale-110 pointer-events-none' : 'opacity-100 scale-100'
+      className={`fixed inset-0 z-[999999] flex items-center justify-center select-none overflow-hidden ${
+        fading ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
       style={{
-        backgroundColor: isFamApp ? '#060608' : '#0B0718',
-        transition: 'opacity 380ms cubic-bezier(0.4, 0, 0.2, 1), transform 380ms cubic-bezier(0.4, 0, 0.2, 1)',
+        backgroundColor: isFamApp ? '#000000' : '#080612',
+        transition: 'opacity 360ms cubic-bezier(0.4, 0, 0.2, 1), transform 360ms cubic-bezier(0.4, 0, 0.2, 1)',
       }}
     >
-      {/* Ambient Golden Glow */}
+      {/* Subtle Studio Ambient Radial Glow Behind Lockup */}
       <div
-        className="absolute w-[340px] h-[340px] rounded-full pointer-events-none blur-3xl"
+        className="absolute w-[320px] h-[320px] rounded-full pointer-events-none blur-3xl"
         style={{
           background: isFamApp
-            ? 'radial-gradient(circle, rgba(255,173,0,0.24) 0%, rgba(249,115,22,0.12) 45%, transparent 72%)'
-            : 'radial-gradient(circle, rgba(168,85,247,0.32) 0%, rgba(255,173,0,0.16) 50%, transparent 72%)',
-          animation: 'fpGlowPulse 2.4s ease-in-out infinite alternate',
+            ? 'radial-gradient(circle, rgba(255,140,0,0.16) 0%, rgba(255,107,0,0.06) 45%, transparent 70%)'
+            : 'radial-gradient(circle, rgba(168,85,247,0.22) 0%, rgba(255,149,0,0.10) 48%, transparent 70%)',
+          animation: 'famAmbientGlow 2.8s ease-in-out forwards',
         }}
       />
 
-      {/* Ambient Drifting Sparkles */}
-      {particles.map((pt, i) => (
-        <span
-          key={i}
-          className="absolute rounded-full bg-[#FFAD00] pointer-events-none"
-          style={{
-            top: pt.top,
-            left: pt.left,
-            width: pt.size,
-            height: pt.size,
-            boxShadow: '0 0 12px rgba(255,173,0,0.85)',
-            animation: `fpSparkle ${pt.dur} ease-in-out ${pt.delay} infinite`,
-          }}
-        />
-      ))}
-
-      {/* Subtle Secondary Birds Gliding Across Background */}
-      {miniFlock.map((b, i) => (
-        <div
-          key={i}
-          className="absolute pointer-events-none opacity-0"
-          style={{
-            top: b.top,
-            left: b.left,
-            transform: `scale(${b.scale})`,
-            animation: `fpMiniBirdSoar 1.85s cubic-bezier(0.25, 0.85, 0.35, 1) ${b.delay} forwards`,
-          }}
-        >
-          <BirdSvg className="w-16 h-16 drop-shadow-[0_4px_12px_rgba(255,173,0,0.5)]" flapSpeed="0.24s" />
-        </div>
-      ))}
-
-      {/* Central FamPay Wordmark + Flying Bird Stage */}
-      <div className="relative z-10 flex flex-col items-center justify-center px-6">
-        {/* Ring Pulse */}
-        <div
-          className={`absolute w-52 h-52 rounded-full border pointer-events-none ${
-            isFamApp ? 'border-[#FFAD00]/25' : 'border-amber-300/25'
-          }`}
-          style={{ animation: 'fpRingExpand 2.2s cubic-bezier(0.15, 0.85, 0.25, 1) infinite' }}
-        />
-
-        {/* Hero Flying Bird (Enters, Perches / Flaps above FamPay, Then Flies Across Screen for ~3s) */}
-        <div
-          className="relative mb-2"
-          style={{
-            animation: 'fpHeroBirdFlight 2.75s cubic-bezier(0.22, 1, 0.36, 1) forwards',
-            willChange: 'transform, opacity',
-          }}
-        >
-          <div className="relative">
-            <BirdSvg
-              className="w-24 h-24 sm:w-28 sm:h-28 drop-shadow-[0_10px_28px_rgba(255,173,0,0.55)]"
-              flapSpeed="0.28s"
-            />
-          </div>
-        </div>
-
-        {/* Iconic FamPay Brand Typography */}
-        <div
-          className="flex flex-col items-center text-center"
-          style={{ animation: 'fpWordmarkReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both' }}
-        >
-          <div className="flex items-baseline gap-1">
-            <span className="text-4xl sm:text-[42px] font-black tracking-tight text-white">
-              {appName && appName !== 'The FamPay' ? appName : (
-                <>
-                  Fam<span className="bg-gradient-to-r from-[#FFE082] via-[#FFAD00] to-[#F97316] bg-clip-text text-transparent">Pay</span>
-                </>
-              )}
-            </span>
+      {/* Center Brand Lockup: Crisp Wordmark + Perched Orange Swift Bird Launching Across */}
+      <div className="relative z-10 flex items-center justify-center px-6">
+        <div className="relative inline-flex items-baseline">
+          {/* Sleek Lowercase Geometric FamPay Wordmark */}
+          <div
+            className="relative"
+            style={{ animation: 'famWordmarkStage 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}
+          >
+            {isDefaultBrand ? (
+              <span
+                className="text-[44px] sm:text-[50px] font-extrabold tracking-[-0.045em] leading-none text-white inline-block"
+                style={{ fontFamily: "'Metropolis', 'Plus Jakarta Sans', system-ui, sans-serif" }}
+              >
+                fam<span className="text-[#FF9500]">pay</span>
+              </span>
+            ) : (
+              <span
+                className="text-[40px] sm:text-[46px] font-extrabold tracking-[-0.04em] leading-none text-white inline-block"
+                style={{ fontFamily: "'Metropolis', 'Plus Jakarta Sans', system-ui, sans-serif" }}
+              >
+                {appName}
+              </span>
+            )}
           </div>
 
-          <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-[#FFAD00]/85 mt-1.5">
-            Instant Digital Wallet
-          </p>
-
-          {/* Smooth 3-Second Golden Flight Progress Line */}
-          <div className="mt-5 w-44 h-1 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#FFE082] via-[#FFAD00] to-[#F97316] shadow-[0_0_14px_rgba(255,173,0,0.9)]"
-              style={{ animation: 'fpProgress3s 2.7s cubic-bezier(0.25, 0.75, 0.35, 1) forwards' }}
+          {/* Luminous Curved Flight Trail (appears smoothly as bird lifts off) */}
+          <svg
+            viewBox="0 0 260 180"
+            width="260"
+            height="180"
+            className="absolute -top-36 -right-52 w-64 h-44 pointer-events-none"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="fam-trail-grad" x1="20" y1="160" x2="245" y2="15" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stopColor="#FF9500" stopOpacity="0" />
+                <stop offset="0.45" stopColor="#FFA726" stopOpacity="0.55" />
+                <stop offset="1" stopColor="#FFE082" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M 28 148 Q 112 108, 240 22"
+              stroke="url(#fam-trail-grad)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeDasharray="280"
+              style={{ animation: 'famTrailSweep 1.35s cubic-bezier(0.25, 0.85, 0.35, 1) 1.38s both' }}
             />
+          </svg>
+
+          {/* Hero Geometric Fam Bird — glides into perch above right edge, locks cleanly, then launches across */}
+          <div
+            className="absolute -top-8 -right-10 sm:-top-9 sm:-right-11 pointer-events-none"
+            style={{
+              animation: 'famHeroBirdArc 2.75s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+              willChange: 'transform, opacity',
+            }}
+          >
+            <FamBirdMark className="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-[0_6px_22px_rgba(255,149,0,0.45)]" />
           </div>
         </div>
       </div>
 
       <style>{`
-        @keyframes fpWingFront {
+        @keyframes famWingGlideNear {
           0% {
-            transform: rotate(-18deg) scaleY(1);
+            transform: scaleY(1) skewX(0deg) rotate(0deg);
           }
           100% {
-            transform: rotate(24deg) scaleY(0.84);
+            transform: scaleY(0.78) skewX(-5deg) rotate(5deg);
           }
         }
-        @keyframes fpWingBack {
+        @keyframes famWingGlideFar {
           0% {
-            transform: rotate(10deg) scaleY(0.95);
+            transform: scaleY(0.94) rotate(-2deg);
           }
           100% {
-            transform: rotate(-22deg) scaleY(0.78);
+            transform: scaleY(1.06) rotate(4deg);
           }
         }
-        @keyframes fpHeroBirdFlight {
+        @keyframes famWordmarkStage {
           0% {
             opacity: 0;
-            transform: translate(-110px, 55px) scale(0.55) rotate(-14deg);
+            transform: translateY(12px) scale(0.95);
+            letter-spacing: -0.02em;
           }
-          24% {
+          22% {
             opacity: 1;
-            transform: translate(0px, 0px) scale(1.06) rotate(4deg);
+            transform: translateY(0) scale(1);
+            letter-spacing: -0.045em;
           }
-          48% {
-            opacity: 1;
-            transform: translate(6px, -10px) scale(1.02) rotate(-3deg);
-          }
-          72% {
-            opacity: 1;
-            transform: translate(-4px, -4px) scale(1.05) rotate(6deg);
-          }
-          100% {
-            opacity: 0;
-            transform: translate(190px, -140px) scale(0.72) rotate(16deg);
-          }
-        }
-        @keyframes fpMiniBirdSoar {
-          0% {
-            opacity: 0;
-            transform: translate(-30px, 24px) scale(0.38) rotate(-8deg);
-          }
-          25% {
-            opacity: 0.72;
-          }
-          100% {
-            opacity: 0;
-            transform: translate(170px, -110px) scale(0.65) rotate(12deg);
-          }
-        }
-        @keyframes fpWordmarkReveal {
-          0% {
-            opacity: 0;
-            transform: translateY(14px) scale(0.96);
-          }
-          100% {
+          80% {
             opacity: 1;
             transform: translateY(0) scale(1);
           }
-        }
-        @keyframes fpRingExpand {
-          0% {
-            transform: scale(0.7);
-            opacity: 0.75;
-          }
           100% {
-            transform: scale(1.65);
+            opacity: 0.92;
+            transform: scale(1.03);
+          }
+        }
+        @keyframes famHeroBirdArc {
+          0% {
             opacity: 0;
+            transform: translate(-54px, 28px) scale(0.68) rotate(-10deg);
           }
-        }
-        @keyframes fpGlowPulse {
-          0% {
-            transform: scale(0.95);
-            opacity: 0.65;
-          }
-          100% {
-            transform: scale(1.12);
+          24% {
             opacity: 1;
-          }
-        }
-        @keyframes fpSparkle {
-          0%, 100% {
-            opacity: 0;
-            transform: scale(0.4) translateY(8px);
+            transform: translate(0px, 0px) scale(1) rotate(0deg);
           }
           50% {
-            opacity: 0.9;
-            transform: scale(1.15) translateY(-10px);
+            opacity: 1;
+            transform: translate(0px, -2px) scale(1.02) rotate(-2deg);
           }
-        }
-        @keyframes fpProgress3s {
-          0% {
-            width: 0%;
-          }
-          65% {
-            width: 78%;
+          60% {
+            opacity: 1;
+            transform: translate(-8px, 5px) scale(0.96) rotate(4deg);
           }
           100% {
-            width: 100%;
+            opacity: 0;
+            transform: translate(230px, -175px) scale(0.72) rotate(-8deg);
+          }
+        }
+        @keyframes famTrailSweep {
+          0% {
+            stroke-dashoffset: 280;
+            opacity: 0;
+          }
+          20% {
+            opacity: 1;
+          }
+          100% {
+            stroke-dashoffset: -280;
+            opacity: 0;
+          }
+        }
+        @keyframes famAmbientGlow {
+          0% {
+            opacity: 0;
+            transform: scale(0.8);
+          }
+          30% {
+            opacity: 1;
+            transform: scale(1);
+          }
+          100% {
+            opacity: 0.7;
+            transform: scale(1.12);
           }
         }
       `}</style>
