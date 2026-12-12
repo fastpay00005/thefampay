@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apiService } from '../../services/apiService';
 import { ModalPortal } from './ModalPortal';
+import { PinSlotInput } from './PinSlotInput';
 import { Lock, ShieldCheck, AlertTriangle, X } from 'lucide-react';
 
 export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
@@ -18,6 +19,9 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
       setCurrentPin('');
       setNewPin('');
       setConfirmPin('');
+      if (user?.id && refreshUserData) {
+        refreshUserData(user.id).catch(() => {});
+      }
     }
   }, [isOpen]);
 
@@ -55,14 +59,21 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
     try {
       const res = await apiService.changePin(user.id, isSetupMode ? '' : currentPin, newPin);
       if (res?.success) {
-        setUser((prev) => ({
-          ...prev,
-          ...(res.user || {}),
-          hasPin: true,
-          pinConfigured: true,
-          pinLocked: false,
-          pinAttempts: 0,
-        }));
+        setUser((prev) => {
+          const next = {
+            ...prev,
+            ...(res.user || {}),
+            hasPin: true,
+            pinConfigured: true,
+            pinLocked: false,
+            pinAttempts: 0,
+            transactionPin: '',
+          };
+          try {
+            localStorage.setItem('fampay_user', JSON.stringify(next));
+          } catch {}
+          return next;
+        });
         if (refreshUserData) {
           refreshUserData(user.id).catch(() => {});
         }
@@ -81,10 +92,6 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
       setSavingPin(false);
     }
   };
-
-  const inputClass = isFamApp
-    ? 'w-full text-center tracking-[0.75em] text-xl font-black rounded-2xl py-2.5 border bg-[#0B0B0F] border-white/[0.12] text-white placeholder-[#52525B] focus:outline-none focus:ring-2 focus:ring-[#FFAD00]'
-    : `w-full text-center tracking-[0.75em] text-xl font-black rounded-xl py-2.5 border focus:outline-none focus:ring-2 focus:ring-purple-500 ${themeTokens.subBox}`;
 
   return (
     <ModalPortal>
@@ -139,54 +146,45 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
             Close
           </button>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-3.5" autoComplete="off">
             {!isSetupMode && (
-              <div>
-                <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>Current 4-Digit PIN</label>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  required
-                  placeholder="••••"
-                  value={currentPin}
-                  onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  className={inputClass}
-                />
-              </div>
+              <PinSlotInput
+                label="Current 4-Digit PIN"
+                value={currentPin}
+                onChange={setCurrentPin}
+                autoFocus
+                isFamApp={isFamApp}
+                isDark={isDark}
+                mutedText={themeTokens.mutedText}
+              />
             )}
 
-            <div>
-              <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>
-                {isSetupMode ? 'Choose 4-Digit PIN' : 'New 4-Digit PIN'}
-              </label>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                required
-                placeholder="••••"
-                value={newPin}
-                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                className={inputClass}
-              />
-            </div>
+            <PinSlotInput
+              label={isSetupMode ? 'Choose 4-Digit PIN' : 'New 4-Digit PIN'}
+              value={newPin}
+              onChange={setNewPin}
+              autoFocus={isSetupMode}
+              isFamApp={isFamApp}
+              isDark={isDark}
+              mutedText={themeTokens.mutedText}
+            />
 
-            <div>
-              <label className={`text-[10px] font-bold block mb-1 ${themeTokens.mutedText}`}>Confirm 4-Digit PIN</label>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                required
-                placeholder="••••"
-                value={confirmPin}
-                onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                className={inputClass}
-              />
-            </div>
+            <PinSlotInput
+              label="Confirm 4-Digit PIN"
+              value={confirmPin}
+              onChange={setConfirmPin}
+              isFamApp={isFamApp}
+              isDark={isDark}
+              mutedText={themeTokens.mutedText}
+            />
 
-            <div className="flex gap-2 pt-1.5">
+            {!isSetupMode && (
+              <p className={`text-[10px] text-center leading-tight ${themeTokens.mutedText}`}>
+                Forgot your current PIN? Ask Support / Admin to reset PIN.
+              </p>
+            )}
+
+            <div className="flex gap-2 pt-1">
               <button
                 type="button"
                 onClick={onClose}

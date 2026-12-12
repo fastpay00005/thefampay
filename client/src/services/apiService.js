@@ -231,7 +231,7 @@ export const apiService = {
     });
   },
 
-  async adminResetPin(userId, newPin = '1234') {
+  async adminResetPin(userId, newPin = '') {
     return await safeFetchJson(`${BASE_URL}/admin/users/${userId}/reset-pin`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },

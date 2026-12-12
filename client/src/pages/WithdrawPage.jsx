@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { SecurityPinModal } from '../components/common/SecurityPinModal';
 import { ModalPortal } from '../components/common/ModalPortal';
+import { PinSlotInput } from '../components/common/PinSlotInput';
 import { apiService } from '../services/apiService';
 import { 
   ArrowUpRight, 
@@ -456,17 +457,15 @@ export const WithdrawPage = () => {
                 Confirm your 4-digit transaction PIN to authorize this withdrawal of ₹{withdrawAmount}.
               </p>
 
-              <form onSubmit={handleConfirmPinAndSubmit} className="space-y-4 mt-5">
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={4}
-                  autoFocus
-                  required
-                  placeholder="••••"
+              <form onSubmit={handleConfirmPinAndSubmit} className="space-y-4 mt-5" autoComplete="off">
+                <PinSlotInput
+                  label="4-Digit Security PIN"
                   value={pin}
-                  onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  className={`w-full text-center tracking-[12px] text-2xl font-black py-3 rounded-2xl border outline-none ${themeTokens.input}`}
+                  onChange={setPin}
+                  autoFocus
+                  isFamApp={isFamApp}
+                  isDark={isDark}
+                  mutedText={themeTokens.mutedText}
                 />
 
                 <div className="flex gap-2">

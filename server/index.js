@@ -206,9 +206,8 @@ function verifyAuthToken(token) {
 
 function hasConfiguredPin(user) {
   if (!user) return false;
-  if (user.pinConfigured) return true;
   const rawPin = String(user.transactionPin || user.securityPin || '').trim();
-  return /^\d{4}$/.test(rawPin) && rawPin !== '1234';
+  return user.pinConfigured === true && /^\d{4}$/.test(rawPin);
 }
 
 function sanitizeUser(user) {
@@ -1754,8 +1753,11 @@ app.post('/api/user/withdraw', requireUserAuth, async (req, res) => {
     }
   }
 
+  if (!hasConfiguredPin(user)) {
+    return res.status(400).json({ success: false, needsPinSetup: true, message: 'Please set up your 4-digit Security PIN first.' });
+  }
   const expectedPin = user.transactionPin || user.securityPin;
-  if (expectedPin && (!pin || String(expectedPin) !== String(pin))) {
+  if (!pin || String(expectedPin) !== String(pin)) {
     return res.status(400).json({ success: false, message: 'Invalid 4-digit Security PIN' });
   }
 
@@ -2873,7 +2875,7 @@ app.put('/api/admin/users/:id/fund-lock', async (req, res) => {
 // Admin: 1-Click Reset / Unlock PIN Setup
 app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
   const rawNewPin = req.body?.newPin;
-  const hasExplicitPin = typeof rawNewPin === 'string' && /^\d{4}$/.test(rawNewPin) && rawNewPin !== '1234';
+  const hasExplicitPin = typeof rawNewPin === 'string' && /^\d{4}$/.test(rawNewPin) && !['1234', '0000'].includes(rawNewPin);
   const updated = await updateUserRecord(req.params.id, {
     transactionPin: hasExplicitPin ? rawNewPin : '',
     pinConfigured: hasExplicitPin,

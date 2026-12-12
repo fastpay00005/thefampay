@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   deposit_allowed BOOLEAN DEFAULT TRUE,
   account_paused BOOLEAN DEFAULT FALSE,
   pin_locked BOOLEAN DEFAULT FALSE,
-  transaction_pin TEXT DEFAULT '1234',
+  transaction_pin TEXT DEFAULT '',
   pin_attempts INTEGER DEFAULT 0,
   referral_code TEXT,
   referred_by TEXT,

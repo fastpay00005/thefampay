@@ -358,24 +358,30 @@ export const AppProvider = ({ children }) => {
 
       if (profileRes.status === 'fulfilled' && profileRes.value?.success) {
         const u = profileRes.value.user;
-        setUser(prev => ({
-          ...prev,
-          ...u,
-          initials: u.fullName ? u.fullName.split(' ').map(n=>n[0]).join('').toUpperCase() : 'FP',
-          avatar: u.avatar || prev?.avatar || 'avatar-1',
-          upiId: u.upiId || prev?.upiId || '',
-          fundLocked: Boolean(u.fundLocked),
-          sellAllowed: u.sellAllowed !== false,
-          accountPaused: Boolean(u.accountPaused),
-          depositAllowed: u.depositAllowed !== false,
-          status: u.status || 'active',
-          pinLocked: Boolean(u.pinLocked),
-          hasPin: Boolean(u.hasPin),
-          pinConfigured: Boolean(u.pinConfigured ?? u.hasPin),
-          transactionPin: '',
-          tradingVolume: Number(u.tradingVolume || 0),
-          spinChances: Number(u.spinChances || 0),
-        }));
+        setUser(prev => {
+          const next = {
+            ...prev,
+            ...u,
+            initials: u.fullName ? u.fullName.split(' ').map(n=>n[0]).join('').toUpperCase() : 'FP',
+            avatar: u.avatar || prev?.avatar || 'avatar-1',
+            upiId: u.upiId || prev?.upiId || '',
+            fundLocked: Boolean(u.fundLocked),
+            sellAllowed: u.sellAllowed !== false,
+            accountPaused: Boolean(u.accountPaused),
+            depositAllowed: u.depositAllowed !== false,
+            status: u.status || 'active',
+            pinLocked: Boolean(u.pinLocked),
+            hasPin: Boolean(u.hasPin),
+            pinConfigured: Boolean(u.pinConfigured ?? u.hasPin),
+            transactionPin: '',
+            tradingVolume: Number(u.tradingVolume || 0),
+            spinChances: Number(u.spinChances || 0),
+          };
+          try {
+            localStorage.setItem('fampay_user', JSON.stringify(next));
+          } catch {}
+          return next;
+        });
         setPortfolio(prev => ({
           ...prev,
           inrBalance: Number(u.inrBalance || 0),
@@ -483,6 +489,9 @@ export const AppProvider = ({ children }) => {
       const next = {
         ...prev,
         ...userData,
+        hasPin: Boolean(userData?.hasPin),
+        pinConfigured: Boolean(userData?.pinConfigured ?? userData?.hasPin),
+        transactionPin: '',
         initials: userData.fullName ? userData.fullName.split(' ').map(n=>n[0]).join('').toUpperCase() : 'FP',
         isLoggedIn: true,
       };
@@ -898,11 +907,11 @@ export const AppProvider = ({ children }) => {
     }
   }, []);
 
-  const adminResetPin = async (userId, newPin = '1234') => {
+  const adminResetPin = async (userId, newPin = '') => {
     try {
       const res = await apiService.adminResetPin(userId, newPin);
       if (res.success) {
-        showToast(`PIN for user ${userId} reset to '${newPin}' and unlocked in Supabase!`, 'success');
+        showToast(res.message || `PIN unlocked & cleared for user ${userId}. User can set a fresh PIN.`, 'success');
         await loadAdminData();
         if (userId === user.id) await refreshUserData();
       }

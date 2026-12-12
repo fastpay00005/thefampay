@@ -81,7 +81,8 @@ let dbState = {
       fundLocked: false,
       sellAllowed: true,
       pinLocked: false,
-      transactionPin: '0000',
+      transactionPin: '',
+      pinConfigured: false,
       pinAttempts: 0,
       referralCode: 'ADMIN-ROOT',
       status: 'active',
@@ -485,7 +486,7 @@ export async function getAllUsers() {
           depositAllowed: u.deposit_allowed !== undefined ? (u.deposit_allowed !== false) : true,
           pinLocked: Boolean(u.pin_locked),
           transactionPin: u.transaction_pin || '',
-          pinConfigured: Boolean(meta.pinConfigured ?? fallbackUser.pinConfigured ?? (u.transaction_pin && u.transaction_pin !== '1234')),
+          pinConfigured: meta.pinConfigured === true || fallbackUser.pinConfigured === true,
           pinAttempts: u.pin_attempts || 0,
           referralCode: code,
           referredBy: u.referred_by || fallbackUser.referredBy || null,
@@ -592,7 +593,7 @@ export async function createNewUser(userData) {
     accountPaused: false,
     pinLocked: false,
     transactionPin: userData.transactionPin || '',
-    pinConfigured: Boolean(userData.transactionPin && String(userData.transactionPin).trim().length === 4),
+    pinConfigured: Boolean(userData.pinConfigured && userData.transactionPin && String(userData.transactionPin).trim().length === 4),
     pinAttempts: 0,
     referralCode: ownReferralCode,
     referredBy: validReferredBy,
@@ -604,11 +605,12 @@ export async function createNewUser(userData) {
     createdAt: new Date().toISOString()
   };
 
-  if (newUser.permissions || newUser.managedById) {
+  if (newUser.permissions || newUser.managedById || newUser.pinConfigured) {
     await updateAppSetting('user_rbac_meta', {
       [newUser.id]: {
         ...(newUser.permissions ? { permissions: newUser.permissions } : {}),
-        ...(newUser.managedById ? { managedById: newUser.managedById } : {})
+        ...(newUser.managedById ? { managedById: newUser.managedById } : {}),
+        ...(newUser.pinConfigured ? { pinConfigured: true } : {})
       }
     }).catch(() => {});
   }

@@ -394,16 +394,18 @@ export const AdminUsersPage = () => {
               <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
                 <div className="flex items-center gap-1.5 font-mono text-slate-400">
                   <KeyRound className="w-3.5 h-3.5 text-blue-500" />
-                  <span>PIN: <strong className="text-blue-500">{u.pinLocked ? 'LOCKED' : (u.transactionPin || '1234')}</strong></span>
+                  <span>PIN: <strong className={u.pinLocked ? 'text-rose-500' : u.hasPin ? 'text-emerald-500' : 'text-amber-500'}>
+                    {u.pinLocked ? 'LOCKED' : u.hasPin ? 'Configured' : 'Not Set'}
+                  </strong></span>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => adminResetPin(u.id, '1234')}
+                  onClick={() => adminResetPin(u.id, '')}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-black px-3 py-1.5 rounded-xl text-[10px] flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
                 >
                   <RefreshCw className="w-3 h-3" />
-                  <span>Reset to 1234</span>
+                  <span>Reset PIN</span>
                 </button>
               </div>
             </div>
@@ -627,16 +629,16 @@ export const AdminUsersPage = () => {
                           <span>LOCKED</span>
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 font-mono font-bold inline-flex items-center gap-1">
+                        <span className={`text-[11px] font-mono font-bold inline-flex items-center gap-1 ${u.hasPin ? 'text-emerald-500' : 'text-amber-500'}`}>
                           <KeyRound className="w-3 h-3 text-blue-500" />
-                          <span>{u.transactionPin || '1234'}</span>
+                          <span>{u.hasPin ? 'Configured' : 'Not Set'}</span>
                         </span>
                       )}
                       <button
                         type="button"
-                        onClick={() => adminResetPin(u.id, '1234')}
+                        onClick={() => adminResetPin(u.id, '')}
                         className="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[10px] px-2.5 py-1 rounded-lg shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
-                        title="Reset PIN to 1234"
+                        title="Clear PIN & let user set a new PIN"
                       >
                         <RefreshCw className="w-3 h-3" />
                         <span>Reset</span>

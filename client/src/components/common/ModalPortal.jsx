@@ -40,3 +40,4 @@ export const ModalPortal = ({ children }) => {
     document.body
   );
 };
+
