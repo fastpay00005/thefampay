@@ -460,6 +460,26 @@ export const apiService = {
     });
   },
 
+  async initiateToolAppAuth(data) {
+    return await safeFetchJson(`${BASE_URL}/tool/app-auth/initiate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async getToolAppAuthStatus(sessionId) {
+    return await safeFetchJson(`${BASE_URL}/tool/app-auth/status/${encodeURIComponent(sessionId)}`);
+  },
+
+  async completeSandboxToolAppAuth(data) {
+    return await safeFetchJson(`${BASE_URL}/tool/app-auth/sandbox-complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
   // ==========================================
   // TOKEN / CASH OUT SELL REQUESTS
   // ==========================================

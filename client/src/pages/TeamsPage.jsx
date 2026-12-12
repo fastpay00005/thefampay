@@ -4,9 +4,10 @@ import { useApp } from '../context/AppContext';
 import { apiService } from '../services/apiService';
 import { 
   Users, Copy, Check, Share2, Gift, Award, TrendingUp, 
-  ShieldCheck, Sparkles, MessageCircle, Send, ArrowUpRight,
+  ShieldCheck, Sparkles, MessageCircle, ArrowUpRight,
   UserCheck, ChevronRight, Layers, Coins
 } from 'lucide-react';
+import { TelegramLogo } from '../components/common/BrandIcons';
 
 export const TeamsPage = () => {
   const { user, isDark, isFamApp, themeTokens, showToast } = useApp();
@@ -169,7 +170,7 @@ export const TeamsPage = () => {
               onClick={shareViaTelegram}
               className="bg-sky-500 hover:bg-sky-600 text-white py-3 rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-sky-900/15 transition-all active:scale-98 cursor-pointer"
             >
-              <Send className="w-4 h-4" />
+              <TelegramLogo className="w-4.5 h-4.5 shrink-0 rounded-full ring-1 ring-white/40" />
               <span>Share Telegram</span>
             </button>
           </div>

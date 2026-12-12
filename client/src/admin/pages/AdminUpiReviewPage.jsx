@@ -185,7 +185,14 @@ export const AdminUpiReviewPage = () => {
                 <div key={acc.id} className="p-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <span className="font-black block">{acc.holderName}</span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-black">{acc.holderName}</span>
+                        {acc.authMethod === 'APP_AUTH' && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            APP AUTH
+                          </span>
+                        )}
+                      </div>
                       <span className="text-[10px] text-slate-400">{acc.userName} ({acc.userEmail || acc.userUid})</span>
                     </div>
                     <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
@@ -297,11 +304,17 @@ export const AdminUpiReviewPage = () => {
                             PRIMARY
                           </span>
                         )}
+                        {acc.authMethod === 'APP_AUTH' && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded text-[9px] bg-emerald-500/15 text-emerald-400 font-black border border-emerald-500/30">
+                            APP AUTH
+                          </span>
+                        )}
                       </td>
                       <td className="p-4 font-mono">
                         {acc.accountType !== 'BANK' ? (
                           <div>
                             <span className="text-purple-500 font-bold">{acc.upiId}</span>
+                            {acc.providerName && <div className="text-[10px] text-emerald-400">{acc.providerName}</div>}
                             {acc.merchantName && <div className="text-[10px] text-amber-500">{acc.merchantName}</div>}
                             {acc.mobile && <div className="text-[10px] text-slate-400">{acc.mobile}</div>}
                           </div>

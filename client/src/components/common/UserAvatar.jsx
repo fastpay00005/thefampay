@@ -78,17 +78,21 @@ export const AVATAR_PALETTES = [
 
 export const AVATAR_OPTIONS = AVATAR_PALETTES;
 
+const SUBTLE_GOLD_PALETTE = {
+  id: 'subtle-gold',
+  name: 'Obsidian Gold',
+  gradient: 'from-[#6B4E1B] via-[#C6922C] to-[#3B2A0E]',
+  ring: 'ring-amber-400/40',
+  shadow: 'shadow-amber-900/35',
+  accent: '#FDE68A',
+  BadgeIcon: Crown
+};
+
 export function getAvatarPalette(seed = '', role = '') {
   if (role === 'ADMIN' || String(seed).toLowerCase().includes('admin')) {
     return AVATAR_PALETTES[5]; // Imperial Gold for admin
   }
-  const str = String(seed || 'User').trim();
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = str.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const index = Math.abs(hash) % AVATAR_PALETTES.length;
-  return AVATAR_PALETTES[index];
+  return SUBTLE_GOLD_PALETTE;
 }
 
 export const UserAvatar = ({ 
@@ -139,19 +143,19 @@ export const UserAvatar = ({
   return (
     <div className="relative inline-block shrink-0 select-none">
       <div 
-        className={`${sizeClasses} bg-gradient-to-tr ${palette.gradient} border border-white/30 shadow-lg ${palette.shadow} ring-1 ${palette.ring} flex items-center justify-center font-black text-white relative shrink-0 transition-all duration-200 overflow-hidden ${className}`}
+        className={`${sizeClasses} bg-gradient-to-tr ${palette.gradient} border border-amber-200/35 shadow-lg ${palette.shadow} ring-1 ${palette.ring} flex items-center justify-center font-black text-amber-50 relative shrink-0 transition-all duration-200 overflow-hidden ${className}`}
       >
         {/* Specular 3D Gloss Highlight */}
-        <div className="absolute inset-0 bg-gradient-to-b from-white/35 via-white/5 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-amber-100/30 via-amber-200/5 to-transparent pointer-events-none" />
 
         {/* Diagonal Soft Ambient Reflection */}
-        <div className="absolute -top-6 -right-6 w-12 h-12 bg-white/20 rounded-full blur-xs pointer-events-none" />
+        <div className="absolute -top-6 -right-6 w-12 h-12 bg-amber-200/20 rounded-full blur-xs pointer-events-none" />
 
         {/* Center Content: Crown for Admin, Bold Stylish Initial for Users */}
         {isAdmin ? (
           <Crown className={`${badgeSizes} text-amber-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]`} />
         ) : (
-          <span className={`${fontSizes} leading-none tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] font-black`}>
+          <span className={`${fontSizes} leading-none tracking-tight text-amber-50 drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] font-black`}>
             {displayInitial}
           </span>
         )}
@@ -161,7 +165,7 @@ export const UserAvatar = ({
       {showOnlineDot && (
         <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
-          <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-[#4C1D95] shadow-xs"></span>
+          <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border-2 border-[#16130D] shadow-xs"></span>
         </span>
       )}
     </div>

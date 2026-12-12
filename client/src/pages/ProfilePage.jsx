@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { useApp } from '../context/AppContext';
 import { UserAvatar } from '../components/common/UserAvatar';
+import { GoldenBannerWatermark } from '../components/common/BrandIcons';
 import { apiService } from '../services/apiService';
 import { 
   User, Mail, Phone, Hash, CreditCard, Lock, KeyRound, 
@@ -192,20 +193,21 @@ export const ProfilePage = () => {
           </button>
         </div>
 
-        {/* 1. HERO PROFILE CARD */}
-        <div className={`rounded-3xl p-5 shadow-xl relative overflow-hidden transition-all ${themeTokens.heroCard}`}>
+        {/* 1. HERO PROFILE CARD (Subtle Blackish-Gold Shiny Watermark Banner) */}
+        <div className={`rounded-3xl p-5 shadow-xl relative overflow-hidden transition-all ${themeTokens.goldenProfileBanner}`}>
+          <GoldenBannerWatermark />
           <div className="flex items-center gap-4 relative z-10">
-            {/* User Avatar with Unique Identity Style */}
+            {/* User Avatar with Subtle Golden Identity Style */}
             <div className="shrink-0">
               <UserAvatar user={user} size="lg" showOnlineDot={true} />
             </div>
 
             <div className="overflow-hidden min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-black truncate text-white">
+                <h3 className="text-base font-black truncate text-amber-50">
                   {user.fullName || 'The FamPay Member'}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 shrink-0">
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-400/15 text-amber-200 border border-amber-400/30 shrink-0">
                   Active
                 </span>
               </div>
@@ -213,14 +215,14 @@ export const ProfilePage = () => {
               {/* 1-Click Copy UID */}
               <div 
                 onClick={handleCopyUid}
-                className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/20 hover:bg-black/30 border border-white/15 text-xs text-purple-200 cursor-pointer active:scale-95 transition-all"
+                className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/40 hover:bg-black/55 border border-amber-400/25 text-xs text-amber-200 cursor-pointer active:scale-95 transition-all"
               >
-                <Hash className="w-3.5 h-3.5 text-amber-300" />
-                <span className="font-mono font-black text-white text-[11px]">UID: {user.uid || '82914820'}</span>
-                {copiedUid ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 opacity-70" />}
+                <Hash className="w-3.5 h-3.5 text-amber-400" />
+                <span className="font-mono font-black text-amber-50 text-[11px]">UID: {user.uid || '82914820'}</span>
+                {copiedUid ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-amber-300/75" />}
               </div>
 
-              <span className="text-[11px] font-medium text-purple-200/90 block mt-1 truncate">
+              <span className="text-[11px] font-medium text-amber-100/75 block mt-1 truncate">
                 {user.email || 'user@thefampay.com'}
               </span>
             </div>

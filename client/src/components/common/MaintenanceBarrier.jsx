@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { Wrench, Clock, Send, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
+import { Wrench, Clock, RefreshCw, ShieldAlert, Sparkles } from 'lucide-react';
+import { TelegramLogo } from './BrandIcons';
 
 export const MaintenanceBarrier = ({ children }) => {
   const { maintenance, checkMaintenance, appName, isDark, isFamApp } = useApp();
@@ -116,7 +117,7 @@ export const MaintenanceBarrier = ({ children }) => {
                 : 'bg-slate-100 border-slate-200 text-blue-600 hover:bg-slate-200'
             }`}
           >
-            <Send className="w-3.5 h-3.5" />
+            <TelegramLogo className="w-4.5 h-4.5 shrink-0" />
             <span>Join Official Telegram VIP Support</span>
           </a>
         </div>

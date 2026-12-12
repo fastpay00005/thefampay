@@ -53,6 +53,7 @@ export const getThemeTokens = (theme) => {
       tabInactive: 'text-[#9CA3AF] hover:text-[#FCFCFC]',
       modalBg: 'bg-[#131317] border-white/[0.1] text-[#FCFCFC] shadow-[0_24px_64px_rgba(0,0,0,0.85)]',
       heroCard: 'bg-gradient-to-br from-[#1C1C22] via-[#121216] to-[#0A0A0D] border border-white/[0.1] text-[#FCFCFC] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_44px_rgba(0,0,0,0.72)]',
+      goldenProfileBanner: 'bg-gradient-to-br from-[#18140C] via-[#0E0C08] to-[#070605] border border-[#EAB308]/30 text-[#FFFDF7] shadow-[inset_0_1px_0_rgba(245,196,81,0.22),0_18px_44px_rgba(0,0,0,0.72)]',
     };
   }
 
@@ -80,6 +81,7 @@ export const getThemeTokens = (theme) => {
       tabInactive: 'text-slate-400 hover:text-slate-200',
       modalBg: 'bg-[#0E1528] border-purple-900/50 text-white',
       heroCard: 'bg-gradient-to-r from-[#221342] via-[#321766] to-[#190F31] border border-purple-700/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_14px_36px_rgba(88,28,135,0.4)] text-white',
+      goldenProfileBanner: 'bg-gradient-to-br from-[#1A150D] via-[#100D08] to-[#080706] border border-amber-400/30 text-white shadow-[inset_0_1px_0_rgba(245,196,81,0.22),0_18px_42px_rgba(0,0,0,0.68)]',
     };
   }
 
@@ -106,6 +108,7 @@ export const getThemeTokens = (theme) => {
     tabInactive: 'text-slate-500 hover:text-slate-800',
     modalBg: 'bg-white border-purple-100 text-slate-900',
     heroCard: 'bg-gradient-to-br from-[#6D28D9] via-[#5B1EB7] to-[#431093] border border-purple-400/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_14px_34px_rgba(91,30,183,0.28)]',
+    goldenProfileBanner: 'bg-gradient-to-br from-[#1C160D] via-[#110E09] to-[#080706] border border-amber-400/35 text-white shadow-[inset_0_1px_0_rgba(245,196,81,0.25),0_18px_40px_rgba(15,12,6,0.45)]',
   };
 };
 

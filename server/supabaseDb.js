@@ -1584,26 +1584,42 @@ export async function getAllUpiAccounts() {
   if (cache.upiAccounts.data && (Date.now() - cache.upiAccounts.lastFetched < CACHE_TTL.UPI_ACCOUNTS)) {
     return cache.upiAccounts.data;
   }
+  const settings = await getAppSettings().catch(() => ({}));
+  const metaMap = settings?.upi_account_meta || dbState.settings?.upi_account_meta || {};
+
   if (sqlTablesAvailable) {
     try {
       const { data, error } = await supabase.from('upi_accounts').select('*').order('created_at', { ascending: false });
       if (!error && data) {
-        const mapped = data.map(a => ({
-          id: a.id,
-          userId: a.user_id,
-          accountType: a.account_type || 'UPI',
-          upiId: a.upi_id,
-          accountNumber: a.account_number,
-          ifscCode: a.ifsc_code,
-          holderName: a.holder_name,
-          bankName: a.bank_name,
-          status: a.status || 'PENDING_REVIEW',
-          verificationCode: a.verification_code,
-          isPrimary: Boolean(a.is_primary),
-          adminNotes: a.admin_notes,
-          createdAt: a.created_at,
-          updatedAt: a.updated_at
-        }));
+        const mapped = data.map(a => {
+          const meta = metaMap[a.id] || {};
+          return {
+            id: a.id,
+            userId: a.user_id,
+            accountType: a.account_type || 'UPI',
+            upiId: a.upi_id,
+            accountNumber: a.account_number,
+            ifscCode: a.ifsc_code,
+            holderName: a.holder_name,
+            bankName: a.bank_name,
+            mobile: a.mobile || meta.mobile || null,
+            merchantName: a.merchant_name || meta.merchantName || null,
+            businessCategory: a.business_category || meta.businessCategory || null,
+            providerId: a.provider_id || meta.providerId || null,
+            providerName: a.provider_name || meta.providerName || null,
+            providerLogoUrl: a.provider_logo_url || meta.providerLogoUrl || null,
+            authMethod: meta.authMethod || 'MANUAL_OTP',
+            authSessionId: meta.authSessionId || null,
+            verifiedAt: meta.verifiedAt || null,
+            failureReason: meta.failureReason || null,
+            status: a.status || 'PENDING_REVIEW',
+            verificationCode: a.verification_code,
+            isPrimary: Boolean(a.is_primary),
+            adminNotes: a.admin_notes,
+            createdAt: a.created_at,
+            updatedAt: a.updated_at
+          };
+        });
         cache.upiAccounts.data = mapped;
         cache.upiAccounts.lastFetched = Date.now();
         return mapped;
@@ -1612,7 +1628,11 @@ export async function getAllUpiAccounts() {
       console.warn('SQL get upi_accounts notice:', e.message);
     }
   }
-  return dbState.upiAccounts || [];
+  return (dbState.upiAccounts || []).map(a => ({
+    ...(metaMap[a.id] || {}),
+    ...a,
+    authMethod: a.authMethod || metaMap[a.id]?.authMethod || 'MANUAL_OTP'
+  }));
 }
 
 export async function getUserUpiAccounts(userId) {
@@ -1633,7 +1653,12 @@ export async function addUpiAccount({
   businessCategory = '',
   providerId = '',
   providerName = '',
-  providerLogoUrl = ''
+  providerLogoUrl = '',
+  authMethod = 'MANUAL_OTP',
+  authSessionId = null,
+  status = 'PENDING_REVIEW',
+  adminNotes = '',
+  verifiedAt = null
 }) {
   const existingUserAccounts = await getUserUpiAccounts(userId);
   const isFirst = existingUserAccounts.length === 0;
@@ -1653,10 +1678,13 @@ export async function addUpiAccount({
     providerId: providerId || null,
     providerName: providerName || null,
     providerLogoUrl: providerLogoUrl || null,
-    status: 'PENDING_REVIEW', // PENDING_REVIEW, APPROVED, REJECTED, CODE_REQUIRED
+    authMethod: authMethod || 'MANUAL_OTP',
+    authSessionId: authSessionId || null,
+    verifiedAt: verifiedAt || null,
+    status: status || 'PENDING_REVIEW', // PENDING_REVIEW, APPROVED, REJECTED, CODE_REQUIRED, RELINK_REQUIRED
     verificationCode: null,
     isPrimary: isFirst,
-    adminNotes: '',
+    adminNotes: adminNotes || '',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -1673,12 +1701,27 @@ export async function addUpiAccount({
         holder_name: newAccount.holderName,
         bank_name: newAccount.bankName,
         status: newAccount.status,
-        is_primary: newAccount.isPrimary
+        is_primary: newAccount.isPrimary,
+        admin_notes: newAccount.adminNotes
       });
     } catch (err) {
       console.warn('SQL insert upi_account warning:', err.message);
     }
   }
+
+  await updateAppSetting('upi_account_meta', {
+    [newAccount.id]: {
+      mobile: newAccount.mobile,
+      merchantName: newAccount.merchantName,
+      businessCategory: newAccount.businessCategory,
+      providerId: newAccount.providerId,
+      providerName: newAccount.providerName,
+      providerLogoUrl: newAccount.providerLogoUrl,
+      authMethod: newAccount.authMethod,
+      authSessionId: newAccount.authSessionId,
+      verifiedAt: newAccount.verifiedAt
+    }
+  });
 
   if (!dbState.upiAccounts) dbState.upiAccounts = [];
   dbState.upiAccounts.unshift(newAccount);
@@ -1774,9 +1817,141 @@ export async function deleteUpiAccount(id, userId) {
   }
 
   dbState.upiAccounts = (dbState.upiAccounts || []).filter(a => !(a.id === id && a.userId === userId));
+  await updateAppSetting('upi_account_meta', { [id]: null });
   invalidateCache('upiAccounts');
   await persistStateToSupabase();
   return { success: true, message: 'Tool deleted successfully' };
+}
+
+// ==========================================
+// 8B. UPI APP-AUTH SESSIONS (Authorized Provider Verification)
+// ==========================================
+export async function getAllUpiAuthSessions() {
+  const settings = await getAppSettings().catch(() => ({}));
+  const map = settings?.upi_auth_sessions || dbState.settings?.upi_auth_sessions || {};
+  return Object.values(map).filter(Boolean).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+}
+
+export async function getUpiAuthSession(sessionId) {
+  const settings = await getAppSettings().catch(() => ({}));
+  const map = settings?.upi_auth_sessions || dbState.settings?.upi_auth_sessions || {};
+  return map[sessionId] || null;
+}
+
+export async function getLatestUserUpiAuthSession(userId) {
+  const all = await getAllUpiAuthSessions();
+  return all.find(s => s.userId === userId) || null;
+}
+
+export async function createUpiAuthSession(session) {
+  await updateAppSetting('upi_auth_sessions', { [session.sessionId]: session });
+  return session;
+}
+
+export async function updateUpiAuthSession(sessionId, updates = {}) {
+  const existing = await getUpiAuthSession(sessionId);
+  if (!existing) return null;
+  const updated = {
+    ...existing,
+    ...updates,
+    updatedAt: new Date().toISOString()
+  };
+  await updateAppSetting('upi_auth_sessions', { [sessionId]: updated });
+  return updated;
+}
+
+export async function upsertVerifiedAppAuthAccount({
+  userId,
+  relinkAccountId = null,
+  accountType = 'UPI',
+  upiId,
+  holderName,
+  mobile = '',
+  merchantName = '',
+  providerId = '',
+  providerName = '',
+  providerLogoUrl = '',
+  authSessionId,
+  utr = '',
+  status = 'APPROVED',
+  adminNotes = ''
+}) {
+  const userAccounts = await getUserUpiAccounts(userId);
+  let target = relinkAccountId
+    ? userAccounts.find(a => a.id === relinkAccountId)
+    : userAccounts.find(a => a.upiId && upiId && a.upiId.toLowerCase() === String(upiId).toLowerCase());
+
+  const now = new Date().toISOString();
+
+  if (target) {
+    target.upiId = upiId || target.upiId;
+    target.holderName = holderName || target.holderName;
+    target.mobile = mobile || target.mobile;
+    target.merchantName = merchantName || target.merchantName;
+    target.providerId = providerId || target.providerId;
+    target.providerName = providerName || target.providerName;
+    target.providerLogoUrl = providerLogoUrl || target.providerLogoUrl;
+    target.authMethod = 'APP_AUTH';
+    target.authSessionId = authSessionId;
+    target.verifiedAt = status === 'APPROVED' ? now : target.verifiedAt;
+    target.status = status;
+    target.verificationCode = null;
+    target.adminNotes = adminNotes || `Verified via ${providerName || 'UPI App'} (${utr || authSessionId})`;
+    target.updatedAt = now;
+
+    if (sqlTablesAvailable) {
+      try {
+        await supabase.from('upi_accounts').update({
+          upi_id: target.upiId,
+          holder_name: target.holderName,
+          status: target.status,
+          verification_code: null,
+          admin_notes: target.adminNotes,
+          updated_at: target.updatedAt
+        }).eq('id', target.id);
+      } catch (e) {
+        console.warn('SQL update app-auth upi_account warning:', e.message);
+      }
+    }
+
+    await updateAppSetting('upi_account_meta', {
+      [target.id]: {
+        mobile: target.mobile,
+        merchantName: target.merchantName,
+        providerId: target.providerId,
+        providerName: target.providerName,
+        providerLogoUrl: target.providerLogoUrl,
+        authMethod: 'APP_AUTH',
+        authSessionId,
+        verifiedAt: target.verifiedAt
+      }
+    });
+
+    const memIdx = (dbState.upiAccounts || []).findIndex(a => a.id === target.id);
+    if (memIdx >= 0) {
+      dbState.upiAccounts[memIdx] = { ...dbState.upiAccounts[memIdx], ...target };
+    }
+    invalidateCache('upiAccounts');
+    await persistStateToSupabase();
+    return target;
+  }
+
+  return await addUpiAccount({
+    userId,
+    accountType,
+    upiId,
+    holderName: holderName || 'Verified UPI User',
+    mobile,
+    merchantName,
+    providerId,
+    providerName,
+    providerLogoUrl,
+    authMethod: 'APP_AUTH',
+    authSessionId,
+    status,
+    adminNotes: adminNotes || `Authenticated via ${providerName || 'UPI App'}${utr ? ` (Ref: ${utr})` : ''}`,
+    verifiedAt: status === 'APPROVED' ? now : null
+  });
 }
 
 export async function setPrimaryUpiAccount(id, userId) {

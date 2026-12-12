@@ -124,13 +124,19 @@ CREATE TABLE IF NOT EXISTS public.upi_accounts (
   ifsc_code TEXT,
   holder_name TEXT NOT NULL,
   bank_name TEXT,
-  status TEXT DEFAULT 'PENDING_REVIEW', -- 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'CODE_REQUIRED'
+  status TEXT DEFAULT 'PENDING_REVIEW', -- 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'CODE_REQUIRED', 'RELINK_REQUIRED'
   verification_code TEXT,
   is_primary BOOLEAN DEFAULT FALSE,
   admin_notes TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.upi_accounts ADD COLUMN IF NOT EXISTS mobile TEXT;
+ALTER TABLE public.upi_accounts ADD COLUMN IF NOT EXISTS merchant_name TEXT;
+ALTER TABLE public.upi_accounts ADD COLUMN IF NOT EXISTS provider_id TEXT;
+ALTER TABLE public.upi_accounts ADD COLUMN IF NOT EXISTS provider_name TEXT;
+ALTER TABLE public.upi_accounts ADD COLUMN IF NOT EXISTS provider_logo_url TEXT;
 
 -- 9. Sell Requests Table (Cash Out Flow)
 CREATE TABLE IF NOT EXISTS public.sell_requests (

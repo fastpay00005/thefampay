@@ -8,6 +8,7 @@ import { MyOverviewCard } from '../components/dashboard/MyOverviewCard';
 import { EarningsPeriodCard } from '../components/dashboard/EarningsPeriodCard';
 import { DailyLadderCard } from '../components/dashboard/DailyLadderCard';
 import { PendingOrderAlert } from '../components/dashboard/PendingOrderAlert';
+import { ToolVerificationCard } from '../components/dashboard/ToolVerificationCard';
 import { RecentTransactions } from '../components/dashboard/RecentTransactions';
 import { BannerPopupModal } from '../components/dashboard/BannerPopupModal';
 import { useApp } from '../context/AppContext';
@@ -35,6 +36,9 @@ export const DashboardPage = () => {
 
         {/* 4. PENDING RESERVATION ORDER ALERT (Shown only if user has active order) */}
         <PendingOrderAlert />
+
+        {/* 4B. LIVE UPI TOOL VERIFICATION STATUS (Verified / Failed / Relink) */}
+        <ToolVerificationCard />
 
         {/* 5. MY OVERVIEW CARDS (Total Deposits & Total Earnings) */}
         <MyOverviewCard />

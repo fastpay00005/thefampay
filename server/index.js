@@ -40,6 +40,11 @@ import {
   verifyUpiAccountCode,
   deleteUpiAccount,
   setPrimaryUpiAccount,
+  getUpiAuthSession,
+  getLatestUserUpiAuthSession,
+  createUpiAuthSession,
+  updateUpiAuthSession,
+  upsertVerifiedAppAuthAccount,
   getAllSellRequests,
   getUserSellRequests,
   createSellRequest,
@@ -76,6 +81,15 @@ import {
   getSpinHistory,
   getSpinStats
 } from './supabaseDb.js';
+import {
+  getUpiAuthProviderConfig,
+  signSessionToken,
+  verifySessionToken,
+  signWebhookPayload,
+  verifyWebhookSignature,
+  initiateProviderUpiAuth,
+  fetchProviderUpiAuthStatus
+} from './upiAuthProvider.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -90,9 +104,14 @@ const PORT = process.env.PORT || 5000;
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-token', 'X-Admin-Token']
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-token', 'X-Admin-Token', 'x-webhook-signature', 'x-razorpay-signature', 'x-fampay-signature']
 }));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({
+  limit: '2mb',
+  verify: (req, res, buf) => {
+    req.rawBody = buf.toString('utf8');
+  }
+}));
 
 // ========================================================
 // SECURITY HEADERS, RATE LIMITING, PASSWORD & HMAC TOKEN ENGINE
@@ -3092,8 +3111,380 @@ app.get('/api/tool/accounts', requireUserAuth, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ success: false, message: 'userId is required' });
   if (!assertSelfOrAdmin(req, res, userId)) return;
-  const accounts = await getUserUpiAccounts(userId);
-  return res.json({ success: true, accounts });
+  const [accounts, latestAuthSession] = await Promise.all([
+    getUserUpiAccounts(userId),
+    getLatestUserUpiAuthSession(userId)
+  ]);
+  const providerCfg = getUpiAuthProviderConfig();
+  return res.json({
+    success: true,
+    accounts,
+    latestAuthSession,
+    appAuthMode: providerCfg.mode,
+    appAuthProvider: providerCfg.provider
+  });
+});
+
+async function finalizeUpiAuthSession(session, outcome) {
+  if (!session) return null;
+  if (session.status === 'VERIFIED' || session.status === 'FAILED') {
+    const existingAccounts = await getUserUpiAccounts(session.userId);
+    const linked = session.accountId ? existingAccounts.find(a => a.id === session.accountId) : null;
+    return { session, account: linked || null };
+  }
+
+  const now = new Date().toISOString();
+  if (outcome.verified) {
+    const cleanUpi = String(outcome.upiId || session.requestedUpiId || '').trim();
+    const cleanHolder = String(outcome.holderName || session.holderName || 'Verified User').trim();
+    const cleanMobile = String(outcome.mobile || session.mobile || '').trim();
+
+    if (!cleanUpi || !/^[\w.-]+@[\w.-]{2,}$/.test(cleanUpi)) {
+      const failedSession = await updateUpiAuthSession(session.sessionId, {
+        status: 'FAILED',
+        failureReason: 'Provider response did not include a valid UPI ID (VPA).'
+      });
+      return { session: failedSession, account: null };
+    }
+
+    const account = await upsertVerifiedAppAuthAccount({
+      userId: session.userId,
+      relinkAccountId: session.relinkAccountId || null,
+      accountType: session.accountType || 'UPI',
+      upiId: cleanUpi,
+      holderName: cleanHolder,
+      mobile: cleanMobile,
+      merchantName: session.merchantName || '',
+      providerId: session.providerId || '',
+      providerName: session.providerName || 'UPI App',
+      providerLogoUrl: session.providerLogoUrl || '',
+      authSessionId: session.sessionId,
+      utr: outcome.utr || '',
+      status: 'APPROVED',
+      adminNotes: `Verified via ${session.providerName || 'UPI App'} (${session.mode})`
+    });
+
+    const updatedSession = await updateUpiAuthSession(session.sessionId, {
+      status: 'VERIFIED',
+      upiId: account.upiId,
+      holderName: account.holderName,
+      mobile: account.mobile,
+      utr: outcome.utr || '',
+      accountId: account.id,
+      verifiedAt: now
+    });
+
+    await addNotification({
+      title: '✅ Tool Verified & Online',
+      message: `${session.providerName || 'UPI App'} (${account.upiId}) verified and is now Online!`,
+      targetType: 'SPECIFIC',
+      targetUserId: session.userId
+    });
+
+    return { session: updatedSession, account };
+  }
+
+  const reason = outcome.failureReason || 'User declined or authorization failed in UPI app.';
+  const failedSession = await updateUpiAuthSession(session.sessionId, {
+    status: 'FAILED',
+    failureReason: reason
+  });
+
+  if (session.relinkAccountId) {
+    await updateUpiAccountStatus(session.relinkAccountId, 'REJECTED', reason);
+  }
+
+  await addNotification({
+    title: '⚠️ Tool Verification Failed',
+    message: `${session.providerName || 'UPI App'} authentication failed: ${reason}`,
+    targetType: 'SPECIFIC',
+    targetUserId: session.userId
+  });
+
+  return { session: failedSession, account: null };
+}
+
+app.post('/api/tool/app-auth/initiate', requireUserAuth, async (req, res) => {
+  try {
+    const {
+      userId,
+      providerId = '',
+      accountType = 'UPI',
+      relinkAccountId = null,
+      mobile = '',
+      merchantName = '',
+      returnUrl = ''
+    } = req.body || {};
+
+    if (!userId) {
+      return res.status(400).json({ success: false, message: 'userId is required' });
+    }
+    if (!assertSelfOrAdmin(req, res, userId)) return;
+
+    const user = await findUserById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const config = await getDepositConfig();
+    const tools = config.partnerTools || [];
+    const chosenTool = tools.find(t => t.id === providerId) || tools[0] || {
+      id: providerId || 'upi',
+      name: req.body?.providerName || 'UPI App',
+      upiScheme: 'upi://pay',
+      logoUrl: ''
+    };
+
+    const cleanType = String(accountType || 'UPI').toUpperCase();
+    if (cleanType === 'BANK') {
+      return res.status(400).json({ success: false, message: 'App Authentication supports UPI / Business UPI tools only.' });
+    }
+
+    const sessionId = `AUTH-${Date.now().toString().slice(-7)}${Math.floor(100 + Math.random() * 900)}`;
+    const sessionToken = signSessionToken(sessionId, userId);
+
+    const providerInit = await initiateProviderUpiAuth({
+      sessionId,
+      user,
+      providerTool: chosenTool,
+      accountType: cleanType,
+      returnUrl
+    });
+
+    const cleanMobile = String(mobile || user.mobile || '').replace(/\D/g, '').slice(-10);
+    const sessionRecord = {
+      sessionId,
+      sessionToken,
+      userId,
+      relinkAccountId: relinkAccountId || null,
+      accountType: cleanType,
+      providerId: chosenTool.id,
+      providerName: chosenTool.name,
+      providerLogoUrl: chosenTool.logoUrl || '',
+      upiScheme: chosenTool.upiScheme || 'upi://pay',
+      holderName: user.fullName || 'FamPay Member',
+      mobile: cleanMobile,
+      merchantName: cleanType === 'UPI_BUSINESS' ? String(merchantName || '').trim() : '',
+      mode: providerInit.mode,
+      provider: providerInit.provider,
+      providerRefId: providerInit.providerRefId,
+      intentUrl: providerInit.intentUrl,
+      appLinks: providerInit.appLinks,
+      razorpayOrder: providerInit.razorpayOrder || null,
+      status: 'PENDING_AUTH',
+      failureReason: '',
+      accountId: null,
+      expiresAt: providerInit.expiresAt,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    await createUpiAuthSession(sessionRecord);
+
+    return res.json({
+      success: true,
+      session: {
+        sessionId: sessionRecord.sessionId,
+        sessionToken: sessionRecord.sessionToken,
+        providerId: sessionRecord.providerId,
+        providerName: sessionRecord.providerName,
+        providerLogoUrl: sessionRecord.providerLogoUrl,
+        accountType: sessionRecord.accountType,
+        mode: sessionRecord.mode,
+        provider: sessionRecord.provider,
+        intentUrl: sessionRecord.intentUrl,
+        appLinks: sessionRecord.appLinks,
+        razorpayOrder: sessionRecord.razorpayOrder,
+        status: sessionRecord.status,
+        expiresAt: sessionRecord.expiresAt
+      }
+    });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message || 'Failed to initiate UPI app auth' });
+  }
+});
+
+app.get('/api/tool/app-auth/status/:sessionId', requireUserAuth, async (req, res) => {
+  const session = await getUpiAuthSession(req.params.sessionId);
+  if (!session) {
+    return res.status(404).json({ success: false, message: 'Authentication session not found' });
+  }
+  if (!assertSelfOrAdmin(req, res, session.userId)) return;
+
+  let current = session;
+  let linkedAccount = null;
+
+  if (current.status === 'PENDING_AUTH') {
+    if (current.expiresAt && new Date(current.expiresAt).getTime() < Date.now()) {
+      const expired = await finalizeUpiAuthSession(current, {
+        verified: false,
+        failureReason: 'Authentication session expired before authorization.'
+      });
+      current = expired.session;
+    } else if (current.mode === 'LIVE') {
+      const providerCheck = await fetchProviderUpiAuthStatus(current).catch(() => null);
+      if (providerCheck && !providerCheck.pending) {
+        const finalized = await finalizeUpiAuthSession(current, providerCheck);
+        current = finalized.session;
+        linkedAccount = finalized.account;
+      }
+    }
+  }
+
+  if (current.accountId && !linkedAccount) {
+    const accounts = await getUserUpiAccounts(current.userId);
+    linkedAccount = accounts.find(a => a.id === current.accountId) || null;
+  }
+
+  return res.json({
+    success: true,
+    session: {
+      sessionId: current.sessionId,
+      status: current.status,
+      mode: current.mode,
+      provider: current.provider,
+      providerId: current.providerId,
+      providerName: current.providerName,
+      upiId: current.upiId || null,
+      holderName: current.holderName || null,
+      mobile: current.mobile || null,
+      failureReason: current.failureReason || '',
+      verifiedAt: current.verifiedAt || null,
+      accountId: current.accountId || null
+    },
+    account: linkedAccount
+  });
+});
+
+app.post('/api/tool/app-auth/sandbox-complete', requireUserAuth, async (req, res) => {
+  const cfg = getUpiAuthProviderConfig();
+  if (cfg.mode !== 'SANDBOX') {
+    return res.status(403).json({
+      success: false,
+      message: 'Sandbox simulation is disabled when a live UPI verification provider is active.'
+    });
+  }
+
+  const { sessionId, sessionToken, outcome = 'VERIFIED', upiId = '', holderName = '', mobile = '', failureReason = '' } = req.body || {};
+  if (!sessionId || !sessionToken) {
+    return res.status(400).json({ success: false, message: 'sessionId and sessionToken are required' });
+  }
+
+  const session = await getUpiAuthSession(sessionId);
+  if (!session) {
+    return res.status(404).json({ success: false, message: 'Authentication session not found' });
+  }
+  if (!assertSelfOrAdmin(req, res, session.userId)) return;
+  if (!verifySessionToken(sessionId, session.userId, sessionToken)) {
+    return res.status(403).json({ success: false, message: 'Invalid session token signature' });
+  }
+
+  const isVerified = String(outcome).toUpperCase() === 'VERIFIED';
+  const cleanMobile = String(mobile || session.mobile || '').replace(/\D/g, '').slice(-10);
+  const resolvedUpi = String(upiId || '').trim();
+
+  if (isVerified && !/^[\w.-]+@[\w.-]{2,}$/.test(resolvedUpi)) {
+    return res.status(400).json({ success: false, message: 'Enter a valid UPI ID (e.g. 9876543210@paytm) to simulate verification.' });
+  }
+
+  const simulatedWebhookPayload = {
+    sessionId,
+    status: isVerified ? 'SUCCESS' : 'FAILED',
+    upiId: resolvedUpi,
+    holderName: holderName || session.holderName,
+    mobile: cleanMobile,
+    utr: isVerified ? `SBX${Date.now().toString().slice(-9)}` : '',
+    failureReason: isVerified ? '' : (failureReason || 'Authorization cancelled in UPI app (Sandbox)')
+  };
+
+  const signature = signWebhookPayload(simulatedWebhookPayload, cfg.webhookSecret);
+  if (!verifyWebhookSignature(simulatedWebhookPayload, signature, cfg.webhookSecret)) {
+    return res.status(401).json({ success: false, message: 'Webhook signature check failed' });
+  }
+
+  const finalized = await finalizeUpiAuthSession(session, {
+    verified: isVerified,
+    upiId: simulatedWebhookPayload.upiId,
+    holderName: simulatedWebhookPayload.holderName,
+    mobile: simulatedWebhookPayload.mobile,
+    utr: simulatedWebhookPayload.utr,
+    failureReason: simulatedWebhookPayload.failureReason
+  });
+
+  return res.json({
+    success: true,
+    session: finalized.session,
+    account: finalized.account
+  });
+});
+
+app.post('/api/webhooks/upi-auth', async (req, res) => {
+  try {
+    const cfg = getUpiAuthProviderConfig();
+    const rawBody = req.rawBody || JSON.stringify(req.body || {});
+    const signature =
+      req.headers['x-webhook-signature'] ||
+      req.headers['x-razorpay-signature'] ||
+      req.headers['x-fampay-signature'] ||
+      '';
+
+    let verifiedSignature = false;
+    if (cfg.provider === 'cashfree') {
+      const ts = req.headers['x-webhook-timestamp'] || '';
+      verifiedSignature =
+        verifyWebhookSignature(`${ts}${rawBody}`, signature, cfg.webhookSecret) ||
+        verifyWebhookSignature(rawBody, signature, cfg.webhookSecret);
+    } else {
+      verifiedSignature = verifyWebhookSignature(rawBody, signature, cfg.webhookSecret);
+    }
+
+    if (!verifiedSignature) {
+      return res.status(401).json({ success: false, message: 'Invalid provider webhook signature' });
+    }
+
+    const body = req.body || {};
+    const dataObj = body.data || body.payload?.payment?.entity || body;
+    const sessionId =
+      dataObj.verification_id ||
+      dataObj.receipt ||
+      dataObj.notes?.sessionId ||
+      dataObj.sessionId ||
+      body.sessionId;
+
+    if (!sessionId) {
+      return res.status(400).json({ success: false, message: 'Missing sessionId / verification_id in webhook payload' });
+    }
+
+    const session = await getUpiAuthSession(sessionId);
+    if (!session) {
+      return res.status(404).json({ success: false, message: 'Auth session not found' });
+    }
+
+    let outcome = null;
+    if (cfg.mode === 'LIVE' && cfg.provider === 'cashfree') {
+      outcome = await fetchProviderUpiAuthStatus(session);
+    }
+
+    if (!outcome) {
+      const rawStatus = String(dataObj.status || body.status || '').toUpperCase();
+      const isOk = ['SUCCESS', 'VERIFIED', 'CAPTURED', 'COMPLETED'].includes(rawStatus);
+      outcome = isOk
+        ? {
+            verified: true,
+            upiId: dataObj.vpa || dataObj.upiId || dataObj.payer_upi || '',
+            holderName: dataObj.name_at_bank || dataObj.holderName || session.holderName,
+            mobile: dataObj.mobile || session.mobile,
+            utr: dataObj.utr || dataObj.acquirer_data?.rrn || ''
+          }
+        : {
+            verified: false,
+            failureReason: dataObj.reason || dataObj.error_description || dataObj.failureReason || `Provider status: ${rawStatus || 'FAILED'}`
+          };
+    }
+
+    const finalized = await finalizeUpiAuthSession(session, outcome);
+    return res.json({ success: true, status: finalized?.session?.status || 'PROCESSED' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.post('/api/tool/accounts', requireUserAuth, async (req, res) => {

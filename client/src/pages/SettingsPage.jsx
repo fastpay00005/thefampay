@@ -7,9 +7,10 @@ import { TermsModal } from '../components/common/TermsModal';
 import { apiService } from '../services/apiService';
 import { 
   Sun, Moon, Smartphone, ShieldCheck, FileText, ChevronRight,
-  LogOut, Check, Send, MessageCircle, AlertCircle, Laptop,
+  LogOut, Check, MessageCircle, AlertCircle, Laptop,
   HelpCircle, ExternalLink, X, Flame, Sparkles
 } from 'lucide-react';
+import { TelegramLogo } from '../components/common/BrandIcons';
 
 export const SettingsPage = () => {
   const { user, showToast, supportLinks, logoutUser, theme, setTheme, isDark, isFamApp, themeTokens } = useApp();
@@ -328,7 +329,7 @@ export const SettingsPage = () => {
                 isDark ? 'bg-sky-950/30 border-sky-800/40 text-sky-400' : 'bg-sky-50 border-sky-100 text-sky-800'
               }`}
             >
-              <Send className="w-4 h-4 text-sky-500 shrink-0" />
+              <TelegramLogo className="w-6 h-6 shrink-0" />
               <div className="min-w-0">
                 <span className="block font-black leading-tight">Telegram</span>
                 <span className="text-[9px] opacity-70 block mt-0.5">Official News</span>

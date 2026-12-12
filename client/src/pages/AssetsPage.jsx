@@ -5,7 +5,6 @@ import {
   ArrowDownLeft, 
   RefreshCw, 
   ShieldCheck, 
-  Send, 
   FileText, 
   ChevronRight, 
   Copy, 
@@ -16,6 +15,8 @@ import {
   X
 } from 'lucide-react';
 import { UserAvatar } from '../components/common/UserAvatar';
+import { GoldenBannerWatermark, TelegramLogo } from '../components/common/BrandIcons';
+import { apiService } from '../services/apiService';
 import { useNavigate } from 'react-router-dom';
 
 export const AssetsPage = () => {
@@ -70,9 +71,10 @@ export const AssetsPage = () => {
     <AppShell title="Assets Center">
       <div className="px-4 py-5 space-y-5 max-w-lg mx-auto">
 
-        {/* 1. Header Profile & Asset Overview Card */}
-        <div className={`p-5 rounded-3xl border relative overflow-hidden ${themeTokens.heroCard}`}>
-          <div className="flex items-center justify-between">
+        {/* 1. Header Profile & Asset Overview Card (Blackish-Gold Shiny Watermark Banner) */}
+        <div className={`p-5 rounded-3xl border relative overflow-hidden ${themeTokens.goldenProfileBanner}`}>
+          <GoldenBannerWatermark />
+          <div className="flex items-center justify-between relative z-10">
             <div className="flex items-center gap-3">
               <div 
                 onClick={() => navigate('/profile')}
@@ -82,45 +84,45 @@ export const AssetsPage = () => {
                 <UserAvatar user={user} size="md" showOnlineDot={true} />
               </div>
               <div>
-                <h2 className="text-base font-black text-white leading-tight">
+                <h2 className="text-base font-black text-amber-50 leading-tight">
                   {user?.fullName || 'The FamPay Member'}
                 </h2>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs font-mono font-black text-purple-200">
+                  <span className="text-xs font-mono font-black text-amber-200/90">
                     ID: {shortUserId}
                   </span>
                   <button 
                     onClick={copyIdentity}
-                    className="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-[10px] font-black tracking-wider text-purple-100 flex items-center gap-1 border border-white/20 active:scale-95 transition-all cursor-pointer"
+                    className="px-2 py-0.5 rounded-md bg-black/40 hover:bg-black/55 text-[10px] font-black tracking-wider text-amber-100 flex items-center gap-1 border border-amber-400/25 active:scale-95 transition-all cursor-pointer"
                   >
-                    {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-amber-300" />}
                     <span>{copied ? 'Copied' : 'Copy'}</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap shrink-0">
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-400/15 text-amber-200 border border-amber-400/30 whitespace-nowrap shrink-0">
               ● VERIFIED
             </span>
           </div>
 
           {/* Portfolio Balance Stats */}
-          <div className="mt-5 pt-4 border-t border-white/15 grid grid-cols-3 gap-3">
+          <div className="mt-5 pt-4 border-t border-amber-400/15 grid grid-cols-3 gap-3 relative z-10">
             <div>
-              <span className="text-[10px] font-semibold text-purple-200 block truncate">Available INR</span>
+              <span className="text-[10px] font-semibold text-amber-200/75 block truncate">Available INR</span>
               <span className="text-lg sm:text-xl font-black text-white tracking-tight mt-0.5 block truncate">
                 ₹{inrBal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </span>
             </div>
             <div>
-              <span className="text-[10px] font-semibold text-purple-200 block truncate">Token Assets</span>
+              <span className="text-[10px] font-semibold text-amber-200/75 block truncate">Token Assets</span>
               <span className="text-lg sm:text-xl font-black text-emerald-300 tracking-tight mt-0.5 block truncate">
                 {tokenBal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </span>
             </div>
             <div>
-              <span className="text-[10px] font-semibold text-purple-200 block truncate">Total Earnings</span>
+              <span className="text-[10px] font-semibold text-amber-200/75 block truncate">Total Earnings</span>
               <span className="text-lg sm:text-xl font-black text-amber-300 tracking-tight mt-0.5 block truncate">
                 ₹{totalEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </span>
@@ -132,7 +134,7 @@ export const AssetsPage = () => {
             <button
               type="button"
               onClick={() => navigate('/history')}
-              className="mt-3 w-full px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-between text-xs text-amber-200 active:scale-[0.99]"
+              className="mt-3 w-full px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-between text-xs text-amber-200 active:scale-[0.99] relative z-10"
             >
               <span className="font-bold">
                 Pending Hold: ₹{pendingHoldInr.toLocaleString('en-IN')} • {pendingTxCount} Pending Tx
@@ -147,8 +149,8 @@ export const AssetsPage = () => {
           isFamApp ? 'bg-[#1F1F21] border-[#303033]' : isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center shrink-0">
-              <Send className="w-4 h-4" />
+            <div className="w-9 h-9 rounded-xl bg-sky-500/15 flex items-center justify-center shrink-0">
+              <TelegramLogo className="w-6 h-6" />
             </div>
             <div>
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -325,8 +327,8 @@ export const AssetsPage = () => {
             isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
           }`}>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-blue-500/15 text-blue-500 dark:text-blue-400 flex items-center justify-center">
-                <Send className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-2xl bg-sky-500/15 flex items-center justify-center">
+                <TelegramLogo className="w-7 h-7" />
               </div>
               <div>
                 <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Official Telegram VIP</h4>
@@ -359,8 +361,8 @@ export const AssetsPage = () => {
               <X className="w-4 h-4" />
             </button>
 
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center mx-auto">
-              <Send className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl bg-sky-500/15 flex items-center justify-center mx-auto">
+              <TelegramLogo className="w-8 h-8" />
             </div>
 
             <div className="text-center">

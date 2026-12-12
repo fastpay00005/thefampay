@@ -3,8 +3,9 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { NavHome3D, NavDeposit3D, NavTools3D, NavTeams3D, NavAssets3D } from '../common/PremiumIcons3D';
 import { WarningModal } from '../common/WarningModal';
+import { TelegramLogo } from '../common/BrandIcons';
 import { 
-  Bell, ArrowLeft, Coins, Headphones, Send, MessageCircle, X, ExternalLink,
+  Bell, ArrowLeft, Coins, Headphones, MessageCircle, X, ExternalLink,
   ChevronRight, Crown, Home, ArrowDownLeft, Wrench, Users, Wallet
 } from 'lucide-react';
 
@@ -72,32 +73,32 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   <div className="relative shrink-0">
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-sm shadow-md transition-transform group-hover:scale-105 overflow-hidden ${
                       isFamApp
-                        ? 'bg-[#1B1B1F] text-white border border-white/15 group-active:border-[#F5A623]'
+                        ? 'bg-gradient-to-br from-[#2C2211] via-[#5A4218] to-[#1A150B] text-amber-100 border border-amber-400/35 group-active:border-[#F5A623]'
                         : isDark
-                        ? 'bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4C1D95] text-white shadow-purple-900/40 border border-purple-400/20'
-                        : 'bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#5B21B6] text-white shadow-purple-600/25'
+                        ? 'bg-gradient-to-br from-[#5B4116] via-[#8F651F] to-[#2B1F0A] text-amber-50 shadow-amber-900/30 border border-amber-400/35'
+                        : 'bg-gradient-to-br from-[#6B4E1B] via-[#B47E1E] to-[#3B2A0E] text-amber-50 shadow-amber-700/25 border border-amber-300/40'
                     }`}>
                       {user.role === 'ADMIN' ? (
-                        <Crown className={`w-4.5 h-4.5 ${isFamApp ? 'text-white' : 'text-amber-300'}`} />
+                        <Crown className={`w-4.5 h-4.5 ${isFamApp ? 'text-amber-300' : 'text-amber-200'}`} />
                       ) : (
                         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" aria-hidden="true">
                           <circle
                             cx="18"
                             cy="12.5"
                             r="5.5"
-                            fill="#FFFFFF"
-                            fillOpacity="0.92"
+                            fill="#FEF3C7"
+                            fillOpacity="0.94"
                           />
                           <path
                             d="M7.5 30.5C7.5 24.4249 12.201 19.5 18 19.5C23.799 19.5 28.5 24.4249 28.5 30.5"
-                            fill="#FFFFFF"
-                            fillOpacity="0.92"
+                            fill="#FEF3C7"
+                            fillOpacity="0.94"
                           />
                           <circle
                             cx="16.3"
                             cy="10.8"
                             r="1.4"
-                            fill={isFamApp ? '#1B1B1F' : '#C4B5FD'}
+                            fill="#5A4218"
                             fillOpacity="0.45"
                           />
                         </svg>
@@ -261,7 +262,7 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-black text-xs shadow-md shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-between"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Send className="w-4 h-4" />
+                    <TelegramLogo className="w-5 h-5 shrink-0 rounded-full ring-1 ring-white/40" />
                     <span>Official Telegram VIP</span>
                   </div>
                   <ExternalLink className="w-3.5 h-3.5 opacity-80" />
