@@ -247,7 +247,7 @@ html.theme-famapp .famapp-scope .shadow-purple-950\/40 {
 }
 
 .animate-fade-up {
-  animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes successPop {

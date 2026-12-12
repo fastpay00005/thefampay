@@ -42,7 +42,7 @@ export const PendingOrderAlert = () => {
   const timeFormatted = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 
   return (
-    <div className="px-4 py-1.5 animate-in slide-in-from-top-2 duration-300">
+    <div className="px-4 py-1.5 animate-fade-up">
       <div 
         onClick={() => navigate('/deposit')}
         className={`p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer active:scale-98 transition-all ${

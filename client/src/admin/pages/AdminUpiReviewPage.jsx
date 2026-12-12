@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { ModalPortal } from '../../components/common/ModalPortal';
 import { 
   ShieldCheck, 
   CheckCircle2, 
@@ -106,7 +107,7 @@ export const AdminUpiReviewPage = () => {
 
         {/* Toast alert */}
         {toastMessage && (
-          <div className="p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-sm animate-in fade-in">
+          <div className="p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-sm animate-fade-up">
             {toastMessage}
           </div>
         )}
@@ -405,8 +406,9 @@ export const AdminUpiReviewPage = () => {
 
       {/* Action Dialog Modal */}
       {selectedAccount && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in" onClick={() => setSelectedAccount(null)}>
-          <div className={`w-full max-w-sm rounded-3xl border p-6 shadow-2xl ${isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'}`} onClick={(e) => e.stopPropagation()}>
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto" onClick={() => setSelectedAccount(null)}>
+            <div className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-6 shadow-2xl animate-modal-pop ${isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'}`} onClick={(e) => e.stopPropagation()}>
             <h3 className="font-black text-base">
               {actionType === 'APPROVE' ? 'Approve Account (Online)' : actionType === 'RELINK' ? 'Mark Offline & Request Relink' : actionType === 'ASK_CODE' ? 'Challenge with Verification Code' : 'Mark Account Failed'}
             </h3>
@@ -462,8 +464,9 @@ export const AdminUpiReviewPage = () => {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
     </div>

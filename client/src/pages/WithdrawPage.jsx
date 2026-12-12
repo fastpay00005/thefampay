@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { SecurityPinModal } from '../components/common/SecurityPinModal';
+import { ModalPortal } from '../components/common/ModalPortal';
 import { apiService } from '../services/apiService';
 import { 
   ArrowUpRight, 
@@ -164,14 +165,15 @@ export const WithdrawPage = () => {
   return (
     <AppShell title="Withdraw INR">
       {withdrawSuccessInfo && (
-        <div
-          onClick={() => setWithdrawSuccessInfo(null)}
-          className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
-        >
+        <ModalPortal>
           <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-xs rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
+            onClick={() => setWithdrawSuccessInfo(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
           >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
+            >
             <div className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center animate-success-pop ${
               isFamApp ? 'bg-[#4FD6A8]/15 text-[#4FD6A8] border border-[#4FD6A8]/30' : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
             }`}>
@@ -193,8 +195,9 @@ export const WithdrawPage = () => {
             >
               Done
             </button>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
       <div className="px-4 py-5 space-y-5 animate-fade-up">
 
@@ -435,48 +438,57 @@ export const WithdrawPage = () => {
 
       {/* 4-Digit Security PIN Modal */}
       {showPinModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-xs rounded-3xl p-6 border shadow-2xl ${themeTokens.modalBg}`}>
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 ${themeTokens.accentIconBox}`}>
-              <Lock className="w-6 h-6" />
-            </div>
-
-            <h3 className="text-center font-black text-base">Enter Security PIN</h3>
-            <p className="text-center text-xs text-slate-400 mt-1">
-              Confirm your 4-digit transaction PIN to authorize this withdrawal of ₹{withdrawAmount}.
-            </p>
-
-            <form onSubmit={handleConfirmPinAndSubmit} className="space-y-4 mt-5">
-              <input
-                type="password"
-                maxLength={4}
-                autoFocus
-                required
-                placeholder="••••"
-                value={pin}
-                onChange={(e) => setPin(e.target.value)}
-                className={`w-full text-center tracking-[12px] text-2xl font-black py-3 rounded-2xl border outline-none ${themeTokens.input}`}
-              />
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPinModal(false)}
-                  className={`flex-1 py-3 rounded-2xl font-bold text-xs ${themeTokens.secondaryBtn}`}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={verifyingPin}
-                  className={`flex-1 py-3 rounded-2xl font-black text-xs active:scale-95 transition-all disabled:opacity-50 ${themeTokens.primaryBtn}`}
-                >
-                  {verifyingPin ? 'Verifying...' : 'Authorize'}
-                </button>
+        <ModalPortal>
+          <div
+            onClick={() => setShowPinModal(false)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 ${themeTokens.accentIconBox}`}>
+                <Lock className="w-6 h-6" />
               </div>
-            </form>
+
+              <h3 className="text-center font-black text-base">Enter Security PIN</h3>
+              <p className="text-center text-xs text-slate-400 mt-1">
+                Confirm your 4-digit transaction PIN to authorize this withdrawal of ₹{withdrawAmount}.
+              </p>
+
+              <form onSubmit={handleConfirmPinAndSubmit} className="space-y-4 mt-5">
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  autoFocus
+                  required
+                  placeholder="••••"
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  className={`w-full text-center tracking-[12px] text-2xl font-black py-3 rounded-2xl border outline-none ${themeTokens.input}`}
+                />
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPinModal(false)}
+                    className={`flex-1 py-3 rounded-2xl font-bold text-xs ${themeTokens.secondaryBtn}`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={verifyingPin}
+                    className={`flex-1 py-3 rounded-2xl font-black text-xs active:scale-95 transition-all disabled:opacity-50 ${themeTokens.primaryBtn}`}
+                  >
+                    {verifyingPin ? 'Verifying...' : 'Authorize'}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       <SecurityPinModal

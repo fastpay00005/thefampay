@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apiService } from '../../services/apiService';
+import { ModalPortal } from './ModalPortal';
 import { Lock, ShieldCheck, AlertTriangle, X } from 'lucide-react';
 
 export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
@@ -20,10 +21,23 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || !onClose) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!user?.id) {
+      showToast('Please sign in again to manage Security PIN.', 'error');
+      return;
+    }
     if (!isSetupMode && !/^\d{4}$/.test(currentPin)) {
       showToast('Enter your current 4-digit PIN!', 'error');
       return;
@@ -73,14 +87,15 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
     : `w-full text-center tracking-[0.75em] text-xl font-black rounded-xl py-2.5 border focus:outline-none focus:ring-2 focus:ring-purple-500 ${themeTokens.subBox}`;
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
-    >
+    <ModalPortal>
       <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4 border relative animate-modal-pop ${themeTokens.modalBg}`}
+        onClick={onClose}
+        className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
       >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-5 shadow-2xl space-y-4 border relative animate-modal-pop ${themeTokens.modalBg}`}
+        >
         <button
           type="button"
           onClick={onClose}
@@ -192,7 +207,8 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
             </div>
           </form>
         )}
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 };

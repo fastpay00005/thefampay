@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AppShell } from '../components/layout/AppShell';
+import { ModalPortal } from '../components/common/ModalPortal';
 import { useApp } from '../context/AppContext';
 import { CheckCircle2, Clock, Upload, Image, ExternalLink, ShieldCheck, AlertCircle, Award } from 'lucide-react';
 
@@ -142,8 +143,16 @@ export const TasksPage = () => {
 
       {/* Upload Screenshot Proof Modal */}
       {selectedTask && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleProofSubmit} className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl space-y-4 border ${cardStyle}`}>
+        <ModalPortal>
+          <div
+            onClick={() => { setSelectedTask(null); setFileName(''); setSelectedFile(null); }}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <form
+              onSubmit={handleProofSubmit}
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 shadow-2xl space-y-4 border animate-modal-pop ${cardStyle}`}
+            >
             <div className="text-center">
               <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center mx-auto text-purple-400 mb-2">
                 <Image className="w-6 h-6" />
@@ -192,8 +201,9 @@ export const TasksPage = () => {
                 {isSubmitting ? 'Uploading...' : 'Submit Proof'}
               </button>
             </div>
-          </form>
-        </div>
+            </form>
+          </div>
+        </ModalPortal>
       )}
     </AppShell>
   );

@@ -38,7 +38,7 @@ export const MaintenanceBarrier = ({ children }) => {
       <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Maintenance Card Container */}
-      <div className={`w-full max-w-md rounded-3xl p-6 sm:p-8 border shadow-2xl relative z-10 text-center space-y-5 animate-in zoom-in-95 duration-300 ${
+      <div className={`w-full max-w-md rounded-3xl p-6 sm:p-8 border shadow-2xl relative z-10 text-center space-y-5 animate-modal-pop ${
         isFamApp
           ? 'bg-[#1F1F21] border-[#303033]'
           : isDark 

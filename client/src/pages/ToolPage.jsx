@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
+import { ModalPortal } from '../components/common/ModalPortal';
 import { apiService } from '../services/apiService';
 import { playFamPayChime } from '../utils/soundEffects';
 import {
@@ -862,10 +863,20 @@ export const ToolPage = () => {
       {/* MODAL 1: LINK PAYOUT ACCOUNT (App Auth + Manual OTP)     */}
       {/* ======================================================== */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-md rounded-t-[32px] sm:rounded-3xl p-6 border shadow-2xl max-h-[90vh] overflow-y-auto ${
-            isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+        <ModalPortal>
+          <div
+            onClick={() => {
+              setShowAddModal(false);
+              setRelinkTargetAccount(null);
+            }}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-md rounded-t-[32px] sm:rounded-3xl p-6 border shadow-2xl max-h-[90dvh] overflow-y-auto animate-modal-pop ${
+                isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
             <div className={`flex items-center justify-between pb-4 border-b ${
               isDark ? 'border-slate-800' : 'border-slate-100'
             }`}>
@@ -1199,18 +1210,26 @@ export const ToolPage = () => {
                 </button>
               </form>
             )}
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* ======================================================== */}
       {/* MODAL 2: ENTER VERIFICATION CHALLENGE CODE               */}
       {/* ======================================================== */}
       {selectedAccountForCode && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-sm rounded-3xl p-6 border shadow-2xl ${
-            isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+        <ModalPortal>
+          <div
+            onClick={() => setSelectedAccountForCode(null)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl animate-modal-pop ${
+                isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
             <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto mb-3">
               <KeyRound className="w-6 h-6" />
             </div>
@@ -1256,18 +1275,20 @@ export const ToolPage = () => {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* ======================================================== */}
       {/* MODAL 3: MANUAL 60-SECOND LIVE VERIFICATION COUNTDOWN    */}
       {/* ======================================================== */}
       {waitingVerifyAcc && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in">
-          <div className={`w-full max-w-xs rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-modal-pop ${
-            isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto">
+            <div className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-modal-pop ${
+              isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}>
             <div className="w-16 h-16 rounded-2xl bg-purple-500/15 text-purple-500 flex items-center justify-center mx-auto relative">
               <Clock className="w-8 h-8 animate-spin" />
               <span className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-black font-mono">
@@ -1309,8 +1330,9 @@ export const ToolPage = () => {
                 Continue in Background
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* ======================================================== */}
@@ -1346,10 +1368,11 @@ export const ToolPage = () => {
         ];
 
         return (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in">
-          <div className={`w-full max-w-sm rounded-3xl p-5 border shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto animate-modal-pop ${
-            isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto">
+            <div className={`w-full max-w-sm rounded-3xl p-5 border shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto my-auto animate-modal-pop ${
+              isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}>
             {/* Compact 7-Step Flow Tracker */}
             <div className={`p-3 rounded-2xl border space-y-1.5 ${
               isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200'
@@ -1553,8 +1576,9 @@ export const ToolPage = () => {
                 </button>
               </>
             )}
+            </div>
           </div>
-        </div>
+        </ModalPortal>
         );
       })()}
     </AppShell>

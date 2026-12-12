@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AppShell } from '../components/layout/AppShell';
+import { ModalPortal } from '../components/common/ModalPortal';
 import { useApp } from '../context/AppContext';
 import { apiService } from '../services/apiService';
 import { useNavigate } from 'react-router-dom';
@@ -711,10 +712,17 @@ export const LuckySpinPage = () => {
         {/* BUY SPINS MODAL / DRAWER                                 */}
         {/* ======================================================== */}
         {showBuyModal && (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-            <div className={`w-full max-w-sm rounded-3xl p-5 border shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200 ${
-              isDark ? 'bg-[#151D36] border-slate-700 text-white' : 'bg-white border-purple-100 text-slate-800'
-            }`}>
+          <ModalPortal>
+            <div
+              onClick={() => setShowBuyModal(false)}
+              className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-5 border shadow-2xl space-y-4 animate-modal-pop ${
+                  isDark ? 'bg-[#151D36] border-slate-700 text-white' : 'bg-white border-purple-100 text-slate-800'
+                }`}
+              >
               
               <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2">
@@ -839,18 +847,26 @@ export const LuckySpinPage = () => {
                 )}
               </div>
 
+              </div>
             </div>
-          </div>
+          </ModalPortal>
         )}
 
         {/* ======================================================== */}
         {/* WIN CELEBRATION MODAL                                    */}
         {/* ======================================================== */}
         {winModalData && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-            <div className={`w-full max-w-sm rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-in zoom-in-95 duration-200 relative overflow-hidden ${
-              isDark ? 'bg-[#151D36] border-purple-500/40 text-white' : 'bg-white border-purple-200 text-slate-800'
-            }`}>
+          <ModalPortal>
+            <div
+              onClick={() => setWinModalData(null)}
+              className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-modal-pop relative ${
+                  isDark ? 'bg-[#151D36] border-purple-500/40 text-white' : 'bg-white border-purple-200 text-slate-800'
+                }`}
+              >
               
               {/* Confetti Background Sparkles */}
               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 bg-amber-400/20 rounded-full blur-3xl pointer-events-none" />
@@ -910,8 +926,9 @@ export const LuckySpinPage = () => {
                 </button>
               </div>
 
+              </div>
             </div>
-          </div>
+          </ModalPortal>
         )}
 
       </div>

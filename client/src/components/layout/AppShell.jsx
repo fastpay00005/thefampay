@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { NavHome3D, NavDeposit3D, NavTools3D, NavTeams3D, NavAssets3D } from '../common/PremiumIcons3D';
 import { WarningModal } from '../common/WarningModal';
+import { ModalPortal } from '../common/ModalPortal';
 import { TelegramLogo, WhatsAppLogo, FamBirdLogo } from '../common/BrandIcons';
 import { 
   Bell, ArrowLeft, Coins, Headphones, X, ExternalLink,
@@ -229,8 +230,15 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
 
         {/* Support Modal Popup (PDF §2.19) */}
         {showSupportModal && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in">
-            <div className={`w-full max-w-sm rounded-3xl p-6 shadow-2xl border space-y-5 text-center relative animate-modal-pop ${themeTokens.modalBg}`}>
+          <ModalPortal>
+            <div
+              onClick={() => setShowSupportModal(false)}
+              className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 shadow-2xl border space-y-5 text-center relative animate-modal-pop ${themeTokens.modalBg}`}
+              >
               <button
                 onClick={() => setShowSupportModal(false)}
                 className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800/40 hover:bg-slate-800/80 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
@@ -288,8 +296,9 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
               <p className="text-[10px] text-slate-500 pt-1">
                 Average reply time: &lt; 2 minutes
               </p>
+              </div>
             </div>
-          </div>
+          </ModalPortal>
         )}
 
         {/* Scrollable Page Body */}

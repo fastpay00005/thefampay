@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { useApp } from '../../context/AppContext';
 import { apiService } from '../../services/apiService';
+import { ModalPortal } from '../../components/common/ModalPortal';
 import { 
   RotateCw, 
   Save, 
@@ -808,10 +809,17 @@ export const AdminSpinPage = () => {
       {/* ADD / EDIT PRIZE MODAL                                   */}
       {/* ======================================================== */}
       {showPrizeModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className={`w-full max-w-sm rounded-3xl p-5 border shadow-2xl space-y-4 animate-in zoom-in-95 duration-200 ${
-            isDark ? 'bg-[#151D36] border-slate-700 text-white' : 'bg-white border-purple-100 text-slate-800'
-          }`}>
+        <ModalPortal>
+          <div
+            onClick={() => setShowPrizeModal(false)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-5 border shadow-2xl space-y-4 animate-modal-pop ${
+                isDark ? 'bg-[#151D36] border-slate-700 text-white' : 'bg-white border-purple-100 text-slate-800'
+              }`}
+            >
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-black">
                 {editingPrizeId ? 'Edit Prize Segment' : 'Add New Prize Segment'}
@@ -900,8 +908,9 @@ export const AdminSpinPage = () => {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
     </div>

@@ -18,6 +18,7 @@ import {
 import { UserAvatar } from '../components/common/UserAvatar';
 import { GoldenBannerWatermark, TelegramLogo } from '../components/common/BrandIcons';
 import { SecurityPinModal } from '../components/common/SecurityPinModal';
+import { ModalPortal } from '../components/common/ModalPortal';
 import { computeWalletBreakdown } from '../utils/balanceUtils';
 import { apiService } from '../services/apiService';
 import { useNavigate } from 'react-router-dom';
@@ -362,10 +363,15 @@ export const AssetsPage = () => {
 
       {/* Telegram Handle Bind Modal (PDF §2.9) */}
       {showTgModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className={`w-full max-w-sm rounded-3xl p-6 border shadow-2xl relative space-y-4 ${
-            isDark ? 'bg-[#0E1528] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+        <ModalPortal>
+          <div
+            onClick={() => setShowTgModal(false)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl relative space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
+            >
             <button
               onClick={() => setShowTgModal(false)}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800/40 text-slate-400 hover:text-white flex items-center justify-center"
@@ -416,8 +422,9 @@ export const AssetsPage = () => {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       <SecurityPinModal isOpen={showPinModal} onClose={() => setShowPinModal(false)} />

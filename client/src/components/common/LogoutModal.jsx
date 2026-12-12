@@ -1,20 +1,28 @@
 import React from 'react';
 import { LogOut, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { ModalPortal } from './ModalPortal';
 
 export const LogoutModal = ({ isOpen, onClose, onConfirm }) => {
   const { isDark, isFamApp } = useApp();
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in">
-      <div className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center space-y-4 relative border animate-modal-pop ${
-        isFamApp
-          ? 'bg-[#18181B] border-[#2D2D32] text-white'
-          : isDark
-          ? 'bg-[#0E1528] border-slate-800 text-white'
-          : 'bg-white border-purple-100 text-slate-900'
-      }`}>
+    <ModalPortal>
+      <div
+        onClick={onClose}
+        className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 shadow-2xl text-center space-y-4 relative border animate-modal-pop ${
+            isFamApp
+              ? 'bg-[#18181B] border-[#2D2D32] text-white'
+              : isDark
+              ? 'bg-[#0E1528] border-slate-800 text-white'
+              : 'bg-white border-purple-100 text-slate-900'
+          }`}
+        >
         
         {/* Close Button */}
         <button
@@ -72,6 +80,7 @@ export const LogoutModal = ({ isOpen, onClose, onConfirm }) => {
         </div>
 
       </div>
-    </div>
+      </div>
+    </ModalPortal>
   );
 };

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
+import { ModalPortal } from './ModalPortal';
 import { AlertTriangle, X, ExternalLink, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -19,10 +20,17 @@ export const WarningModal = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in">
-      <div className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl border text-center relative overflow-hidden animate-modal-pop ${
-        isFamApp ? 'bg-[#18181B] border-[#2D2D32] text-white' : isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-rose-100 text-slate-900'
-      }`}>
+    <ModalPortal>
+      <div
+        onClick={closeWarningModal}
+        className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 shadow-2xl border text-center relative animate-modal-pop ${
+            isFamApp ? 'bg-[#18181B] border-[#2D2D32] text-white' : isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-rose-100 text-slate-900'
+          }`}
+        >
         <button 
           type="button"
           onClick={closeWarningModal}
@@ -67,6 +75,7 @@ export const WarningModal = () => {
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </ModalPortal>
   );
 };

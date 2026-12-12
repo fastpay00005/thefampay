@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { ModalPortal } from '../../components/common/ModalPortal';
 import { 
   Image, 
   PlusCircle, 
@@ -118,7 +119,7 @@ export const AdminBannersPage = () => {
 
         {/* Toast */}
         {toastMessage && (
-          <div className="p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-sm animate-in fade-in">
+          <div className="p-4 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-sm animate-fade-up">
             {toastMessage}
           </div>
         )}
@@ -207,10 +208,11 @@ export const AdminBannersPage = () => {
 
       {/* Add Banner Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in" onClick={() => setShowAddModal(false)}>
-          <div className={`w-full max-w-md rounded-3xl border p-6 shadow-2xl ${
-            isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`} onClick={(e) => e.stopPropagation()}>
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto" onClick={() => setShowAddModal(false)}>
+            <div className={`w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-6 shadow-2xl animate-modal-pop ${
+              isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`} onClick={(e) => e.stopPropagation()}>
             <h3 className="font-black text-base">Create Home Announcement Banner</h3>
             <p className="text-xs text-slate-400 mt-1">
               This popup modal will display to all users on the Home dashboard.
@@ -301,8 +303,9 @@ export const AdminBannersPage = () => {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
     </div>

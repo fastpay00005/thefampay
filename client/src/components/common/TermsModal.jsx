@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileText, X, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { ModalPortal } from './ModalPortal';
 
 export const TermsModal = ({ isOpen, onClose, onAgree }) => {
   const { isDark, isFamApp, appName } = useApp();
@@ -9,16 +10,17 @@ export const TermsModal = ({ isOpen, onClose, onAgree }) => {
   if (!isOpen) return null;
 
   return (
-    <div 
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-    >
+    <ModalPortal>
       <div 
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-md max-h-[85vh] rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col border ${
-          isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-purple-100 text-slate-900'
-        }`}
+        onClick={onClose}
+        className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
       >
+        <div 
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full max-w-md max-h-[85dvh] rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col border animate-modal-pop ${
+            isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-purple-100 text-slate-900'
+          }`}
+        >
         {/* Header */}
         <div className={`flex items-center justify-between pb-3 border-b ${isFamApp ? 'border-[#303033]' : 'border-slate-200 dark:border-slate-800'}`}>
           <div className="flex items-center gap-2">
@@ -105,7 +107,8 @@ export const TermsModal = ({ isOpen, onClose, onAgree }) => {
         >
           I Understand &amp; Agree
         </button>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 };

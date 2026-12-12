@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { apiService } from '../../services/apiService';
+import { ModalPortal } from './ModalPortal';
 import { Smartphone, User, ShieldCheck, ArrowRight, Loader2, Clock, X } from 'lucide-react';
 
 export const ProfileCompletionModal = () => {
@@ -92,10 +93,11 @@ export const ProfileCompletionModal = () => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-backdrop-in">
-      <div className={`w-full max-w-[400px] rounded-3xl p-6 shadow-2xl border relative space-y-4 animate-modal-pop ${
-        isFamApp ? 'bg-[#18181B] border-[#2D2D32] text-white' : 'bg-white border-purple-100'
-      }`}>
+    <ModalPortal>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-backdrop-in overflow-y-auto">
+        <div className={`w-full max-w-[400px] max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 shadow-2xl border relative space-y-4 animate-modal-pop ${
+          isFamApp ? 'bg-[#18181B] border-[#2D2D32] text-white' : 'bg-white border-purple-100'
+        }`}>
         
         {/* Top Dismiss / Snooze */}
         <button
@@ -215,7 +217,8 @@ export const ProfileCompletionModal = () => {
         </div>
 
       </div>
-    </div>
+      </div>
+    </ModalPortal>
   );
 };
 

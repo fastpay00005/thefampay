@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { ModalPortal } from '../../components/common/ModalPortal';
 import { RefreshCw, Search, Coins, Clock } from 'lucide-react';
 
 export const AdminSellRequestsPage = () => {
@@ -320,8 +321,9 @@ export const AdminSellRequestsPage = () => {
 
       {/* Settle / Reject Modal */}
       {selectedRequest && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in" onClick={() => setSelectedRequest(null)}>
-          <div className={`w-full max-w-sm rounded-3xl border p-6 shadow-2xl ${cardStyle}`} onClick={(e) => e.stopPropagation()}>
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto" onClick={() => setSelectedRequest(null)}>
+            <div className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-6 shadow-2xl animate-modal-pop ${cardStyle}`} onClick={(e) => e.stopPropagation()}>
             <h3 className="font-black text-base">
               {actionType === 'APPROVE' ? 'Mark Cash Out as Settled' : 'Reject & Refund Balance'}
             </h3>
@@ -382,8 +384,9 @@ export const AdminSellRequestsPage = () => {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
     </div>

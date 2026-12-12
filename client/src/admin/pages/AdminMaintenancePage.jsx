@@ -95,7 +95,7 @@ export const AdminMaintenancePage = () => {
 
         {/* Toast */}
         {toastMessage && (
-          <div className={`p-4 rounded-2xl border font-bold text-sm animate-in fade-in ${
+          <div className={`p-4 rounded-2xl border font-bold text-sm animate-fade-up ${
             isDark ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300' : 'bg-emerald-50 border-emerald-300 text-emerald-800'
           }`}>
             {toastMessage}

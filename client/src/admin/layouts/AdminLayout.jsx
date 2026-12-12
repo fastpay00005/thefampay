@@ -5,6 +5,7 @@ import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
 import { playAdminAlertTone } from '../../utils/soundEffects';
 import { FamBirdLogo } from '../../components/common/BrandIcons';
+import { ModalPortal } from '../../components/common/ModalPortal';
 import { 
   LayoutDashboard, Users, ArrowLeftRight, 
   ArrowDownLeft, ArrowUpRight, Bell, ReceiptText, 
@@ -643,7 +644,7 @@ export const AdminLayout = ({ children }) => {
         <div className="lg:hidden fixed inset-0 z-50 flex">
           {/* Backdrop Overlay */}
           <div 
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
 
@@ -1003,13 +1004,14 @@ export const AdminLayout = ({ children }) => {
 
       {/* View Details Modal for Picked Order / Submitted Deposit */}
       {inspectedNotif && (
-        <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setInspectedNotif(null)}>
-          <div
-            className={`max-w-md w-full rounded-3xl border p-6 shadow-2xl space-y-4 animate-fade-up ${
-              isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-            onClick={(e) => e.stopPropagation()}
-          >
+        <ModalPortal>
+          <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto" onClick={() => setInspectedNotif(null)}>
+            <div
+              className={`max-w-md w-full max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-6 shadow-2xl space-y-4 animate-modal-pop ${
+                isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+              }`}
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
@@ -1091,8 +1093,9 @@ export const AdminLayout = ({ children }) => {
                 Close
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
     </div>

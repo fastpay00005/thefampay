@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
+import { ModalPortal } from '../components/common/ModalPortal';
 import { RatesBannerCard } from '../components/dashboard/RatesBannerCard';
 import { apiService } from '../services/apiService';
 import { playFamPayChime, playWarningAlertTone } from '../utils/soundEffects';
@@ -774,11 +775,12 @@ export const DepositPage = () => {
 
       {/* PARTNER TOOL SELECTION MODAL (Allowed Tools Only) */}
       {pickingPackage && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in" onClick={() => setPickingPackage(null)}>
-          <div
-            className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-modal-pop ${cardBg}`}
-            onClick={(e) => e.stopPropagation()}
-          >
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in overflow-y-auto" onClick={() => setPickingPackage(null)}>
+            <div
+              className={`w-full sm:max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-modal-pop ${cardBg}`}
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-black">Choose Payment Tool</h3>
@@ -833,17 +835,19 @@ export const DepositPage = () => {
               <span>{reserving ? 'Locking Order...' : `Continue with ${selectedTool}`}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* GO FOR PAY SHARE / DIRECT APP LAUNCHER SHEET */}
       {showGoPaySheet && activeOrder && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in" onClick={() => setShowGoPaySheet(false)}>
-          <div
-            className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-modal-pop ${cardBg}`}
-            onClick={(e) => e.stopPropagation()}
-          >
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in overflow-y-auto" onClick={() => setShowGoPaySheet(false)}>
+            <div
+              className={`w-full sm:max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-modal-pop ${cardBg}`}
+              onClick={(e) => e.stopPropagation()}
+            >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center">
@@ -898,14 +902,16 @@ export const DepositPage = () => {
             <p className="text-[11px] opacity-65 text-center">
               After paying &amp; entering PIN in {activeOrder.selectedTool || 'your UPI app'}, take a screenshot, copy the UTR, and submit it below.
             </p>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* BILINGUAL 10-SECOND ORDER CANCEL WARNING MODAL */}
       {showCancelModal && (
-        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in">
-          <div className={`w-full max-w-sm rounded-3xl border p-6 space-y-4 shadow-2xl animate-modal-pop ${cardBg}`}>
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto">
+            <div className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-6 space-y-4 shadow-2xl animate-modal-pop ${cardBg}`}>
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-6 h-6 animate-pulse" />
@@ -950,8 +956,9 @@ export const DepositPage = () => {
                   : 'Confirm Cancel'}
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </AppShell>
   );

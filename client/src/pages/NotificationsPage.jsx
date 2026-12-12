@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AppShell } from '../components/layout/AppShell';
+import { ModalPortal } from '../components/common/ModalPortal';
 import { useApp } from '../context/AppContext';
 import { Bell, ArrowDownLeft, Zap, CheckCheck, ShieldAlert, Sparkles, X, Check, Clock } from 'lucide-react';
 import { GiftBox3D, SecurityShield3D, MoneyBag3D } from '../components/common/Icons3D';
@@ -146,10 +147,17 @@ export const NotificationsPage = () => {
       {/* POP-UP MODAL: FULL NOTIFICATION DETAILS                  */}
       {/* ======================================================== */}
       {selectedNotification && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl relative ${
-            isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+        <ModalPortal>
+          <div
+            onClick={() => setSelectedNotification(null)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl relative animate-modal-pop ${
+                isFamApp ? 'bg-[#1F1F21] border-[#303033] text-white' : isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-3">
@@ -214,8 +222,9 @@ export const NotificationsPage = () => {
                 Got It
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </AppShell>
   );
