@@ -103,6 +103,8 @@ export const AppProvider = ({ children }) => {
     tokenBuyPrice: 100,
     tokenSellPrice: 98,
     usdtInrRate: 88.50,
+    usdtBonusPercent: 0,
+    defaultCommissionPercent: 5,
     extraBonusPercent: 2,
     minBuyLimit: 500,
     minSellLimit: 5,
@@ -249,17 +251,21 @@ export const AppProvider = ({ children }) => {
 
       if (settingsRes.status === 'fulfilled' && settingsRes.value?.success) {
         const s = settingsRes.value.settings || {};
-        if (s.rates) {
+        if (s.rates || s.deposit_config) {
+          const r = s.rates || {};
+          const dc = s.deposit_config || {};
           setMarketSettings(prev => ({
             ...prev,
-            ...s.rates,
-            marketRate: Number(s.rates.marketRate ?? s.rates.tokenSellPrice ?? prev.marketRate),
-            appRate: Number(s.rates.appRate ?? s.rates.tokenBuyPrice ?? prev.appRate),
-            tokenBuyPrice: Number(s.rates.tokenBuyPrice ?? s.rates.appRate ?? prev.tokenBuyPrice),
-            tokenSellPrice: Number(s.rates.tokenSellPrice ?? s.rates.marketRate ?? prev.tokenSellPrice),
-            usdtInrRate: Number(s.rates.usdtInrRate ?? prev.usdtInrRate ?? 88.50),
-            extraBonusPercent: Number(s.rates.extraBonusPercent ?? prev.extraBonusPercent),
-            globalSellEnabled: s.rates.globalSellEnabled !== false,
+            ...r,
+            marketRate: Number(r.marketRate ?? r.tokenSellPrice ?? prev.marketRate),
+            appRate: Number(r.appRate ?? r.tokenBuyPrice ?? prev.appRate),
+            tokenBuyPrice: Number(r.tokenBuyPrice ?? r.appRate ?? prev.tokenBuyPrice),
+            tokenSellPrice: Number(r.tokenSellPrice ?? r.marketRate ?? prev.tokenSellPrice),
+            usdtInrRate: Number(r.usdtInrRate ?? prev.usdtInrRate ?? 88.50),
+            usdtBonusPercent: Number(r.usdtBonusPercent ?? prev.usdtBonusPercent ?? 0),
+            defaultCommissionPercent: Number(dc.defaultCommissionPercent ?? r.defaultCommissionPercent ?? prev.defaultCommissionPercent ?? 5),
+            extraBonusPercent: Number(r.extraBonusPercent ?? prev.extraBonusPercent),
+            globalSellEnabled: r.globalSellEnabled !== false,
           }));
         }
         if (s.support) {

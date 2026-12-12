@@ -132,7 +132,7 @@ export const BalanceCard = () => {
             </div>
             <div className="flex items-center justify-between text-[11px]">
               <span className={isFamApp ? 'text-[#A1A1AA]' : 'text-purple-200'}>
-                Commission: <strong className={isFamApp ? 'text-[#02B377]' : 'text-[#4FD6A8]'}>{Number(marketSettings?.extraBonusPercent ?? 5)}%</strong>
+                Commission: <strong className={isFamApp ? 'text-[#02B377]' : 'text-[#4FD6A8]'}>{Number(marketSettings?.defaultCommissionPercent ?? marketSettings?.extraBonusPercent ?? 5)}%</strong>
               </span>
               <span className={isFamApp ? 'text-[#A1A1AA]' : 'text-purple-200'}>
                 USDT: <strong className="text-white font-mono">₹{Number(marketSettings?.usdtInrRate || 88.5).toFixed(2)}</strong> • App: <strong className="text-[#FFAD00] font-mono">₹{Number(marketSettings?.appRate || 100).toFixed(0)}</strong>

@@ -86,11 +86,13 @@ const ThemeSync = () => {
 };
 
 export default function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(
+    () => typeof window === 'undefined' || !window.location.pathname.startsWith('/admin')
+  );
 
   return (
     <AppProvider>
-      {showSplash && <SplashScreen minDisplayTime={1600} onFinished={() => setShowSplash(false)} />}
+      {showSplash && <SplashScreen minDisplayTime={3000} onFinished={() => setShowSplash(false)} />}
       <BrowserRouter>
         <ThemeSync />
         <ScrollToTop />

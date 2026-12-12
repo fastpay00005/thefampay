@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
+import { RatesBannerCard } from '../components/dashboard/RatesBannerCard';
 import { apiService } from '../services/apiService';
 import { playFamPayChime, playWarningAlertTone } from '../utils/soundEffects';
 import {
   ArrowDownLeft, Clock, Copy, Check, ShieldCheck, Upload, Coins,
   Sparkles, QrCode, Building2, Smartphone, ExternalLink, ChevronRight,
-  History, CheckCircle2, XCircle, X, Send, Zap, IndianRupee, AlertTriangle, TrendingUp
+  History, CheckCircle2, XCircle, X, Send, Zap, IndianRupee, AlertTriangle
 } from 'lucide-react';
 
 export const DepositPage = () => {
@@ -637,24 +638,11 @@ export const DepositPage = () => {
         ) : (
           /* PACKAGE PICKER VIEW */
           <>
-            {/* Top Live Rate & Standard Commission Banner */}
-            <div className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${cardBg}`}>
-              <div className="flex items-center gap-2.5">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                  isFamApp ? 'bg-white/10 text-white border border-white/15' : 'bg-emerald-500/15 text-emerald-500'
-                }`}>
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase opacity-65 block">Today's Standard Commission</span>
-                  <span className="text-sm font-black text-emerald-500">{depositConfig.defaultCommissionPercent ?? 5}% Bonus</span>
-                </div>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] font-bold uppercase opacity-65 block">Live USDT Rate</span>
-                <span className="text-sm font-mono font-black">₹{Number(usdtRate).toFixed(2)}</span>
-              </div>
-            </div>
+            {/* Top Watermark USDT Ratio & INR Commission Display Banner */}
+            <RatesBannerCard
+              usdtRateOverride={usdtRate}
+              commissionOverride={depositConfig.defaultCommissionPercent ?? 5}
+            />
 
             {/* Rail Tabs: INR vs USDT Crypto */}
             <div className={`p-1.5 rounded-2xl border grid grid-cols-2 gap-1.5 ${cardBg}`}>
@@ -723,7 +711,7 @@ export const DepositPage = () => {
 
                         <div className="text-right">
                           <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-500 text-[11px] font-black block">
-                            +{pkg.commissionPercent}% Comm
+                            {pkg.commissionPercent}% Commission
                           </span>
                           {Number(pkg.extraReward || 0) > 0 && (
                             <span className="mt-1 inline-block px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black">
@@ -769,10 +757,10 @@ export const DepositPage = () => {
                         type="button"
                         disabled={reserving}
                         onClick={() => handleClickPackage(pkg)}
-                        className={`w-full py-3 rounded-2xl text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 ${accentBtn}`}
+                        className={`w-full py-3 rounded-2xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 transition-all active:scale-95 ${accentBtn}`}
                       >
                         <Zap className="w-4 h-4" />
-                        <span>Pick Order & Pay</span>
+                        <span>BUY</span>
                         <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
