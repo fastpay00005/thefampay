@@ -2399,13 +2399,22 @@ export async function cancelDepositOrder({ orderId, userId }) {
 
   if (sqlTablesAvailable) {
     try {
-      await supabase.from('deposit_orders').update({ status: 'CANCELLED' }).eq('id', order.id);
-    } catch {}
+      const { error: updErr } = await supabase
+        .from('deposit_orders')
+        .update({ status: 'CANCELLED' })
+        .eq('id', order.id);
+      if (updErr) {
+        console.warn('SQL cancel deposit_order warning:', updErr.message);
+      }
+    } catch (e) {
+      console.warn('SQL cancel deposit_order error:', e.message);
+    }
   }
 
   const memIdx = (dbState.depositOrders || []).findIndex(o => o.id === order.id);
   if (memIdx >= 0) dbState.depositOrders[memIdx] = { ...dbState.depositOrders[memIdx], ...order };
   invalidateCache('depositOrders');
+  invalidateCache('settings');
 
   // Release linked package back to AVAILABLE
   const pkgId = order.packageId || order.channelDetails?.packageId;

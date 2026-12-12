@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { ModalPortal } from '../components/common/ModalPortal';
@@ -6,9 +6,27 @@ import { RatesBannerCard } from '../components/dashboard/RatesBannerCard';
 import { apiService } from '../services/apiService';
 import { playFamPayChime, playWarningAlertTone } from '../utils/soundEffects';
 import {
-  ArrowDownLeft, Clock, Copy, Check, ShieldCheck, Upload, Coins,
-  Sparkles, QrCode, Building2, Smartphone, ExternalLink, ChevronRight,
-  History, CheckCircle2, XCircle, X, Send, Zap, IndianRupee, AlertTriangle
+  ArrowDownLeft,
+  Clock,
+  Copy,
+  Check,
+  ShieldCheck,
+  Upload,
+  Coins,
+  Sparkles,
+  QrCode,
+  Building2,
+  Smartphone,
+  ExternalLink,
+  ChevronRight,
+  History,
+  CheckCircle2,
+  XCircle,
+  X,
+  Send,
+  Zap,
+  IndianRupee,
+  AlertTriangle
 } from 'lucide-react';
 
 export const DepositPage = () => {
@@ -33,9 +51,9 @@ export const DepositPage = () => {
   const [activeOrder, setActiveOrder] = useState(null);
   const [copiedField, setCopiedField] = useState('');
 
-  // Cancel Order 10-Second Bilingual Warning Modal
+  // Cancel Order Bilingual Warning Modal
   const [showCancelModal, setShowCancelModal] = useState(false);
-  const [cancelWaitSeconds, setCancelWaitSeconds] = useState(10);
+  const [cancelWaitSeconds, setCancelWaitSeconds] = useState(5);
   const [cancelling, setCancelling] = useState(false);
 
   // Tool Picker Modal State (for INR orders)
@@ -57,7 +75,7 @@ export const DepositPage = () => {
   const [timeLeft, setTimeLeft] = useState(0);
   const [reviewTimeLeft, setReviewTimeLeft] = useState(0);
 
-  const loadDepositData = async () => {
+  const loadDepositData = useCallback(async () => {
     if (!user?.id) return;
     try {
       const [pkgRes, orderRes, settingsRes, txRes] = await Promise.allSettled([
@@ -73,9 +91,7 @@ export const DepositPage = () => {
           setDepositConfig(pkgRes.value.config);
           const tools = pkgRes.value.config.allowedPayTools || [];
           setAllowedPayTools(tools);
-          if (tools.length > 0 && !selectedTool) {
-            setSelectedTool(tools[0].name);
-          }
+          setSelectedTool((prev) => prev || tools[0]?.name || '');
         }
       }
       if (orderRes.status === 'fulfilled' && orderRes.value?.success) {
@@ -90,7 +106,7 @@ export const DepositPage = () => {
         setUsdtRate(r);
       }
       if (txRes.status === 'fulfilled' && txRes.value?.success) {
-        const deposits = (txRes.value.transactions || []).filter(t => t.type === 'DEPOSIT');
+        const deposits = (txRes.value.transactions || []).filter((t) => t.type === 'DEPOSIT');
         setDepositHistory(deposits);
       }
     } catch (e) {
@@ -98,11 +114,11 @@ export const DepositPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.id]);
 
   useEffect(() => {
     loadDepositData();
-  }, [user?.id]);
+  }, [loadDepositData]);
 
   // Order Reservation Countdown Timer
   useEffect(() => {
@@ -111,18 +127,26 @@ export const DepositPage = () => {
       return;
     }
     const target = new Date(activeOrder.expiresAt).getTime();
+    let expiredHandled = false;
+    let intervalId = null;
+
     const updateTimer = () => {
       const diff = Math.max(0, Math.floor((target - Date.now()) / 1000));
       setTimeLeft(diff);
-      if (diff <= 0) {
+      if (diff <= 0 && !expiredHandled) {
+        expiredHandled = true;
+        if (intervalId) clearInterval(intervalId);
         showToast('Order lock timer expired. You can pick a new order.', 'info');
         loadDepositData();
       }
     };
+
     updateTimer();
-    const interval = setInterval(updateTimer, 1000);
-    return () => clearInterval(interval);
-  }, [activeOrder]);
+    intervalId = setInterval(updateTimer, 1000);
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [activeOrder, loadDepositData, showToast]);
 
   // Under Review Countdown Timer
   useEffect(() => {
@@ -132,7 +156,8 @@ export const DepositPage = () => {
     }
     const reviewEnd = activeOrder.reviewExpiresAt
       ? new Date(activeOrder.reviewExpiresAt).getTime()
-      : new Date(activeOrder.submittedAt || Date.now()).getTime() + (depositConfig.reviewTimerMinutes || 10) * 60 * 1000;
+      : new Date(activeOrder.submittedAt || Date.now()).getTime() +
+        (depositConfig.reviewTimerMinutes || 10) * 60 * 1000;
 
     const updateReview = () => {
       const diff = Math.max(0, Math.floor((reviewEnd - Date.now()) / 1000));
@@ -143,41 +168,50 @@ export const DepositPage = () => {
     return () => clearInterval(interval);
   }, [activeOrder, depositConfig.reviewTimerMinutes]);
 
-  // 10-second countdown inside Cancel Warning Modal
+  // 5-second safety countdown inside Cancel Warning Modal
   useEffect(() => {
-    if (!showCancelModal) return;
-    if (cancelWaitSeconds <= 0) return;
-    const t = setTimeout(() => setCancelWaitSeconds(s => Math.max(0, s - 1)), 1000);
+    if (!showCancelModal || cancelWaitSeconds <= 0) return;
+    const t = setTimeout(() => setCancelWaitSeconds((s) => Math.max(0, s - 1)), 1000);
     return () => clearTimeout(t);
   }, [showCancelModal, cancelWaitSeconds]);
 
   const handleOpenCancelWarning = () => {
-    if (cancelInfo.remaining <= 0) {
+    if (!activeOrder) return;
+    if (Number(cancelInfo?.remaining ?? 3) <= 0) {
       showToast('Daily limit reached: You can only cancel 3 orders per day.', 'error');
       return;
     }
-    setCancelWaitSeconds(10);
+    setCancelWaitSeconds(5);
     setShowCancelModal(true);
-    playWarningAlertTone();
+    try {
+      playWarningAlertTone();
+    } catch {
+      // ignore audio block on strict WebViews
+    }
   };
 
   const handleConfirmCancelOrder = async () => {
-    if (!activeOrder || cancelWaitSeconds > 0) return;
+    if (!activeOrder || !user?.id || cancelWaitSeconds > 0 || cancelling) return;
     setCancelling(true);
     try {
       const res = await apiService.cancelDepositOrder({
-        orderId: activeOrder.orderId,
+        orderId: activeOrder.orderId || activeOrder.id,
         userId: user.id
       });
       if (res?.success) {
-        showToast(res.message || 'Order cancelled.', 'info');
+        showToast(res.message || 'Order cancelled successfully.', 'info');
         setShowCancelModal(false);
         setActiveOrder(null);
+        setUtrNumber('');
+        setReceiptFile(null);
+        setReceiptPreview('');
         if (res.cancelInfo) setCancelInfo(res.cancelInfo);
         await loadDepositData();
       } else {
-        showToast(res?.message || 'Could not cancel order', 'error');
+        showToast(res?.message || 'Could not cancel order. Try again.', 'error');
       }
+    } catch {
+      showToast('Network error while cancelling order.', 'error');
     } finally {
       setCancelling(false);
     }
@@ -190,7 +224,7 @@ export const DepositPage = () => {
   };
 
   const copyText = (text, label) => {
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(text || '');
     setCopiedField(label);
     showToast(`${label} copied!`, 'success');
     setTimeout(() => setCopiedField(''), 2000);
@@ -210,7 +244,7 @@ export const DepositPage = () => {
   };
 
   const handleConfirmReserve = async (pkg, toolName) => {
-    if (!pkg) return;
+    if (!pkg || !user?.id) return;
     setReserving(true);
     try {
       const res = await apiService.reserveDepositOrder({
@@ -303,97 +337,106 @@ export const DepositPage = () => {
     }
   };
 
-  const inrPackages = packages.filter(p => p.mode !== 'CRYPTO');
-  const cryptoPackages = packages.filter(p => p.mode === 'CRYPTO');
+  const inrPackages = packages.filter((p) => p.mode !== 'CRYPTO');
+  const cryptoPackages = packages.filter((p) => p.mode === 'CRYPTO');
   const visiblePackages = depositRail === 'INR' ? inrPackages : cryptoPackages;
 
-  const cardBg = isFamApp
-    ? 'bg-[#111116] border-white/[0.09] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_28px_rgba(0,0,0,0.55)]'
-    : isDark ? 'bg-[#121829] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900 shadow-sm';
-
-  const accentBtn = isFamApp
-    ? 'rounded-full bg-gradient-to-r from-[#FFAD00] via-[#FF9900] to-[#F97316] hover:brightness-110 text-[#070709] font-black shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_8px_22px_rgba(255,173,0,0.28)] transition-all'
-    : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black shadow-lg shadow-blue-600/25';
-
-  const selectedToolObj = allowedPayTools.find(t => t.name === activeOrder?.selectedTool) || allowedPayTools[0];
+  const cardBg = themeTokens.card;
+  const subBox = themeTokens.subBox;
+  const mutedText = themeTokens.mutedText;
+  const accentBtn = `${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.primaryBtn}`;
+  const selectedToolObj = allowedPayTools.find((t) => t.name === activeOrder?.selectedTool) || allowedPayTools[0];
 
   return (
     <AppShell title="Deposit">
-      <div className="px-4 py-4 pb-28 space-y-4 animate-fade-up">
-        {/* Top Header */}
-        <div className="flex items-center justify-between gap-3">
+      <div className="px-4 py-3.5 pb-28 space-y-3.5 animate-fade-up">
+        {/* Compact Top Header */}
+        <div className="flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-md shrink-0 ${
-              isFamApp ? 'bg-[#FFAD00]/15 text-[#FFAD00] border border-[#FFAD00]/30' : 'bg-blue-600/15 text-blue-500'
-            }`}>
-              <ArrowDownLeft className="w-5 h-5" />
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${themeTokens.accentIconBox}`}>
+              <ArrowDownLeft className="w-4 h-4 stroke-[2.4]" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base font-black tracking-tight truncate">Collection Orders</h1>
-              <p className="text-[11px] opacity-65 truncate">Pay via UPI/IMPS &amp; earn rewards</p>
+              <h1 className="text-sm font-black tracking-tight truncate">Collection Orders</h1>
+              <p className={`text-[11px] truncate ${mutedText}`}>Pick order, pay &amp; earn bonus</p>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={() => setShowHistory(prev => !prev)}
-            className={`px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all active:scale-95 ${cardBg}`}
+            onClick={() => setShowHistory((prev) => !prev)}
+            className={`px-3 py-1.5 rounded-xl border text-[11px] font-black flex items-center gap-1.5 shrink-0 transition-all active:scale-95 ${
+              showHistory ? themeTokens.accentBadge : cardBg
+            }`}
           >
-            <History className="w-3.5 h-3.5 text-blue-500" />
-            <span>{showHistory ? 'Orders' : `History (${depositHistory.length})`}</span>
+            <History className={`w-3.5 h-3.5 ${themeTokens.accentText}`} />
+            <span>{showHistory ? 'Live Orders' : `History (${depositHistory.length})`}</span>
           </button>
         </div>
 
         {/* Deposit History View */}
         {showHistory ? (
-          <div className={`p-5 rounded-3xl border space-y-3 animate-fade-up ${cardBg}`}>
-            <h2 className="text-sm font-black flex items-center gap-2">
-              <History className="w-4 h-4 text-blue-500" />
-              <span>Your Deposit History</span>
-            </h2>
+          <div className={`p-4 rounded-3xl border space-y-3 animate-fade-up ${cardBg}`}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                <History className={`w-3.5 h-3.5 ${themeTokens.accentText}`} />
+                <span>Deposit History</span>
+              </h2>
+              <span className={`text-[10px] font-bold ${mutedText}`}>{depositHistory.length} records</span>
+            </div>
+
             {depositHistory.length === 0 ? (
-              <p className="text-xs opacity-60 py-8 text-center">No deposit records yet.</p>
+              <p className={`text-xs py-8 text-center ${mutedText}`}>No deposit records yet.</p>
             ) : (
-              <div className="space-y-2.5">
-                {depositHistory.map(tx => (
-                  <div key={tx.id} className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 ${
-                    isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'
-                  }`}>
+              <div className="space-y-2">
+                {depositHistory.map((tx) => (
+                  <div
+                    key={tx.id}
+                    className={`p-3 rounded-2xl border flex items-center justify-between gap-2.5 ${subBox}`}
+                  >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-black">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-sm font-black tabular-nums">
                           {tx.currency === 'USDT' ? `$${tx.amount} USDT` : `₹${Number(tx.amount).toLocaleString('en-IN')}`}
                         </span>
                         {tx.selectedTool && (
-                          <span className="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-400 text-[10px] font-bold">
+                          <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-black ${themeTokens.accentBadge}`}>
                             {tx.selectedTool}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <p className="text-[11px] opacity-65 font-mono truncate">
+                        <p className={`text-[10.5px] font-mono truncate ${mutedText}`}>
                           UTR: {tx.refNumber || tx.id}
                         </p>
                         {tx.orderId && (
                           <button
                             type="button"
                             onClick={() => copyText(tx.orderId, 'Order ID')}
-                            className="text-[10px] font-bold text-blue-500 flex items-center gap-0.5 shrink-0"
+                            className={`text-[10px] font-bold flex items-center gap-0.5 shrink-0 ${themeTokens.accentText}`}
                           >
                             <Copy className="w-3 h-3" /> #{tx.orderId}
                           </button>
                         )}
                       </div>
                     </div>
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 shrink-0 ${
-                      tx.status === 'COMPLETED'
-                        ? 'bg-emerald-500/15 text-emerald-500'
-                        : tx.status === 'REJECTED'
-                        ? 'bg-rose-500/15 text-rose-500'
-                        : 'bg-amber-500/15 text-amber-500'
-                    }`}>
-                      {tx.status === 'COMPLETED' ? <CheckCircle2 className="w-3 h-3" /> : tx.status === 'REJECTED' ? <XCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-                      <span>{tx.status === 'COMPLETED' ? 'Success' : tx.status === 'REJECTED' ? 'Failure' : 'Under Review'}</span>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 shrink-0 ${
+                        tx.status === 'COMPLETED'
+                          ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25'
+                          : tx.status === 'REJECTED'
+                          ? 'bg-rose-500/15 text-rose-500 border border-rose-500/25'
+                          : 'bg-amber-500/15 text-amber-500 border border-amber-500/25'
+                      }`}
+                    >
+                      {tx.status === 'COMPLETED' ? (
+                        <CheckCircle2 className="w-3 h-3" />
+                      ) : tx.status === 'REJECTED' ? (
+                        <XCircle className="w-3 h-3" />
+                      ) : (
+                        <Clock className="w-3 h-3" />
+                      )}
+                      <span>{tx.status === 'COMPLETED' ? 'Success' : tx.status === 'REJECTED' ? 'Failed' : 'Review'}</span>
                     </span>
                   </div>
                 ))}
@@ -402,47 +445,51 @@ export const DepositPage = () => {
           </div>
         ) : activeOrder ? (
           /* ACTIVE RESERVED / UNDER REVIEW ORDER VIEW */
-          <div className={`p-5 sm:p-6 rounded-3xl border space-y-5 animate-fade-up ${cardBg}`}>
-            {/* Order Status Banner */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-500/15">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
-                    Order #{activeOrder.orderId}
+          <div className={`p-4 sm:p-5 rounded-3xl border space-y-4 animate-fade-up ${cardBg}`}>
+            {/* Order Status Header */}
+            <div className={`flex items-center justify-between gap-2.5 pb-3.5 border-b ${themeTokens.divider}`}>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${themeTokens.accentBadge}`}>
+                    #{activeOrder.orderId}
                   </span>
                   <button
                     type="button"
                     onClick={() => copyText(activeOrder.orderId, 'Order ID')}
-                    className="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-500 text-[10px] font-black inline-flex items-center gap-1 active:scale-95"
+                    className={`px-2 py-0.5 rounded-full border text-[10px] font-bold inline-flex items-center gap-1 active:scale-95 ${subBox}`}
                     title="Copy Order ID"
                   >
-                    {copiedField === 'Order ID' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                    <span>Copy ID</span>
+                    {copiedField === 'Order ID' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                    <span>Copy</span>
                   </button>
                 </div>
-                <h2 className="text-xl font-black mt-0.5">
+                <h2 className="text-2xl font-black mt-1 tabular-nums">
                   {activeOrder.channelDetails?.type === 'CRYPTO'
                     ? `$${activeOrder.packageAmount} USDT`
                     : `₹${Number(activeOrder.packageAmount).toLocaleString('en-IN')}`}
                 </h2>
-                <p className="text-xs font-bold text-emerald-500 mt-0.5">
+                <p className={`text-[11px] font-black mt-0.5 ${themeTokens.positiveText}`}>
                   +{activeOrder.bonusPercent}% Commission
-                  {Number(activeOrder.extraReward || 0) > 0 ? ` + ₹${activeOrder.extraReward} Extra Reward` : ''}
+                  {Number(activeOrder.extraReward || 0) > 0 ? ` + ₹${activeOrder.extraReward} Extra` : ''}
                 </p>
               </div>
 
               {activeOrder.status === 'RESERVED' ? (
-                <div className="px-4 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 text-right">
-                  <p className="text-[10px] font-bold uppercase">Pay Within</p>
-                  <p className="text-lg font-black font-mono flex items-center gap-1.5">
-                    <Clock className="w-4 h-4 animate-pulse" />
+                <div className={`px-3.5 py-2 rounded-2xl border text-right shrink-0 ${
+                  isFamApp
+                    ? 'bg-[#FFAD00]/12 border-[#FFAD00]/35 text-[#FFAD00]'
+                    : 'bg-amber-500/12 border-amber-500/30 text-amber-500'
+                }`}>
+                  <p className="text-[9px] font-black uppercase tracking-wider">Pay Within</p>
+                  <p className="text-base font-black font-mono flex items-center gap-1 justify-end mt-0.5">
+                    <Clock className="w-3.5 h-3.5 animate-pulse" />
                     <span>{formatTimer(timeLeft)}</span>
                   </p>
                 </div>
               ) : (
-                <div className="px-4 py-2 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-500 text-right">
-                  <p className="text-[10px] font-bold uppercase">Pending • Under Review</p>
-                  <p className="text-sm font-black font-mono flex items-center gap-1.5 justify-end mt-0.5">
+                <div className="px-3.5 py-2 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 text-right shrink-0">
+                  <p className="text-[9px] font-black uppercase tracking-wider">Under Review</p>
+                  <p className="text-sm font-black font-mono flex items-center gap-1 justify-end mt-0.5">
                     <Clock className="w-3.5 h-3.5 animate-spin" />
                     <span>{reviewTimeLeft > 0 ? formatTimer(reviewTimeLeft) : 'Verifying...'}</span>
                   </p>
@@ -451,83 +498,85 @@ export const DepositPage = () => {
             </div>
 
             {activeOrder.status === 'SUBMITTED' ? (
-              <div className="p-6 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-center space-y-2.5 animate-fade-up">
-                <ShieldCheck className="w-12 h-12 text-blue-500 mx-auto animate-bounce" />
-                <h3 className="text-base font-black">Order Under Review</h3>
-                <p className="text-xs opacity-75 max-w-md mx-auto">
-                  Your UTR (<strong>{activeOrder.utr}</strong>) and Transaction Slip have been submitted to our verification system.
-                  {activeOrder.selectedTool && ` Paid via ${activeOrder.selectedTool}.`} Once verified, it will show <strong>Success</strong> and credit your wallet!
+              <div className={`p-5 rounded-2xl border text-center space-y-2.5 ${subBox}`}>
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto ${themeTokens.accentIconBox}`}>
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <h3 className="text-sm font-black">Payment Proof Submitted</h3>
+                <p className={`text-xs max-w-sm mx-auto leading-relaxed ${mutedText}`}>
+                  UTR <strong className="font-mono">{activeOrder.utr}</strong>
+                  {activeOrder.selectedTool ? ` (${activeOrder.selectedTool})` : ''} is being verified. Balance &amp; commission credit automatically upon approval.
                 </p>
               </div>
             ) : (
               <>
-                {/* Selected Tool Badge */}
+                {/* Selected Tool Pill */}
                 {activeOrder.selectedTool && (
-                  <div className={`p-3 rounded-2xl border flex items-center justify-between ${
-                    isDark ? 'bg-indigo-500/10 border-indigo-500/30' : 'bg-indigo-50 border-indigo-200'
-                  }`}>
-                    <div className="flex items-center gap-2 text-xs font-bold">
-                      <Smartphone className="w-4 h-4 text-indigo-500" />
-                      <span>Selected Payin Tool: <strong className="text-indigo-500">{activeOrder.selectedTool}</strong></span>
-                    </div>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-400">
+                  <div className={`px-3 py-2 rounded-xl border flex items-center justify-between text-xs ${subBox}`}>
+                    <span className={`font-bold flex items-center gap-1.5 ${mutedText}`}>
+                      <Smartphone className={`w-3.5 h-3.5 ${themeTokens.accentText}`} />
+                      Paying via <strong className={isDark ? 'text-white' : 'text-slate-900'}>{activeOrder.selectedTool}</strong>
+                    </span>
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
                       Locked
                     </span>
                   </div>
                 )}
 
-                {/* Payment Details Box: UPI (ID + Auto QR + Go for Pay) vs IMPS Bank vs Crypto */}
+                {/* Payment Details Box */}
                 {activeOrder.channelDetails?.type === 'UPI' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                    <div className="sm:col-span-5 flex flex-col items-center justify-center p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
-                      <img
-                        src={activeOrder.channelDetails.qrUrl}
-                        alt="UPI QR Code"
-                        className="w-40 h-40 object-contain"
-                      />
-                      <span className="text-[10px] font-black text-slate-600 mt-1.5 uppercase">
-                        Scan with {activeOrder.selectedTool || 'UPI'}
-                      </span>
-                    </div>
-
-                    <div className="sm:col-span-7 space-y-3">
-                      <div className={`p-3.5 rounded-2xl border ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
-                        <p className="text-[10px] font-bold uppercase opacity-60">Receiver Name</p>
-                        <p className="text-sm font-black mt-0.5">{activeOrder.channelDetails.receiverName || 'The FamPay'}</p>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                      <div className="sm:col-span-5 flex flex-col items-center justify-center p-3 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
+                        <img
+                          src={activeOrder.channelDetails.qrUrl}
+                          alt="UPI QR Code"
+                          className="w-36 h-36 object-contain"
+                        />
+                        <span className="text-[10px] font-black text-slate-600 mt-1 uppercase tracking-tight">
+                          Scan with {activeOrder.selectedTool || 'UPI'}
+                        </span>
                       </div>
 
-                      <div className={`p-3.5 rounded-2xl border flex items-center justify-between gap-2 ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase opacity-60">UPI ID</p>
-                          <p className="text-sm font-mono font-black truncate">{activeOrder.channelDetails.upiId}</p>
+                      <div className="sm:col-span-7 space-y-2.5">
+                        <div className={`p-3 rounded-2xl border ${subBox}`}>
+                          <p className={`text-[10px] font-bold uppercase ${mutedText}`}>Receiver Name</p>
+                          <p className="text-xs font-black mt-0.5">{activeOrder.channelDetails.receiverName || 'The FamPay'}</p>
                         </div>
+
+                        <div className={`p-3 rounded-2xl border flex items-center justify-between gap-2 ${subBox}`}>
+                          <div className="min-w-0">
+                            <p className={`text-[10px] font-bold uppercase ${mutedText}`}>UPI ID</p>
+                            <p className="text-xs font-mono font-black truncate mt-0.5">{activeOrder.channelDetails.upiId}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => copyText(activeOrder.channelDetails.upiId, 'UPI ID')}
+                            className={`p-2 rounded-xl shrink-0 transition-all active:scale-95 ${themeTokens.accentIconBox}`}
+                            aria-label="Copy UPI ID"
+                          >
+                            {copiedField === 'UPI ID' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() => copyText(activeOrder.channelDetails.upiId, 'UPI ID')}
-                          className="p-2 rounded-xl bg-blue-500/15 text-blue-500 hover:bg-blue-500/25 shrink-0 transition-all active:scale-95"
+                          onClick={() => setShowGoPaySheet(true)}
+                          className={`w-full py-3 text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] ${accentBtn}`}
                         >
-                          {copiedField === 'UPI ID' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Open {activeOrder.selectedTool || 'UPI App'} to Pay</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
                         </button>
                       </div>
-
-                      {/* GO FOR PAY BUTTON */}
-                      <button
-                        type="button"
-                        onClick={() => setShowGoPaySheet(true)}
-                        className={`w-full py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${accentBtn}`}
-                      >
-                        <Send className="w-4 h-4" />
-                        <span>Go for Pay ({activeOrder.selectedTool || 'UPI App'})</span>
-                        <ExternalLink className="w-4 h-4" />
-                      </button>
                     </div>
                   </div>
                 )}
 
                 {activeOrder.channelDetails?.type === 'BANK' && (
-                  <div className={`p-4 rounded-2xl border space-y-2.5 ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="flex items-center gap-2 text-xs font-black text-indigo-500 uppercase mb-1">
-                      <Building2 className="w-4 h-4" />
+                  <div className={`p-3.5 rounded-2xl border space-y-2 ${subBox}`}>
+                    <div className={`flex items-center gap-1.5 text-[11px] font-black uppercase ${themeTokens.accentText}`}>
+                      <Building2 className="w-3.5 h-3.5" />
                       <span>IMPS / Bank Transfer Details</span>
                     </div>
                     {[
@@ -535,15 +584,15 @@ export const DepositPage = () => {
                       { label: 'Holder Name', val: activeOrder.channelDetails.holderName },
                       { label: 'Account Number', val: activeOrder.channelDetails.accountNumber },
                       { label: 'IFSC Code', val: activeOrder.channelDetails.ifscCode }
-                    ].map(row => (
-                      <div key={row.label} className="flex items-center justify-between py-1.5 border-b border-slate-500/10 last:border-0">
-                        <span className="text-xs opacity-65">{row.label}</span>
-                        <div className="flex items-center gap-2">
+                    ].map((row) => (
+                      <div key={row.label} className={`flex items-center justify-between py-1.5 border-b last:border-0 ${themeTokens.divider}`}>
+                        <span className={`text-[11px] ${mutedText}`}>{row.label}</span>
+                        <div className="flex items-center gap-1.5">
                           <span className="text-xs font-mono font-black">{row.val}</span>
                           <button
                             type="button"
                             onClick={() => copyText(row.val || '', row.label)}
-                            className="text-blue-500 p-1 hover:bg-blue-500/10 rounded-lg"
+                            className={`p-1 rounded-lg ${themeTokens.accentText}`}
                           >
                             {copiedField === row.label ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
@@ -554,10 +603,12 @@ export const DepositPage = () => {
                 )}
 
                 {activeOrder.channelDetails?.type === 'CRYPTO' && (
-                  <div className={`p-4 rounded-2xl border space-y-2 ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
+                  <div className={`p-3.5 rounded-2xl border space-y-1.5 ${subBox}`}>
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-black text-emerald-500">USDT ({activeOrder.channelDetails.cryptoChain})</span>
-                      <span className="text-[11px] opacity-65">≈ ₹{(Number(activeOrder.packageAmount) * usdtRate).toLocaleString('en-IN')}</span>
+                      <span className={`text-[11px] font-bold ${mutedText}`}>
+                        ≈ ₹{(Number(activeOrder.packageAmount) * usdtRate).toLocaleString('en-IN')}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-1">
                       <p className="text-xs font-mono font-bold break-all">{activeOrder.channelDetails.walletAddress}</p>
@@ -573,14 +624,14 @@ export const DepositPage = () => {
                 )}
 
                 {/* Submit UTR & Transaction Slip Form */}
-                <form onSubmit={handleSubmitProof} className="space-y-3.5 pt-2 border-t border-slate-500/15">
-                  <h3 className="text-xs font-black uppercase tracking-wider opacity-80">
-                    Submit UTR & Transaction Slip After Paying
+                <form onSubmit={handleSubmitProof} className={`space-y-3 pt-3 border-t ${themeTokens.divider}`}>
+                  <h3 className={`text-[11px] font-black uppercase tracking-wider ${mutedText}`}>
+                    Submit UTR &amp; Payment Slip
                   </h3>
 
                   <div>
-                    <label className="text-[11px] font-bold opacity-65 mb-1 block">
-                      {activeOrder.channelDetails?.type === 'CRYPTO' ? 'Transaction Hash (TxID) *' : '12–14 Digit Numeric UTR Number *'}
+                    <label className={`text-[11px] font-bold mb-1 block ${mutedText}`}>
+                      {activeOrder.channelDetails?.type === 'CRYPTO' ? 'Transaction Hash (TxID) *' : '12–14 Digit Numeric UTR *'}
                     </label>
                     <input
                       type="text"
@@ -592,23 +643,27 @@ export const DepositPage = () => {
                         setUtrNumber(activeOrder.channelDetails?.type === 'CRYPTO' ? val : val.replace(/\D/g, '').slice(0, 14));
                       }}
                       placeholder={activeOrder.channelDetails?.type === 'CRYPTO' ? 'Enter TxHash' : 'Enter 12 to 14 digit UTR'}
-                      className={`w-full px-4 py-3 rounded-2xl border text-xs font-mono font-bold outline-none ${
-                        isDark ? 'bg-black/30 border-white/15 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                      }`}
+                      className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs font-mono font-bold outline-none ${themeTokens.input}`}
                     />
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-bold opacity-65 mb-1 block">Upload Transaction Slip (Screenshot)</label>
-                    <label className={`flex flex-col items-center justify-center p-4 rounded-2xl border-2 border-dashed cursor-pointer transition-all hover:border-blue-500/60 ${
-                      isDark ? 'border-white/15 bg-black/20' : 'border-slate-300 bg-slate-50'
-                    }`}>
+                    <label className={`text-[11px] font-bold mb-1 block ${mutedText}`}>Payment Screenshot (Optional)</label>
+                    <label
+                      className={`flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 border-dashed cursor-pointer transition-all ${
+                        isFamApp
+                          ? 'border-white/15 bg-[#0B0B0F] hover:border-[#FFAD00]/50'
+                          : isDark
+                          ? 'border-slate-700 bg-slate-950/60 hover:border-purple-500/60'
+                          : 'border-slate-300 bg-slate-50 hover:border-purple-500/60'
+                      }`}
+                    >
                       {receiptPreview ? (
-                        <img src={receiptPreview} alt="Slip Preview" className="max-h-36 rounded-xl object-contain" />
+                        <img src={receiptPreview} alt="Slip Preview" className="max-h-32 rounded-xl object-contain" />
                       ) : (
-                        <div className="flex flex-col items-center gap-1 text-xs opacity-70">
-                          <Upload className="w-5 h-5 text-blue-500" />
-                          <span className="font-bold">Tap to upload payment screenshot</span>
+                        <div className={`flex flex-col items-center gap-1 text-xs ${mutedText}`}>
+                          <Upload className={`w-4 h-4 ${themeTokens.accentText}`} />
+                          <span className="font-bold">Tap to upload slip image</span>
                         </div>
                       )}
                       <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
@@ -618,135 +673,137 @@ export const DepositPage = () => {
                   <button
                     type="submit"
                     disabled={submittingProof}
-                    className={`w-full py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${accentBtn}`}
+                    className={`w-full py-3 text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-60 ${accentBtn}`}
                   >
                     <ShieldCheck className="w-4 h-4" />
-                    <span>{submittingProof ? 'Submitting Proof...' : 'Submit UTR & Transaction Slip'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleOpenCancelWarning}
-                    className="w-full py-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-500 text-xs font-black flex items-center justify-center gap-1.5 hover:bg-rose-500/20 transition-all active:scale-95"
-                  >
-                    <XCircle className="w-4 h-4" />
-                    <span>Cancel Order ({cancelInfo.remaining}/3 left today)</span>
+                    <span>{submittingProof ? 'Submitting Proof...' : 'Submit UTR & Payment Slip'}</span>
                   </button>
                 </form>
+
+                {/* Cancel Order sits outside <form> so submit events never interfere */}
+                <button
+                  type="button"
+                  onClick={handleOpenCancelWarning}
+                  className={`w-full py-2.5 border border-rose-500/35 bg-rose-500/10 text-rose-500 text-xs font-black flex items-center justify-center gap-1.5 hover:bg-rose-500/20 transition-all active:scale-95 cursor-pointer ${
+                    isFamApp ? 'rounded-full' : 'rounded-2xl'
+                  }`}
+                >
+                  <XCircle className="w-4 h-4" />
+                  <span>Cancel Order ({cancelInfo.remaining}/3 left today)</span>
+                </button>
               </>
             )}
           </div>
         ) : (
           /* PACKAGE PICKER VIEW */
           <>
-            {/* Top Watermark USDT Ratio & INR Commission Display Banner */}
             <RatesBannerCard
               usdtRateOverride={usdtRate}
               commissionOverride={depositConfig.defaultCommissionPercent ?? 5}
             />
 
             {/* Rail Tabs: INR vs USDT Crypto */}
-            <div className={`p-1.5 rounded-2xl border grid grid-cols-2 gap-1.5 ${cardBg}`}>
+            <div className={`p-1 rounded-2xl border grid grid-cols-2 gap-1 ${themeTokens.tabTrack}`}>
               <button
                 type="button"
                 onClick={() => setDepositRail('INR')}
-                className={`py-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all ${
-                  depositRail === 'INR'
-                    ? accentBtn
-                    : 'opacity-65 hover:opacity-100'
+                className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
+                  depositRail === 'INR' ? themeTokens.tabActive : themeTokens.tabInactive
                 }`}
               >
-                <IndianRupee className="w-4 h-4" />
-                <span>INR Collection ({inrPackages.length})</span>
+                <IndianRupee className="w-3.5 h-3.5" />
+                <span>INR Orders ({inrPackages.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setDepositRail('CRYPTO')}
-                className={`py-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all ${
+                className={`py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
                   depositRail === 'CRYPTO'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black shadow-lg shadow-emerald-500/25'
-                    : 'opacity-65 hover:opacity-100'
+                    ? isFamApp
+                      ? themeTokens.tabActive
+                      : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black shadow-sm'
+                    : themeTokens.tabInactive
                 }`}
               >
-                <Coins className="w-4 h-4" />
+                <Coins className="w-3.5 h-3.5" />
                 <span>USDT / Crypto ({cryptoPackages.length})</span>
               </button>
             </div>
 
             {loading ? (
-              <div className={`p-10 rounded-3xl border text-center text-xs opacity-60 ${cardBg}`}>
+              <div className={`p-8 rounded-3xl border text-center text-xs animate-pulse ${cardBg} ${mutedText}`}>
                 Loading live collection orders...
               </div>
             ) : visiblePackages.length === 0 ? (
-              <div className={`p-10 rounded-3xl border text-center space-y-2 ${cardBg}`}>
-                <Sparkles className="w-9 h-9 mx-auto text-blue-500 opacity-50" />
+              <div className={`p-8 rounded-3xl border text-center space-y-2 ${cardBg}`}>
+                <Sparkles className={`w-8 h-8 mx-auto opacity-60 ${themeTokens.accentText}`} />
                 <p className="text-sm font-black">No Published {depositRail} Orders Right Now</p>
-                <p className="text-xs opacity-65">
-                  No {depositRail} collection orders are available right now. Check back shortly!
+                <p className={`text-xs ${mutedText}`}>
+                  Check back shortly for fresh {depositRail} collection orders.
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {visiblePackages.map(pkg => {
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {visiblePackages.map((pkg) => {
                   const commAmt = Number(((pkg.amount * pkg.commissionPercent) / 100).toFixed(2));
                   return (
                     <div
                       key={pkg.id}
-                      className={`p-4 sm:p-5 rounded-3xl border flex flex-col justify-between gap-3.5 transition-all duration-200 hover:-translate-y-0.5 ${cardBg}`}
+                      className={`p-4 rounded-3xl border flex flex-col justify-between gap-3 transition-all duration-200 ${cardBg}`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase ${
-                            pkg.mode === 'UPI'
-                              ? 'bg-blue-500/15 text-blue-500'
-                              : pkg.mode === 'IMPS'
-                              ? 'bg-indigo-500/15 text-indigo-400'
-                              : 'bg-emerald-500/15 text-emerald-500'
-                          }`}>
+                          <span
+                            className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase ${
+                              pkg.mode === 'CRYPTO'
+                                ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25'
+                                : themeTokens.accentBadge
+                            }`}
+                          >
                             {pkg.mode === 'UPI' ? 'UPI • QR + ID' : pkg.mode === 'IMPS' ? 'IMPS Bank' : `USDT ${pkg.cryptoChain}`}
                           </span>
-                          <h3 className="text-2xl font-black mt-2">
+                          <h3 className="text-2xl font-black mt-1.5 tabular-nums">
                             {pkg.mode === 'CRYPTO' ? `$${pkg.amount}` : `₹${Number(pkg.amount).toLocaleString('en-IN')}`}
                           </h3>
                         </div>
 
-                        <div className="text-right">
-                          <span className="px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-500 text-[11px] font-black block">
-                            {pkg.commissionPercent}% Commission
+                        <div className="text-right shrink-0">
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 text-[10.5px] font-black inline-block">
+                            +{pkg.commissionPercent}% Comm
                           </span>
                           {Number(pkg.extraReward || 0) > 0 && (
-                            <span className="mt-1 inline-block px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black">
+                            <span className={`mt-1 block px-2 py-0.5 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
                               +₹{pkg.extraReward} Extra
                             </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Full Payout Calculation Breakdown */}
-                      <div className={`p-3 rounded-2xl border text-[11px] space-y-1 ${
-                        isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'
-                      }`}>
+                      {/* Payout Calculation Breakdown */}
+                      <div className={`p-3 rounded-2xl border text-[11px] space-y-1 ${subBox}`}>
                         <div className="flex justify-between">
-                          <span className="opacity-65">Order Amount</span>
-                          <span className="font-bold">
+                          <span className={mutedText}>Order Amount</span>
+                          <span className="font-bold tabular-nums">
                             {pkg.mode === 'CRYPTO' ? `$${pkg.amount}` : `₹${Number(pkg.amount).toLocaleString('en-IN')}`}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="opacity-65">Commission ({pkg.commissionPercent}%)</span>
-                          <span className="font-bold text-emerald-500">
+                          <span className={mutedText}>Commission ({pkg.commissionPercent}%)</span>
+                          <span className={`font-bold tabular-nums ${themeTokens.positiveText}`}>
                             +{pkg.mode === 'CRYPTO' ? `$${commAmt}` : `₹${commAmt.toLocaleString('en-IN')}`}
                           </span>
                         </div>
                         {Number(pkg.extraReward || 0) > 0 && (
                           <div className="flex justify-between">
-                            <span className="opacity-65">Extra Reward</span>
-                            <span className="font-bold text-amber-500">+₹{Number(pkg.extraReward).toLocaleString('en-IN')}</span>
+                            <span className={mutedText}>Extra Reward</span>
+                            <span className={`font-bold tabular-nums ${themeTokens.accentText}`}>
+                              +₹{Number(pkg.extraReward).toLocaleString('en-IN')}
+                            </span>
                           </div>
                         )}
-                        <div className="flex justify-between pt-1 border-t border-slate-500/15 font-black text-xs">
+                        <div className={`flex justify-between pt-1.5 border-t font-black text-xs ${themeTokens.divider}`}>
                           <span>Total You Get</span>
-                          <span className="text-emerald-500">
+                          <span className={`tabular-nums ${themeTokens.positiveText}`}>
                             {pkg.mode === 'CRYPTO'
                               ? `$${(Number(pkg.amount) + commAmt).toFixed(2)}`
                               : `₹${(Number(pkg.amount) + commAmt + Number(pkg.extraReward || 0)).toLocaleString('en-IN')}`}
@@ -758,11 +815,11 @@ export const DepositPage = () => {
                         type="button"
                         disabled={reserving}
                         onClick={() => handleClickPackage(pkg)}
-                        className={`w-full py-3 rounded-2xl text-xs font-black tracking-wide flex items-center justify-center gap-1.5 transition-all active:scale-95 ${accentBtn}`}
+                        className={`w-full py-2.5 text-xs font-black tracking-wide flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 ${accentBtn}`}
                       >
-                        <Zap className="w-4 h-4" />
+                        <Zap className="w-3.5 h-3.5" />
                         <span>BUY</span>
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   );
@@ -776,65 +833,79 @@ export const DepositPage = () => {
       {/* PARTNER TOOL SELECTION MODAL (Allowed Tools Only) */}
       {pickingPackage && (
         <ModalPortal>
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in overflow-y-auto" onClick={() => setPickingPackage(null)}>
+          <div
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in overflow-y-auto"
+            onClick={() => setPickingPackage(null)}
+          >
             <div
-              className={`w-full sm:max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-modal-pop ${cardBg}`}
+              className={`w-full sm:max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
               onClick={(e) => e.stopPropagation()}
             >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-black">Choose Payment Tool</h3>
-                <p className="text-xs opacity-65">
-                  Select which tool you will pay ₹{Number(pickingPackage.amount).toLocaleString('en-IN')} with
-                </p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-black">Choose Payment App</h3>
+                  <p className={`text-xs ${mutedText}`}>
+                    Select tool to pay ₹{Number(pickingPackage.amount).toLocaleString('en-IN')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPickingPackage(null)}
+                  className={`p-1.5 rounded-xl border ${subBox}`}
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button type="button" onClick={() => setPickingPackage(null)} className="p-1.5 rounded-xl hover:bg-slate-500/10">
-                <X className="w-4 h-4" />
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {allowedPayTools.map((tool) => {
+                  const isSelected = selectedTool === tool.name;
+                  return (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      onClick={() => setSelectedTool(tool.name)}
+                      className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all active:scale-95 ${
+                        isSelected
+                          ? isFamApp
+                            ? 'border-[#FFAD00] bg-[#FFAD00]/12 ring-2 ring-[#FFAD00]/25'
+                            : 'border-purple-500 bg-purple-500/12 ring-2 ring-purple-500/25'
+                          : subBox
+                      }`}
+                    >
+                      {tool.logoUrl ? (
+                        <img
+                          src={tool.logoUrl}
+                          alt={tool.name}
+                          className="w-8 h-8 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0"
+                        />
+                      ) : (
+                        <span
+                          className="w-8 h-8 rounded-xl text-xs font-black text-white flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: tool.accent || '#3b82f6' }}
+                        >
+                          {tool.shortCode}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-black truncate">{tool.name}</p>
+                        <p className={`text-[10px] ${mutedText}`}>Payin Allowed</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={!selectedTool || reserving}
+                onClick={() => handleConfirmReserve(pickingPackage, selectedTool)}
+                className={`w-full py-3 text-xs flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 ${accentBtn}`}
+              >
+                <span>{reserving ? 'Locking Order...' : `Continue with ${selectedTool}`}</span>
+                <ChevronRight className="w-4 h-4" />
               </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              {allowedPayTools.map(tool => {
-                const isSelected = selectedTool === tool.name;
-                return (
-                  <button
-                    key={tool.id}
-                    type="button"
-                    onClick={() => setSelectedTool(tool.name)}
-                    className={`p-3.5 rounded-2xl border flex items-center gap-2.5 text-left transition-all active:scale-95 ${
-                      isSelected
-                        ? 'border-blue-500 bg-blue-500/15 ring-2 ring-blue-500/30'
-                        : isDark ? 'border-white/10 bg-white/5' : 'border-slate-200 bg-slate-50'
-                    }`}
-                  >
-                    {tool.logoUrl ? (
-                      <img src={tool.logoUrl} alt={tool.name} className="w-8 h-8 rounded-xl object-contain bg-white p-1 border border-slate-200 shrink-0" />
-                    ) : (
-                      <span
-                        className="w-8 h-8 rounded-xl text-xs font-black text-white flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: tool.accent || '#3b82f6' }}
-                      >
-                        {tool.shortCode}
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-xs font-black truncate">{tool.name}</p>
-                      <p className="text-[10px] opacity-60">Payin Allowed</p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              disabled={!selectedTool || reserving}
-              onClick={() => handleConfirmReserve(pickingPackage, selectedTool)}
-              className={`w-full py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 transition-all active:scale-95 ${accentBtn}`}
-            >
-              <span>{reserving ? 'Locking Order...' : `Continue with ${selectedTool}`}</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
             </div>
           </div>
         </ModalPortal>
@@ -843,119 +914,152 @@ export const DepositPage = () => {
       {/* GO FOR PAY SHARE / DIRECT APP LAUNCHER SHEET */}
       {showGoPaySheet && activeOrder && (
         <ModalPortal>
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in overflow-y-auto" onClick={() => setShowGoPaySheet(false)}>
+          <div
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-backdrop-in overflow-y-auto"
+            onClick={() => setShowGoPaySheet(false)}
+          >
             <div
-              className={`w-full sm:max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-t-3xl sm:rounded-3xl border p-5 sm:p-6 space-y-4 animate-modal-pop ${cardBg}`}
+              className={`w-full sm:max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-t-3xl sm:rounded-3xl border p-5 space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
               onClick={(e) => e.stopPropagation()}
             >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center">
-                  <Send className="w-4 h-4" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${themeTokens.accentIconBox}`}>
+                    <Send className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black">Pay via {activeOrder.selectedTool || 'UPI App'}</h3>
+                    <p className={`text-[11px] ${mutedText}`}>
+                      Pre-fills UPI ID &amp; ₹{Number(activeOrder.packageAmount).toLocaleString('en-IN')}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm font-black">Go for Pay — Direct App Launch</h3>
-                  <p className="text-[11px] opacity-65">Pre-fills UPI ID & ₹{Number(activeOrder.packageAmount).toLocaleString('en-IN')}</p>
-                </div>
-              </div>
-              <button type="button" onClick={() => setShowGoPaySheet(false)} className="p-1.5 rounded-xl hover:bg-slate-500/10">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className={`p-3.5 rounded-2xl border text-xs space-y-1 ${isDark ? 'bg-black/25 border-white/10' : 'bg-slate-50 border-slate-200'}`}>
-              <div className="flex justify-between">
-                <span className="opacity-65">Paying To:</span>
-                <span className="font-mono font-black">{activeOrder.channelDetails?.upiId}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="opacity-65">Amount:</span>
-                <span className="font-black text-emerald-500">₹{Number(activeOrder.packageAmount).toLocaleString('en-IN')}</span>
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {selectedToolObj && (
                 <button
                   type="button"
-                  onClick={() => handleLaunchGoPay(selectedToolObj.upiScheme)}
-                  className={`w-full py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 transition-all active:scale-95 ${accentBtn}`}
+                  onClick={() => setShowGoPaySheet(false)}
+                  className={`p-1.5 rounded-xl border ${subBox}`}
+                  aria-label="Close"
                 >
-                  <Smartphone className="w-4 h-4" />
-                  <span>Open {selectedToolObj.name} & Pay Now</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
-              )}
+              </div>
 
-              <button
-                type="button"
-                onClick={() => handleLaunchGoPay('upi://pay')}
-                className={`w-full py-3 rounded-2xl border text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
-                  isDark ? 'border-white/15 hover:bg-white/5' : 'border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                <QrCode className="w-4 h-4 text-blue-500" />
-                <span>Open System UPI Chooser</span>
-              </button>
-            </div>
+              <div className={`p-3 rounded-2xl border text-xs space-y-1 ${subBox}`}>
+                <div className="flex justify-between gap-2">
+                  <span className={mutedText}>Paying To:</span>
+                  <span className="font-mono font-black truncate">{activeOrder.channelDetails?.upiId}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className={mutedText}>Amount:</span>
+                  <span className={`font-black ${themeTokens.positiveText}`}>
+                    ₹{Number(activeOrder.packageAmount).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
 
-            <p className="text-[11px] opacity-65 text-center">
-              After paying &amp; entering PIN in {activeOrder.selectedTool || 'your UPI app'}, take a screenshot, copy the UTR, and submit it below.
-            </p>
+              <div className="space-y-2">
+                {selectedToolObj && (
+                  <button
+                    type="button"
+                    onClick={() => handleLaunchGoPay(selectedToolObj.upiScheme)}
+                    className={`w-full py-3 text-xs flex items-center justify-center gap-2 active:scale-95 ${accentBtn}`}
+                  >
+                    <Smartphone className="w-4 h-4" />
+                    <span>Open {selectedToolObj.name} &amp; Pay Now</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleLaunchGoPay('upi://pay')}
+                  className={`w-full py-3 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 ${
+                    isFamApp ? 'rounded-full' : 'rounded-2xl'
+                  } ${themeTokens.secondaryBtn}`}
+                >
+                  <QrCode className={`w-4 h-4 ${themeTokens.accentText}`} />
+                  <span>Open System UPI Chooser</span>
+                </button>
+              </div>
+
+              <p className={`text-[11px] text-center ${mutedText}`}>
+                After paying in {activeOrder.selectedTool || 'your UPI app'}, save the 12-digit UTR and submit it on this page.
+              </p>
             </div>
           </div>
         </ModalPortal>
       )}
 
-      {/* BILINGUAL 10-SECOND ORDER CANCEL WARNING MODAL */}
+      {/* BILINGUAL ORDER CANCEL WARNING MODAL */}
       {showCancelModal && (
         <ModalPortal>
-          <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto">
-            <div className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-6 space-y-4 shadow-2xl animate-modal-pop ${cardBg}`}>
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-6 h-6 animate-pulse" />
+          <div
+            onClick={() => !cancelling && setShowCancelModal(false)}
+            className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-5 space-y-4 shadow-2xl animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 animate-pulse" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-base font-black text-rose-500">Order Cancel Warning!</h3>
+                  <p className={`text-[11px] ${mutedText}`}>
+                    Daily limit: {cancelInfo.remaining}/3 cancellations left
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !cancelling && setShowCancelModal(false)}
+                  className={`p-1.5 rounded-xl border ${subBox}`}
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <div>
-                <h3 className="text-base font-black text-rose-500">Order Cancel Warning!</h3>
-                <p className="text-[11px] opacity-70">Daily limit: {cancelInfo.remaining}/3 cancellations left</p>
-              </div>
-            </div>
 
-            <div className={`p-3.5 rounded-2xl border text-xs space-y-2 leading-relaxed ${
-              isDark ? 'bg-rose-500/10 border-rose-500/25 text-slate-200' : 'bg-rose-50 border-rose-200 text-slate-800'
-            }`}>
-              <p className="font-bold">
-                ⚠️ English: If you have already paid, DO NOT cancel this order! You can cancel at most 3 orders per day. Repeated cancellations may restrict your account.
-              </p>
-              <p className="font-bold border-t border-rose-500/20 pt-2">
-                ⚠️ हिंदी: यदि आपने पेमेंट कर दिया है तो ऑर्डर कैंसल न करें! आप दिन में केवल 3 बार ही ऑर्डर कैंसल कर सकते हैं। बार-बार कैंसल करने पर आपका अकाउंट ब्लॉक हो सकता है।
-              </p>
-            </div>
-
-            <div className="flex gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setShowCancelModal(false)}
-                className={`flex-1 py-3 rounded-2xl border text-xs font-black ${
-                  isDark ? 'border-white/15 hover:bg-white/5' : 'border-slate-200 hover:bg-slate-50'
+              <div
+                className={`p-3.5 rounded-2xl border text-xs space-y-2 leading-relaxed ${
+                  isDark ? 'bg-rose-500/10 border-rose-500/25 text-slate-200' : 'bg-rose-50 border-rose-200 text-slate-800'
                 }`}
               >
-                Keep Order
-              </button>
-              <button
-                type="button"
-                disabled={cancelWaitSeconds > 0 || cancelling}
-                onClick={handleConfirmCancelOrder}
-                className="flex-1 py-3 rounded-2xl bg-rose-600 disabled:bg-rose-600/40 text-white text-xs font-black transition-all active:scale-95"
-              >
-                {cancelling
-                  ? 'Cancelling...'
-                  : cancelWaitSeconds > 0
-                  ? `Confirm (${cancelWaitSeconds}s)`
-                  : 'Confirm Cancel'}
-              </button>
-            </div>
+                <p className="font-bold">
+                  If you have already paid, DO NOT cancel this order! Maximum 3 cancellations per day are allowed.
+                </p>
+                <p className="font-bold border-t border-rose-500/20 pt-2">
+                  यदि आपने पेमेंट कर दिया है तो ऑर्डर कैंसल न करें! दिन में केवल 3 बार ही ऑर्डर कैंसल किए जा सकते हैं।
+                </p>
+              </div>
+
+              <div className="flex gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => setShowCancelModal(false)}
+                  className={`flex-1 py-3 text-xs font-black ${
+                    isFamApp ? 'rounded-full' : 'rounded-2xl'
+                  } ${themeTokens.secondaryBtn}`}
+                >
+                  Keep Order
+                </button>
+                <button
+                  type="button"
+                  disabled={cancelWaitSeconds > 0 || cancelling}
+                  onClick={handleConfirmCancelOrder}
+                  className={`flex-1 py-3 bg-rose-600 hover:bg-rose-500 disabled:bg-rose-600/40 disabled:cursor-not-allowed text-white text-xs font-black transition-all active:scale-95 ${
+                    isFamApp ? 'rounded-full' : 'rounded-2xl'
+                  }`}
+                >
+                  {cancelling
+                    ? 'Cancelling...'
+                    : cancelWaitSeconds > 0
+                    ? `Confirm (${cancelWaitSeconds}s)`
+                    : 'Confirm Cancel'}
+                </button>
+              </div>
             </div>
           </div>
         </ModalPortal>
