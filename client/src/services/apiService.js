@@ -223,6 +223,14 @@ export const apiService = {
     return await safeFetchJson(`${BASE_URL}/admin/users`);
   },
 
+  async adminCreateUser(userData) {
+    return await safeFetchJson(`${BASE_URL}/admin/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData),
+    });
+  },
+
   async adminToggleFundLock(userId, isLocked) {
     return await safeFetchJson(`${BASE_URL}/admin/users/${userId}/fund-lock`, {
       method: 'PUT',

@@ -30,6 +30,13 @@ async function safeFetchJson(url, options = {}) {
 }
 
 export const authService = {
+  // Validate Referral Code
+  async validateReferralCode(code) {
+    const clean = String(code || '').trim();
+    if (!clean) return { success: true, valid: false };
+    return await safeFetchJson(`${API_BASE}/validate-referral/${encodeURIComponent(clean)}`);
+  },
+
   // Send 6-digit Email OTP via Brevo
   async sendOtp(email, fullName = '', type = 'REGISTRATION') {
     return await safeFetchJson(`${API_BASE}/send-otp`, {

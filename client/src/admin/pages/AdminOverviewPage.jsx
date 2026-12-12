@@ -175,14 +175,13 @@ export const AdminOverviewPage = () => {
     }
     setLoadingAction(true);
     try {
-      const res = await apiService.registerUser({
+      const res = await apiService.adminCreateUser({
         fullName: newUserForm.fullName,
         email: newUserForm.email,
         mobile: newUserForm.mobile,
         password: newUserForm.password,
         inrBalance: Number(newUserForm.inrBalance) || 0,
         usdtBalance: Number(newUserForm.usdtBalance) || 0,
-        otp: 'ADMIN_BYPASS',
       });
       setLoadingAction(false);
       if (res.success) {
@@ -207,6 +206,8 @@ export const AdminOverviewPage = () => {
       const res = await apiService.updateSettings({
         rates: {
           ...marketSettings,
+          appRate: Number(priceForm.tokenBuyPrice),
+          marketRate: Number(priceForm.tokenSellPrice),
           tokenBuyPrice: Number(priceForm.tokenBuyPrice),
           tokenSellPrice: Number(priceForm.tokenSellPrice),
           minBuyLimit: Number(priceForm.minBuyLimit),

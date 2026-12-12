@@ -719,6 +719,32 @@ app.post('/api/auth/verify-otp', authRateLimiter, (req, res) => {
   return res.json({ success: true, message: 'OTP successfully verified!' });
 });
 
+// Validate Referral Code (real-time check during registration)
+app.get('/api/auth/validate-referral/:code', async (req, res) => {
+  const cleanCode = String(req.params.code || '').trim().toUpperCase();
+  if (!cleanCode || cleanCode.length < 4) {
+    return res.json({ success: true, valid: false });
+  }
+  const allUsersList = await getAllUsers();
+  const referrer = allUsersList.find(
+    (u) =>
+      u.status !== 'blocked' &&
+      ((u.referralCode && u.referralCode.toUpperCase() === cleanCode) ||
+        (u.uid && u.uid.toUpperCase() === cleanCode))
+  );
+  if (!referrer) {
+    return res.json({ success: true, valid: false });
+  }
+  const parts = String(referrer.fullName || 'Member').trim().split(/\s+/);
+  const maskedName = parts.length > 1 ? `${parts[0]} ${parts[1][0]}.` : parts[0];
+  return res.json({
+    success: true,
+    valid: true,
+    code: referrer.referralCode || referrer.uid,
+    referrerName: maskedName,
+  });
+});
+
 // REGISTER USER -> SUPABASE
 app.post('/api/auth/register', authRateLimiter, async (req, res) => {
   const { fullName, mobile, email, password, referralCode, otp } = req.body;
@@ -733,6 +759,20 @@ app.post('/api/auth/register', authRateLimiter, async (req, res) => {
   const stored = otpStore.get(email.toLowerCase());
   if (!stored || stored.otp !== otp?.trim()) {
     return res.status(400).json({ success: false, message: 'Invalid or unverified OTP' });
+  }
+
+  const cleanRef = typeof referralCode === 'string' ? referralCode.trim().toUpperCase() : '';
+  if (cleanRef) {
+    const allUsersList = await getAllUsers();
+    const referrer = allUsersList.find(
+      (u) =>
+        u.status !== 'blocked' &&
+        ((u.referralCode && u.referralCode.toUpperCase() === cleanRef) ||
+          (u.uid && u.uid.toUpperCase() === cleanRef))
+    );
+    if (!referrer) {
+      return res.status(400).json({ success: false, message: 'Invalid referral code. Please check the code or leave it blank.' });
+    }
   }
 
   const existing = await findUserByEmailOrMobile(email);
@@ -1182,9 +1222,10 @@ app.get('/api/user/referrals/:userId', requireUserAuth, async (req, res) => {
   const user = await findUserById(req.params.userId);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-  const [allUsersList, allOrders, appSettings] = await Promise.all([
+  const [allUsersList, allOrders, allTxs, appSettings] = await Promise.all([
     getAllUsers(),
     getAllDepositOrders(),
+    getAllTransactions(),
     getAppSettings()
   ]);
   const myCode = (user.referralCode || user.uid || '').toUpperCase();
@@ -1210,7 +1251,13 @@ app.get('/api/user/referrals/:userId', requireUserAuth, async (req, res) => {
 
   const formatMember = (m, level, rate) => {
     const memberApprovedOrders = (allOrders || []).filter(o => (o.userId === m.id || o.userId === m.uid) && o.status === 'APPROVED');
-    const totalDeposited = memberApprovedOrders.reduce((sum, o) => sum + Number(o.inrAmount || o.packageAmount || 0), 0);
+    let totalDeposited = memberApprovedOrders.reduce((sum, o) => sum + Number(o.inrAmount || o.packageAmount || 0), 0);
+    if (memberApprovedOrders.length === 0) {
+      const memberCompletedDeposits = (allTxs || []).filter(
+        t => (t.userId === m.id || t.userId === m.uid) && t.type === 'DEPOSIT' && t.currency === 'INR' && t.status === 'COMPLETED'
+      );
+      totalDeposited = memberCompletedDeposits.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+    }
     const commissionEarned = Number(((totalDeposited * rate) / 100).toFixed(2));
 
     return {
@@ -2501,6 +2548,35 @@ app.get('/api/admin/overview', async (req, res) => {
 app.get('/api/admin/users', requireAdminAuth, async (req, res) => {
   const users = await getAllUsers();
   return res.json({ success: true, users: scopeUsersForAdmin(req, users).map(sanitizeUser) });
+});
+
+// Admin: Create User directly (no OTP required)
+app.post('/api/admin/users', requireAdminAuth, requireFullAdmin, async (req, res) => {
+  try {
+    const { fullName, email, mobile, password, inrBalance = 0, usdtBalance = 0 } = req.body || {};
+    if (!fullName || !email || !mobile) {
+      return res.status(400).json({ success: false, message: 'Full name, email, and mobile are required' });
+    }
+    const cleanPassword = String(password || 'User@FamPay2026');
+    if (cleanPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    }
+    const existing = await findUserByEmailOrMobile(email);
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'An account with this email already exists.' });
+    }
+    const newUser = await createNewUser({
+      fullName: String(fullName).trim(),
+      email: String(email).trim().toLowerCase(),
+      mobile: String(mobile).trim(),
+      password: hashPassword(cleanPassword),
+      inrBalance: Number(inrBalance) || 0,
+      usdtBalance: Number(usdtBalance) || 0,
+    });
+    return res.json({ success: true, message: 'User created successfully!', user: sanitizeUser(newUser) });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message || 'Failed to create user' });
+  }
 });
 
 // ==========================================

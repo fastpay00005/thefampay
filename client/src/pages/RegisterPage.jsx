@@ -48,13 +48,43 @@ export const RegisterPage = () => {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [refStatus, setRefStatus] = useState({ state: 'idle', referrerName: '' });
 
   useEffect(() => {
     const ref = searchParams.get('ref') || searchParams.get('invite');
     if (ref) {
-      setFormData(prev => ({ ...prev, referralCode: ref.trim() }));
+      setFormData(prev => ({ ...prev, referralCode: ref.trim().toUpperCase() }));
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const cleanCode = String(formData.referralCode || '').trim();
+    if (!cleanCode) {
+      setRefStatus({ state: 'idle', referrerName: '' });
+      return undefined;
+    }
+    if (cleanCode.length < 4) {
+      setRefStatus({ state: 'invalid', referrerName: '' });
+      return undefined;
+    }
+
+    let cancelled = false;
+    setRefStatus({ state: 'checking', referrerName: '' });
+    const timer = setTimeout(async () => {
+      const res = await authService.validateReferralCode(cleanCode);
+      if (cancelled) return;
+      if (res?.success && res.valid) {
+        setRefStatus({ state: 'valid', referrerName: res.referrerName || '' });
+      } else {
+        setRefStatus({ state: 'invalid', referrerName: '' });
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [formData.referralCode]);
 
   const handleChange = (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -76,6 +106,25 @@ export const RegisterPage = () => {
       return;
     }
 
+    const cleanRef = String(formData.referralCode || '').trim();
+    if (cleanRef) {
+      if (refStatus.state === 'invalid') {
+        showToast('Invalid referral code. Please enter a valid code or clear it.', 'error');
+        return;
+      }
+      if (refStatus.state !== 'valid') {
+        setLoading(true);
+        const check = await authService.validateReferralCode(cleanRef);
+        if (!check?.success || !check.valid) {
+          setLoading(false);
+          setRefStatus({ state: 'invalid', referrerName: '' });
+          showToast('Invalid referral code. Please enter a valid code or clear it.', 'error');
+          return;
+        }
+        setRefStatus({ state: 'valid', referrerName: check.referrerName || '' });
+      }
+    }
+
     setLoading(true);
 
     // Call Real Brevo Email OTP dispatch API
@@ -94,9 +143,25 @@ export const RegisterPage = () => {
   };
 
   const handleGoogleSignUp = async () => {
+    const cleanRef = String(formData.referralCode || '').trim();
+    if (cleanRef) {
+      if (refStatus.state === 'invalid') {
+        showToast('Invalid referral code. Please enter a valid code or clear it.', 'error');
+        return;
+      }
+      if (refStatus.state !== 'valid') {
+        const check = await authService.validateReferralCode(cleanRef);
+        if (!check?.success || !check.valid) {
+          setRefStatus({ state: 'invalid', referrerName: '' });
+          showToast('Invalid referral code. Please enter a valid code or clear it.', 'error');
+          return;
+        }
+        setRefStatus({ state: 'valid', referrerName: check.referrerName || '' });
+      }
+    }
     try {
       setGoogleLoading(true);
-      await signInWithGoogle(formData.referralCode);
+      await signInWithGoogle(cleanRef);
     } catch (err) {
       setGoogleLoading(false);
       console.error('Google Sign-Up Error:', err);
@@ -337,7 +402,11 @@ export const RegisterPage = () => {
                   value={formData.referralCode}
                   onChange={(e) => setFormData({ ...formData, referralCode: e.target.value.toUpperCase().trim() })}
                   className={`w-full rounded-2xl pl-10 pr-4 py-2.5 text-xs font-mono font-bold transition-all focus:outline-none focus:ring-2 ${
-                    isFamApp
+                    refStatus.state === 'invalid'
+                      ? isFamApp
+                        ? 'bg-rose-500/10 border border-rose-500/60 text-rose-400 focus:ring-rose-500'
+                        : 'bg-rose-50 border border-rose-400 text-rose-700 focus:ring-rose-500'
+                      : isFamApp
                       ? formData.referralCode
                         ? 'bg-[#F5A623]/12 border border-[#F5A623]/50 text-[#F5A623] focus:ring-[#F5A623]'
                         : 'bg-[#141416] border border-[#2E2E33] text-white placeholder:text-[#7C7C85] placeholder:font-sans placeholder:font-normal focus:ring-[#F5A623]'
@@ -347,12 +416,24 @@ export const RegisterPage = () => {
                   }`}
                 />
                 <Gift className={`w-4 h-4 absolute left-3.5 top-3 transition-colors ${
-                  formData.referralCode ? (isFamApp ? 'text-[#F5A623]' : 'text-[#6D28D9]') : 'text-slate-400'
+                  refStatus.state === 'invalid'
+                    ? 'text-rose-500'
+                    : formData.referralCode ? (isFamApp ? 'text-[#F5A623]' : 'text-[#6D28D9]') : 'text-slate-400'
                 }`} />
               </div>
-              {formData.referralCode && (
-                <span className={`text-[10px] font-semibold mt-0.5 block pl-1 ${isFamApp ? 'text-[#4FD6A8]' : 'text-purple-700'}`}>
-                  ✓ Referral code applied
+              {formData.referralCode && refStatus.state === 'checking' && (
+                <span className="text-[10px] font-semibold mt-0.5 block pl-1 text-slate-400">
+                  Checking referral code...
+                </span>
+              )}
+              {formData.referralCode && refStatus.state === 'valid' && (
+                <span className={`text-[10px] font-semibold mt-0.5 block pl-1 ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600'}`}>
+                  ✓ Referral code applied{refStatus.referrerName ? ` • Invited by ${refStatus.referrerName}` : ''}
+                </span>
+              )}
+              {formData.referralCode && refStatus.state === 'invalid' && (
+                <span className="text-[10px] font-semibold mt-0.5 block pl-1 text-rose-500">
+                  ✗ Invalid referral code — check the code or clear it
                 </span>
               )}
             </div>
