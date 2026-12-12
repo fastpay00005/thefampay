@@ -25,10 +25,10 @@ export const DashboardPage = () => {
         {/* Mandatory Home Announcement Popup Modal (If Active) */}
         <BannerPopupModal />
 
-        {/* 1. HERO WALLET BALANCE CARD (Available Balance, Quick Add/Cash Out) */}
+        {/* 1. HERO WALLET BALANCE CARD (Full Balance, Quick Add/Sell) */}
         <BalanceCard />
 
-        {/* 2. PRIMARY QUICK ACTIONS (Lucky Spin, Team, Tx History, Withdraw) */}
+        {/* 2. PRIMARY QUICK ACTIONS (Lucky Spin, Team, History, Security PIN) */}
         <QuickActions />
 
         {/* 2B. WATERMARK LIVE RATES & COMMISSION BANNER */}
@@ -45,7 +45,7 @@ export const DashboardPage = () => {
         {/* 5. MY OVERVIEW CARDS (Total Deposits & Total Earnings) */}
         <MyOverviewCard />
 
-        {/* 6. INVITE & EARN 30% CARD (Moved Below Overview per User Spec) */}
+        {/* 6. INVITE & EARN CARD (Live Referral Commission Rates) */}
         <ReferralHomeCard />
 
         {/* 7. DAILY REWARD LADDER (With Live Midnight 00:00:00 Countdown Timer & Fixed Tier Colors) */}

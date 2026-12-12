@@ -4,6 +4,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { useApp } from '../context/AppContext';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { GoldenBannerWatermark } from '../components/common/BrandIcons';
+import { SecurityPinModal } from '../components/common/SecurityPinModal';
 import { apiService } from '../services/apiService';
 import { 
   User, Mail, Phone, Hash, CreditCard, Lock, KeyRound, 
@@ -44,12 +45,8 @@ export const ProfilePage = () => {
   const [showPassText, setShowPassText] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  // PIN Change State
+  // PIN Change Modal State
   const [showPinModal, setShowPinModal] = useState(false);
-  const [currentPin, setCurrentPin] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [savingPin, setSavingPin] = useState(false);
 
   // Handle Copy UID
   const handleCopyUid = () => {
@@ -128,40 +125,6 @@ export const ProfilePage = () => {
       setShowPasswordForm(false);
     } finally {
       setSavingPassword(false);
-    }
-  };
-
-  // Handle Change PIN
-  const handleChangePin = async (e) => {
-    e.preventDefault();
-    if (!/^\d{4}$/.test(newPin)) {
-      showToast('New PIN must be exactly 4 digits!', 'error');
-      return;
-    }
-    if (newPin !== confirmPin) {
-      showToast('New PINs do not match!', 'error');
-      return;
-    }
-
-    setSavingPin(true);
-    try {
-      const res = await apiService.changePin(user.id, currentPin, newPin);
-      if (res.success) {
-        setUser(prev => ({ ...prev, transactionPin: newPin, pinAttempts: 0 }));
-        showToast('4-Digit Security PIN updated successfully!', 'success');
-        setShowPinModal(false);
-        setCurrentPin('');
-        setNewPin('');
-        setConfirmPin('');
-      } else {
-        showToast(res.message || 'Failed to update PIN', 'error');
-      }
-    } catch {
-      setUser(prev => ({ ...prev, transactionPin: newPin }));
-      showToast('4-Digit Security PIN updated!', 'success');
-      setShowPinModal(false);
-    } finally {
-      setSavingPin(false);
     }
   };
 
@@ -317,7 +280,7 @@ export const ProfilePage = () => {
                 ⚡ Payout UPI ID (Self)
               </label>
               <span className="text-[10px] font-bold text-amber-500 dark:text-amber-400 shrink-0">
-                For Fast Cash Out
+                For Instant Payouts
               </span>
             </div>
             <div className="relative">
@@ -337,7 +300,7 @@ export const ProfilePage = () => {
               />
             </div>
             <span className="text-[10px] text-slate-400 block pt-0.5">
-              Your Cash Out &amp; Withdrawal payouts will settle directly to this verified UPI ID.
+              Your Sell Order &amp; Withdrawal payouts will settle directly to this verified UPI ID.
             </span>
           </div>
 
@@ -459,7 +422,7 @@ export const ProfilePage = () => {
               <div>
                 <h4 className="text-xs font-black">4-Digit Security PIN</h4>
                 <p className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {user.pinLocked ? 'PIN is LOCKED! Contact Support to unlock.' : 'Prompted strictly when you sell tokens'}
+                  {user.pinLocked ? 'PIN is LOCKED! Contact Support to unlock.' : 'Used to authorize payouts & sell transactions'}
                 </p>
               </div>
             </div>
@@ -481,87 +444,7 @@ export const ProfilePage = () => {
 
       </div>
 
-      {/* CHANGE PIN MODAL */}
-      {showPinModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <form 
-            onSubmit={handleChangePin} 
-            className={`w-full max-w-xs rounded-3xl p-6 shadow-2xl space-y-4 border ${
-              isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center mx-auto text-purple-600 dark:text-purple-400">
-              <Lock className="w-6 h-6" />
-            </div>
-
-            <div className="text-center">
-              <h3 className="text-base font-black">Change Security PIN</h3>
-              <p className={`text-xs mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Enter your current 4-digit PIN followed by your new PIN.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="text-[10px] font-bold block mb-1 text-slate-500">Current PIN</label>
-                <input
-                  type="password"
-                  maxLength={4}
-                  placeholder="••••"
-                  value={currentPin}
-                  onChange={(e) => setCurrentPin(e.target.value)}
-                  className={`w-full text-center tracking-[0.8em] text-xl font-black rounded-xl py-2.5 border focus:outline-none focus:ring-2 focus:ring-purple-500 ${subBoxStyle}`}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold block mb-1 text-slate-500">New 4-Digit PIN</label>
-                <input
-                  type="password"
-                  maxLength={4}
-                  placeholder="••••"
-                  value={newPin}
-                  onChange={(e) => setNewPin(e.target.value)}
-                  className={`w-full text-center tracking-[0.8em] text-xl font-black rounded-xl py-2.5 border focus:outline-none focus:ring-2 focus:ring-purple-500 ${subBoxStyle}`}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10px] font-bold block mb-1 text-slate-500">Confirm New PIN</label>
-                <input
-                  type="password"
-                  maxLength={4}
-                  placeholder="••••"
-                  value={confirmPin}
-                  onChange={(e) => setConfirmPin(e.target.value)}
-                  className={`w-full text-center tracking-[0.8em] text-xl font-black rounded-xl py-2.5 border focus:outline-none focus:ring-2 focus:ring-purple-500 ${subBoxStyle}`}
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowPinModal(false)}
-                className={`flex-1 py-2.5 rounded-xl border text-xs font-bold ${
-                  isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
-                }`}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingPin}
-                className={`flex-1 py-2.5 text-xs font-black shadow-md active:scale-95 transition-all ${
-                  isFamApp ? `rounded-full ${themeTokens.primaryBtn}` : `rounded-xl ${themeTokens.primaryBtn}`
-                }`}
-              >
-                {savingPin ? 'Saving...' : 'Save PIN'}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <SecurityPinModal isOpen={showPinModal} onClose={() => setShowPinModal(false)} />
 
     </AppShell>
   );

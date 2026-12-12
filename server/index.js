@@ -1165,25 +1165,31 @@ app.get('/api/user/profile/:id', requireUserAuth, async (req, res) => {
   return res.json({ success: true, user: sanitizeUser(user) });
 });
 
-// Get User Referral Downline & Multi-Tier Stats (Privacy-safe & Transparent)
+// Get User Referral Downline & Multi-Tier Stats (Privacy-safe & Live Admin Rates)
 app.get('/api/user/referrals/:userId', requireUserAuth, async (req, res) => {
   if (!assertSelfOrAdmin(req, res, req.params.userId)) return;
   const user = await findUserById(req.params.userId);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
-  const allUsersList = await getAllUsers();
-  const allOrders = await getAllDepositOrders();
+  const [allUsersList, allOrders, appSettings] = await Promise.all([
+    getAllUsers(),
+    getAllDepositOrders(),
+    getAppSettings()
+  ]);
   const myCode = (user.referralCode || user.uid || '').toUpperCase();
+  const l1Rate = Number(appSettings?.referral?.l1Percent ?? 30);
+  const l2Rate = Number(appSettings?.referral?.l2Percent ?? 10);
+  const l3Rate = Number(appSettings?.referral?.l3Percent ?? 5);
 
-  // 1. Level 1 (Direct Downline - 30%)
+  // 1. Level 1 (Direct Downline)
   const l1Users = allUsersList.filter(u => u.referredBy && u.referredBy.toUpperCase() === myCode);
   const l1Codes = new Set(l1Users.map(u => (u.referralCode || u.uid || '').toUpperCase()));
 
-  // 2. Level 2 (Indirect Downline - 10%)
+  // 2. Level 2 (Indirect Downline)
   const l2Users = allUsersList.filter(u => u.referredBy && l1Codes.has(u.referredBy.toUpperCase()));
   const l2Codes = new Set(l2Users.map(u => (u.referralCode || u.uid || '').toUpperCase()));
 
-  // 3. Level 3 (Network Downline - 5%)
+  // 3. Level 3 (Network Downline)
   const l3Users = allUsersList.filter(u => u.referredBy && l2Codes.has(u.referredBy.toUpperCase()));
 
   const maskPhone = (phone) => {
@@ -1212,9 +1218,9 @@ app.get('/api/user/referrals/:userId', requireUserAuth, async (req, res) => {
   };
 
   const members = [
-    ...l1Users.map(u => formatMember(u, 1, 30)),
-    ...l2Users.map(u => formatMember(u, 2, 10)),
-    ...l3Users.map(u => formatMember(u, 3, 5)),
+    ...l1Users.map(u => formatMember(u, 1, l1Rate)),
+    ...l2Users.map(u => formatMember(u, 2, l2Rate)),
+    ...l3Users.map(u => formatMember(u, 3, l3Rate)),
   ];
 
   const l1TotalCommission = members.filter(m => m.level === 1).reduce((s, m) => s + m.commissionEarned, 0);
@@ -1225,6 +1231,11 @@ app.get('/api/user/referrals/:userId', requireUserAuth, async (req, res) => {
     success: true,
     data: {
       referralCode: myCode,
+      rates: {
+        l1Percent: l1Rate,
+        l2Percent: l2Rate,
+        l3Percent: l3Rate,
+      },
       totalCount: members.length,
       totalEarnings: Number(user.referralEarnings || (l1TotalCommission + l2TotalCommission + l3TotalCommission) || 0),
       l1Count: l1Users.length,
@@ -2606,20 +2617,141 @@ app.get('/api/admin/users/:id/team', requireAdminAuth, async (req, res) => {
   try {
     const user = await findUserById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-    const allUsers = await getAllUsers();
+    const [allUsers, appSettings] = await Promise.all([getAllUsers(), getAppSettings()]);
     const myCode = String(user.referralCode || '').toUpperCase();
     const l1 = myCode ? allUsers.filter(u => u.referredBy && u.referredBy.toUpperCase() === myCode).map(sanitizeUser) : [];
     const l1Codes = new Set(l1.map(u => String(u.referralCode || '').toUpperCase()).filter(Boolean));
     const l2 = l1Codes.size > 0 ? allUsers.filter(u => u.referredBy && l1Codes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
     const l2Codes = new Set(l2.map(u => String(u.referralCode || '').toUpperCase()).filter(Boolean));
     const l3 = l2Codes.size > 0 ? allUsers.filter(u => u.referredBy && l2Codes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
-    return res.json({ success: true, user: sanitizeUser(user), team: { l1, l2, l3 } });
+    const rates = {
+      l1Percent: Number(appSettings?.referral?.l1Percent ?? 30),
+      l2Percent: Number(appSettings?.referral?.l2Percent ?? 10),
+      l3Percent: Number(appSettings?.referral?.l3Percent ?? 5),
+    };
+    return res.json({ success: true, user: sanitizeUser(user), rates, team: { l1, l2, l3 } });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
 });
 
-app.post('/api/admin/rewards', requireAdminPermission('MARKETING'), async (req, res) => {
+// Admin: Daily Rewards Ladder & Live Today's Leaderboard
+const DEFAULT_DAILY_REWARD_TIERS = [
+  { name: 'Tier 1', minAmount: 500, rewardInr: 20 },
+  { name: 'Tier 2', minAmount: 2500, rewardInr: 100 },
+  { name: 'Tier 3', minAmount: 10000, rewardInr: 500 },
+  { name: 'VIP 4', minAmount: 50000, rewardInr: 5000 }
+];
+
+function getIstDateKey(value) {
+  try {
+    const d = value ? new Date(value) : new Date();
+    if (Number.isNaN(d.getTime())) return '';
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+  } catch {
+    return '';
+  }
+}
+
+app.get('/api/admin/daily-rewards', requireAdminAuth, async (req, res) => {
+  try {
+    const [settings, users, allTxs] = await Promise.all([
+      getAppSettings(),
+      getAllUsers(),
+      getAllTransactions()
+    ]);
+
+    const rawCfg = settings?.dailyRewards || {};
+    const tiers = (Array.isArray(rawCfg.tiers) && rawCfg.tiers.length > 0 ? rawCfg.tiers : DEFAULT_DAILY_REWARD_TIERS)
+      .map((t, idx) => ({
+        name: String(t.name || `Tier ${idx + 1}`).trim(),
+        minAmount: Number(t.minAmount ?? 0),
+        rewardInr: Number(t.rewardInr ?? 0)
+      }))
+      .sort((a, b) => a.minAmount - b.minAmount);
+
+    const config = {
+      enabled: rawCfg.enabled !== false,
+      title: String(rawCfg.title || 'Daily Reward Ladder').trim() || 'Daily Reward Ladder',
+      tiers
+    };
+
+    const todayKey = getIstDateKey(new Date());
+    const depositMap = new Map();
+    const rewardTodaySet = new Set();
+
+    for (const tx of allTxs) {
+      if (!tx?.userId) continue;
+      const txDay = getIstDateKey(tx.createdAt);
+      if (txDay !== todayKey) continue;
+      if (tx.type === 'DEPOSIT' && tx.status === 'COMPLETED') {
+        const cur = depositMap.get(tx.userId) || { amount: 0, count: 0 };
+        cur.amount += Number(tx.amountInr ?? tx.amount ?? 0) || 0;
+        cur.count += 1;
+        depositMap.set(tx.userId, cur);
+      }
+      if ((tx.type === 'REWARD' || tx.type === 'GIFT') && String(tx.channelLabel || '').toLowerCase().includes('daily')) {
+        rewardTodaySet.add(tx.userId);
+      }
+    }
+
+    const normalUsers = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
+    const leaderboard = normalUsers
+      .map((u) => {
+        const stats = depositMap.get(u.id) || depositMap.get(u.uid) || { amount: 0, count: 0 };
+        const unlocked = [...tiers].reverse().find(t => stats.amount >= t.minAmount) || null;
+        return {
+          id: u.id,
+          uid: u.uid || u.id,
+          fullName: u.fullName || 'FamPay User',
+          email: u.email || '',
+          todayDeposits: Number(stats.amount.toFixed(2)),
+          depositCount: stats.count,
+          unlockedTier: unlocked ? unlocked.name : null,
+          unlockedRewardInr: unlocked ? unlocked.rewardInr : 0,
+          creditedToday: rewardTodaySet.has(u.id) || rewardTodaySet.has(u.uid),
+        };
+      })
+      .filter(entry => entry.todayDeposits > 0 || entry.creditedToday)
+      .sort((a, b) => b.todayDeposits - a.todayDeposits);
+
+    return res.json({
+      success: true,
+      dateKey: todayKey,
+      config,
+      leaderboard
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.put('/api/admin/daily-rewards', requireAdminAuth, async (req, res) => {
+  try {
+    const { enabled = true, title = 'Daily Reward Ladder', tiers = [] } = req.body || {};
+    const sourceTiers = Array.isArray(tiers) && tiers.length > 0 ? tiers : DEFAULT_DAILY_REWARD_TIERS;
+    const sanitizedTiers = sourceTiers
+      .slice(0, 6)
+      .map((t, idx) => ({
+        name: String(t.name || `Tier ${idx + 1}`).trim() || `Tier ${idx + 1}`,
+        minAmount: Math.max(1, Number(t.minAmount) || 500),
+        rewardInr: Math.max(1, Number(t.rewardInr) || 10)
+      }))
+      .sort((a, b) => a.minAmount - b.minAmount);
+
+    const payload = {
+      enabled: Boolean(enabled),
+      title: String(title || 'Daily Reward Ladder').trim() || 'Daily Reward Ladder',
+      tiers: sanitizedTiers
+    };
+    await updateAppSetting('dailyRewards', payload);
+    return res.json({ success: true, message: 'Daily Rewards Leaderboard settings saved!', config: payload });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/rewards', requireAdminAuth, async (req, res) => {
   try {
     const { targetType = 'ONE', targetIdentifier = '', amount, reason = 'Admin Reward Bonus' } = req.body || {};
     const numAmount = Number(amount);
@@ -2677,7 +2809,7 @@ app.post('/api/admin/rewards', requireAdminPermission('MARKETING'), async (req, 
   }
 });
 
-app.get('/api/admin/rewards/history', requireAdminPermission('MARKETING'), async (req, res) => {
+app.get('/api/admin/rewards/history', requireAdminAuth, async (req, res) => {
   const allTxs = await getAllTransactions();
   const rewards = allTxs.filter(t => t.type === 'REWARD' || t.type === 'GIFT');
   return res.json({ success: true, rewards });

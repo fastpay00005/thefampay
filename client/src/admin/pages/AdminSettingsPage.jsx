@@ -239,7 +239,8 @@ export const AdminSettingsPage = () => {
 
       setMarketSettings(prev => ({
         ...prev,
-        ...updatedRates
+        ...updatedRates,
+        ...updatedReferral
       }));
       setSupportLinks(prev => ({
         ...prev,

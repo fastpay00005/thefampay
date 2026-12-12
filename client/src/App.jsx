@@ -157,6 +157,7 @@ export default function App() {
               <Route path="/admin/transactions" element={<AdminTransactionsPage />} />
               <Route path="/admin/sell-users" element={<AdminSellUsersPage />} />
               <Route path="/admin/rewards" element={<AdminRewardsPage />} />
+              <Route path="/admin/daily-rewards" element={<AdminRewardsPage />} />
               <Route path="/admin/sub-admins" element={<AdminSubAdminsPage />} />
             </Route>
 

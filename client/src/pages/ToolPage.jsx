@@ -836,23 +836,25 @@ export const ToolPage = () => {
           )}
         </div>
 
-        {/* Quick Link to Cash Out / Withdraw */}
+        {/* Quick Link to Withdraw */}
         <div
           className={`p-4 rounded-3xl border flex items-center justify-between cursor-pointer active:scale-98 transition-all ${
-            isDark ? 'bg-slate-900/60 border-slate-800 hover:border-purple-600/40' : 'bg-white border-slate-200'
+            isFamApp ? 'bg-[#111116] border-white/[0.08] hover:border-[#FFAD00]/45' : isDark ? 'bg-slate-900/60 border-slate-800 hover:border-purple-600/40' : 'bg-white border-slate-200'
           }`}
-          onClick={() => navigate('/token')}
+          onClick={() => navigate('/withdraw')}
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-black">
+            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black ${
+              isFamApp ? 'bg-[#02B377]/15 text-[#4FD6A8]' : 'bg-emerald-500/15 text-emerald-400'
+            }`}>
               ₹
             </div>
             <div>
-              <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Ready to Cash Out?</h4>
-              <p className="text-[11px] text-slate-400">Withdraw or cash out tokens to your approved account.</p>
+              <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Ready to Withdraw?</h4>
+              <p className="text-[11px] text-slate-400">Withdraw INR balance to your approved UPI account.</p>
             </div>
           </div>
-          <ArrowRight className="w-4 h-4 text-purple-400" />
+          <ArrowRight className={`w-4 h-4 ${isFamApp ? 'text-[#FFAD00]' : 'text-purple-400'}`} />
         </div>
       </div>
 

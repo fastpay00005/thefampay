@@ -5,9 +5,13 @@ import { WhatsAppLogo } from '../common/BrandIcons';
 import { useNavigate } from 'react-router-dom';
 
 export const ReferralHomeCard = () => {
-  const { user, isDark, isFamApp, showToast } = useApp();
+  const { user, marketSettings, isDark, isFamApp, showToast } = useApp();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
+
+  const l1Rate = Number(marketSettings?.l1Percent ?? 30);
+  const l2Rate = Number(marketSettings?.l2Percent ?? 10);
+  const l3Rate = Number(marketSettings?.l3Percent ?? 5);
 
   const refCode = user?.referralCode || user?.userCode || 'FP-INVITE';
   const inviteUrl = `${window.location.origin}/register?ref=${refCode}`;
@@ -58,7 +62,7 @@ export const ReferralHomeCard = () => {
                 <Gift className="w-3.5 h-3.5" />
               </div>
               <h3 className="text-sm font-black tracking-tight text-white">
-                Invite &amp; Earn <span className={isFamApp ? 'text-[#FFAD00]' : 'text-amber-300'}>30%</span>
+                Invite &amp; Earn <span className={isFamApp ? 'text-[#FFAD00]' : 'text-amber-300'}>{l1Rate}%</span>
               </h3>
             </div>
             <button 
@@ -75,11 +79,11 @@ export const ReferralHomeCard = () => {
             isFamApp ? 'text-[#B4B4BC]' : 'text-purple-100/85'
           }`}>
             Lifetime rewards:{' '}
-            <span className={`font-bold ${isFamApp ? 'text-[#FFAD00]' : 'text-amber-300'}`}>L1: 30%</span>
+            <span className={`font-bold ${isFamApp ? 'text-[#FFAD00]' : 'text-amber-300'}`}>L1: {l1Rate}%</span>
             <span className="mx-1.5 opacity-40">•</span>
-            <span className="text-white/90 font-semibold">L2: 10%</span>
+            <span className="text-white/90 font-semibold">L2: {l2Rate}%</span>
             <span className="mx-1.5 opacity-40">•</span>
-            <span className="text-white/90 font-semibold">L3: 5%</span>
+            <span className="text-white/90 font-semibold">L3: {l3Rate}%</span>
           </p>
 
           {/* Premium Brushed-Glass Code Strip */}

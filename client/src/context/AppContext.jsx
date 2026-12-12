@@ -111,6 +111,19 @@ export const AppProvider = ({ children }) => {
     minDepositLimit: 100,
     minWithdrawalLimit: 500,
     globalSellEnabled: true,
+    l1Percent: 30,
+    l2Percent: 10,
+    l3Percent: 5,
+    dailyRewards: {
+      enabled: true,
+      title: 'Daily Reward Ladder',
+      tiers: [
+        { name: 'Tier 1', minAmount: 500, rewardInr: 20 },
+        { name: 'Tier 2', minAmount: 2500, rewardInr: 100 },
+        { name: 'Tier 3', minAmount: 10000, rewardInr: 500 },
+        { name: 'VIP 4', minAmount: 50000, rewardInr: 5000 },
+      ],
+    },
   });
 
   // Support Links
@@ -217,8 +230,9 @@ export const AppProvider = ({ children }) => {
   const [allUsers, setAllUsers] = useState([]);
   const [adminTaskSubmissions, setAdminTaskSubmissions] = useState([]);
 
-  // Transaction History
+  // Transaction History & Sell Requests
   const [transactions, setTransactions] = useState([]);
+  const [sellRequests, setSellRequests] = useState([]);
 
   // Notifications (Live from Supabase)
   const [notifications, setNotifications] = useState([]);
@@ -251,9 +265,11 @@ export const AppProvider = ({ children }) => {
 
       if (settingsRes.status === 'fulfilled' && settingsRes.value?.success) {
         const s = settingsRes.value.settings || {};
-        if (s.rates || s.deposit_config) {
+        if (s.rates || s.deposit_config || s.referral || s.dailyRewards) {
           const r = s.rates || {};
           const dc = s.deposit_config || {};
+          const refCfg = s.referral || {};
+          const drCfg = s.dailyRewards || {};
           setMarketSettings(prev => ({
             ...prev,
             ...r,
@@ -266,6 +282,16 @@ export const AppProvider = ({ children }) => {
             defaultCommissionPercent: Number(dc.defaultCommissionPercent ?? r.defaultCommissionPercent ?? prev.defaultCommissionPercent ?? 5),
             extraBonusPercent: Number(r.extraBonusPercent ?? prev.extraBonusPercent),
             globalSellEnabled: r.globalSellEnabled !== false,
+            l1Percent: Number(refCfg.l1Percent ?? prev.l1Percent ?? 30),
+            l2Percent: Number(refCfg.l2Percent ?? prev.l2Percent ?? 10),
+            l3Percent: Number(refCfg.l3Percent ?? prev.l3Percent ?? 5),
+            dailyRewards: Array.isArray(drCfg.tiers) && drCfg.tiers.length > 0
+              ? {
+                  enabled: drCfg.enabled !== false,
+                  title: drCfg.title || 'Daily Reward Ladder',
+                  tiers: drCfg.tiers,
+                }
+              : prev.dailyRewards,
           }));
         }
         if (s.support) {
@@ -321,10 +347,11 @@ export const AppProvider = ({ children }) => {
     try {
       const token = authService.getStoredToken();
       if (!userId || !token || !token.startsWith('fp.')) return;
-      const [profileRes, txRes, notifRes] = await Promise.allSettled([
+      const [profileRes, txRes, notifRes, sellRes] = await Promise.allSettled([
         apiService.getUserProfile(userId),
         apiService.getUserTransactions(userId),
-        apiService.getUserNotifications(userId)
+        apiService.getUserNotifications(userId),
+        apiService.getMySellRequests(userId)
       ]);
 
       if (profileRes.status === 'fulfilled' && profileRes.value?.success) {
@@ -355,6 +382,10 @@ export const AppProvider = ({ children }) => {
 
       if (txRes.status === 'fulfilled' && txRes.value?.success && !window.location.pathname.startsWith('/admin')) {
         setTransactions(txRes.value.transactions || []);
+      }
+
+      if (sellRes.status === 'fulfilled' && sellRes.value?.success && !window.location.pathname.startsWith('/admin')) {
+        setSellRequests(sellRes.value.requests || []);
       }
 
       if (notifRes.status === 'fulfilled' && notifRes.value?.success) {
@@ -1175,6 +1206,7 @@ export const AppProvider = ({ children }) => {
         checkMaintenance,
         allUsers,
         transactions,
+        sellRequests,
         notifications,
         markNotificationAsRead,
         markAllNotificationsAsRead,

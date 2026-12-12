@@ -419,6 +419,18 @@ export const apiService = {
     return await safeFetchJson(`${BASE_URL}/admin/rewards/history`);
   },
 
+  async adminGetDailyRewards() {
+    return await safeFetchJson(`${BASE_URL}/admin/daily-rewards`);
+  },
+
+  async adminUpdateDailyRewards(config) {
+    return await safeFetchJson(`${BASE_URL}/admin/daily-rewards`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    });
+  },
+
   async updateSettings(settingsData) {
     return this.adminUpdateSettings(settingsData);
   },

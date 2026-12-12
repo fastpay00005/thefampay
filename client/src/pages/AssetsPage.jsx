@@ -12,26 +12,37 @@ import {
   ExternalLink,
   CircleDollarSign,
   Coins,
+  KeyRound,
   X
 } from 'lucide-react';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { GoldenBannerWatermark, TelegramLogo } from '../components/common/BrandIcons';
+import { SecurityPinModal } from '../components/common/SecurityPinModal';
+import { computeWalletBreakdown } from '../utils/balanceUtils';
 import { apiService } from '../services/apiService';
 import { useNavigate } from 'react-router-dom';
 
 export const AssetsPage = () => {
-  const { user, portfolio, transactions, isDark, isFamApp, themeTokens, showToast, refreshUserData, supportLinks } = useApp();
+  const { user, portfolio, transactions, sellRequests, marketSettings, isDark, isFamApp, themeTokens, showToast, refreshUserData, supportLinks } = useApp();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [showTgModal, setShowTgModal] = useState(false);
+  const [showPinModal, setShowPinModal] = useState(false);
   const [tgInput, setTgInput] = useState(user?.telegramHandle || '');
   const [savingTg, setSavingTg] = useState(false);
 
   // Clean 5-digit User ID (no duplicate ID / W33 prefix)
   const rawDigits = String(user?.uid || user?.id || '10089').replace(/\D/g, '');
   const shortUserId = (rawDigits.slice(-5) || '10089').padStart(5, '0');
-  const pendingHoldInr = Number(user?.pendingBalance || 0);
-  const pendingTxCount = (transactions || []).filter(t => t.status === 'PENDING').length;
+  const {
+    spendableBalance: inrBal,
+    inTransactionTotal: pendingHoldInr,
+    pendingOrderCount: pendingTxCount,
+  } = computeWalletBreakdown({ user, portfolio, transactions, sellRequests });
+
+  const l1Rate = Number(marketSettings?.l1Percent ?? 30);
+  const l2Rate = Number(marketSettings?.l2Percent ?? 10);
+  const l3Rate = Number(marketSettings?.l3Percent ?? 5);
 
   const copyIdentity = () => {
     navigator.clipboard.writeText(shortUserId);
@@ -63,7 +74,6 @@ export const AssetsPage = () => {
     }
   };
 
-  const inrBal = Number(user?.inrBalance ?? portfolio?.inrBalance ?? 0);
   const tokenBal = Number(user?.tokenBalance ?? portfolio?.tokenBalance ?? 0);
   const totalEarnings = Number(user?.referralEarnings ?? portfolio?.totalEarnings ?? 0);
 
@@ -129,15 +139,15 @@ export const AssetsPage = () => {
             </div>
           </div>
 
-          {/* Pending Hold / Pending Transactions Strip */}
+          {/* In Transaction / Pending Orders Strip */}
           {(pendingHoldInr > 0 || pendingTxCount > 0) && (
             <button
               type="button"
-              onClick={() => navigate('/history')}
+              onClick={() => navigate('/token')}
               className="mt-3 w-full px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-between text-xs text-amber-200 active:scale-[0.99] relative z-10"
             >
               <span className="font-bold">
-                Pending Hold: ₹{pendingHoldInr.toLocaleString('en-IN')} • {pendingTxCount} Pending Tx
+                In Transaction: ₹{pendingHoldInr.toLocaleString('en-IN')} • {pendingTxCount} Pending {pendingTxCount === 1 ? 'Order' : 'Orders'}
               </span>
               <span className="font-black underline">View →</span>
             </button>
@@ -204,15 +214,15 @@ export const AssetsPage = () => {
           </button>
 
           <button
-            onClick={() => navigate('/token?tab=sell')}
+            onClick={() => setShowPinModal(true)}
             className={`p-3 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-              isFamApp ? 'bg-[#111116] border-white/[0.08] hover:border-orange-400/50 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
+              isFamApp ? 'bg-[#111116] border-white/[0.08] hover:border-purple-400/50 text-white' : isDark ? 'bg-slate-900/80 border-slate-800 hover:border-purple-600/40 text-slate-100' : 'bg-white border-slate-200 shadow-sm text-slate-900'
             }`}
           >
             <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 flex items-center justify-center font-black border border-emerald-500/25">
-              <RefreshCw className="w-4 h-4" />
+              <KeyRound className="w-4 h-4" />
             </div>
-            <span className="text-[11px] font-black">Cash Out</span>
+            <span className="text-[11px] font-black whitespace-nowrap">Security PIN</span>
           </button>
 
           <button
@@ -279,7 +289,7 @@ export const AssetsPage = () => {
                 </div>
                 <div>
                   <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Full Transaction Ledger</h4>
-                  <p className="text-[10px] text-slate-400">All deposits, cash outs, rewards &amp; quota entries</p>
+                  <p className="text-[10px] text-slate-400">All deposits, sell orders, withdrawals &amp; rewards</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -295,7 +305,7 @@ export const AssetsPage = () => {
                 </div>
                 <div>
                   <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Team Commissions</h4>
-                  <p className="text-[10px] text-slate-400">30% / 10% / 5% multi-tier downline earnings</p>
+                  <p className="text-[10px] text-slate-400">{l1Rate}% / {l2Rate}% / {l3Rate}% multi-tier downline earnings</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -409,6 +419,8 @@ export const AssetsPage = () => {
           </div>
         </div>
       )}
+
+      <SecurityPinModal isOpen={showPinModal} onClose={() => setShowPinModal(false)} />
 
     </AppShell>
   );

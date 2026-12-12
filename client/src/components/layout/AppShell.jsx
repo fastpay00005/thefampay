@@ -181,10 +181,10 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                       ? 'rounded-2xl bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white hover:brightness-110 shadow-purple-900/30'
                       : 'rounded-2xl bg-gradient-to-r from-[#6D28D9] to-[#5B21B6] text-white hover:brightness-110 shadow-purple-600/20'
                   }`}
-                  title="Token & Cash Out"
+                  title="Sell Orders"
                 >
                   <Coins className="w-3.5 h-3.5" />
-                  <span>Token</span>
+                  <span>Orders</span>
                 </button>
 
                 <button

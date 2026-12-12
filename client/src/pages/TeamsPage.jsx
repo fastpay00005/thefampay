@@ -8,7 +8,7 @@ import {
 import { TelegramLogo, WhatsAppLogo } from '../components/common/BrandIcons';
 
 export const TeamsPage = () => {
-  const { user, isDark, isFamApp, themeTokens, showToast } = useApp();
+  const { user, marketSettings, isDark, isFamApp, themeTokens, showToast } = useApp();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -80,11 +80,15 @@ export const TeamsPage = () => {
     ? refData.members 
     : refData.members.filter(m => m.level === Number(selectedTier));
 
+  const l1Rate = Number(refData?.rates?.l1Percent ?? marketSettings?.l1Percent ?? 30);
+  const l2Rate = Number(refData?.rates?.l2Percent ?? marketSettings?.l2Percent ?? 10);
+  const l3Rate = Number(refData?.rates?.l3Percent ?? marketSettings?.l3Percent ?? 5);
+
   const tierCards = [
     {
       id: '1',
       title: 'Level 1 (Direct)',
-      rate: '30%',
+      rate: `${l1Rate}%`,
       count: refData.l1Count || 0,
       earnings: refData.l1Earnings || 0,
       Icon: Crown,
@@ -95,7 +99,7 @@ export const TeamsPage = () => {
     {
       id: '2',
       title: 'Level 2',
-      rate: '10%',
+      rate: `${l2Rate}%`,
       count: refData.l2Count || 0,
       earnings: refData.l2Earnings || 0,
       Icon: Users,
@@ -106,7 +110,7 @@ export const TeamsPage = () => {
     {
       id: '3',
       title: 'Level 3',
-      rate: '5%',
+      rate: `${l3Rate}%`,
       count: refData.l3Count || 0,
       earnings: refData.l3Earnings || 0,
       Icon: Layers,
@@ -147,7 +151,7 @@ export const TeamsPage = () => {
               Invite Friends, Earn 3-Tier Commissions
             </h2>
             <p className={`text-xs mt-1 font-medium leading-relaxed ${isFamApp ? 'text-[#A1A1AA]' : 'text-purple-100/90'}`}>
-              Earn lifetime commission on every downline INR deposit: 30% direct, 10% tier-2, and 5% tier-3.
+              Earn lifetime commission on every downline INR deposit: {l1Rate}% direct, {l2Rate}% tier-2, and {l3Rate}% tier-3.
             </p>
 
             <div className={`grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t ${isFamApp ? 'border-white/[0.08]' : 'border-white/15'}`}>
@@ -296,9 +300,9 @@ export const TeamsPage = () => {
           <div className="grid grid-cols-4 gap-1.5 text-xs font-bold">
             {[
               { id: 'ALL', label: `All (${refData.totalCount})` },
-              { id: '1', label: `L1 • 30% (${refData.l1Count})` },
-              { id: '2', label: `L2 • 10% (${refData.l2Count})` },
-              { id: '3', label: `L3 • 5% (${refData.l3Count})` }
+              { id: '1', label: `L1 • ${l1Rate}% (${refData.l1Count})` },
+              { id: '2', label: `L2 • ${l2Rate}% (${refData.l2Count})` },
+              { id: '3', label: `L3 • ${l3Rate}% (${refData.l3Count})` }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -418,7 +422,7 @@ export const TeamsPage = () => {
                 step: '3',
                 Icon: Gift,
                 title: 'Instant Commission:',
-                desc: '30% from Level 1, 10% from Level 2, and 5% from Level 3 credits automatically!',
+                desc: `${l1Rate}% from Level 1, ${l2Rate}% from Level 2, and ${l3Rate}% from Level 3 credits automatically!`,
               },
             ].map((row) => {
               const RowIcon = row.Icon;

@@ -1,12 +1,20 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { computeWalletBreakdown } from '../../utils/balanceUtils';
 import { Eye, EyeOff, ArrowDownLeft, RefreshCw, Wifi } from 'lucide-react';
 
 export const BalanceCard = () => {
-  const { portfolio, marketSettings, isDark, isFamApp } = useApp();
+  const { user, portfolio, transactions, sellRequests, isDark, isFamApp } = useApp();
   const navigate = useNavigate();
   const [showBalance, setShowBalance] = useState(true);
+
+  const { fullWalletBalance } = computeWalletBreakdown({
+    user,
+    portfolio,
+    transactions,
+    sellRequests,
+  });
 
   return (
     <div className="px-4 py-2">
@@ -81,10 +89,10 @@ export const BalanceCard = () => {
             </div>
           </div>
 
-          {/* Big Amount + Numberless FamX Tag */}
-          <div className="mt-2 mb-4 flex items-end justify-between gap-2">
+          {/* Big Full Amount + Numberless FamX Tag */}
+          <div className="mt-2.5 mb-5 flex items-end justify-between gap-2">
             <h1 className="text-3xl sm:text-[34px] font-black tracking-tight tabular-nums font-sans text-white">
-              {showBalance ? `₹${Number(portfolio.inrBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••••'}
+              {showBalance ? `₹${fullWalletBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '••••••••'}
             </h1>
             {isFamApp && (
               <span className="text-[10px] font-mono font-bold tracking-widest text-white/35 pb-1 shrink-0">
@@ -94,7 +102,7 @@ export const BalanceCard = () => {
           </div>
 
           {/* Dual Action Buttons right inside Balance Card */}
-          <div className="grid grid-cols-2 gap-2.5 mb-3.5">
+          <div className="grid grid-cols-2 gap-2.5">
             <button
               onClick={() => navigate('/deposit')}
               className={`w-full py-2.5 px-3 font-black text-xs flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
@@ -108,7 +116,7 @@ export const BalanceCard = () => {
             </button>
 
             <button
-              onClick={() => navigate('/token?tab=sell')}
+              onClick={() => navigate('/token')}
               className={`w-full py-2.5 px-3 font-black text-xs flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all ${
                 isFamApp
                   ? 'rounded-full bg-[#0E1915] hover:bg-[#13241E] text-[#4FD6A8] border border-[#02B377]/45 shadow-[inset_0_1px_0_rgba(79,214,168,0.12)]'
@@ -119,27 +127,6 @@ export const BalanceCard = () => {
               <span>Start Sell</span>
             </button>
           </div>
-
-          {/* Sub-Footer: Token Holdings + Live Commission & USDT Rate */}
-          <div className={`pt-2.5 border-t space-y-1.5 text-xs ${
-            isFamApp ? 'border-white/[0.08]' : 'border-white/15'
-          }`}>
-            <div className="flex items-center justify-between">
-              <span className={`text-[11px] font-semibold ${isFamApp ? 'text-[#A1A1AA]' : 'text-purple-200'}`}>Token Holdings</span>
-              <span className="font-mono font-black text-white">
-                {Number(portfolio.tokenBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })} FPT
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[11px]">
-              <span className={isFamApp ? 'text-[#A1A1AA]' : 'text-purple-200'}>
-                Commission: <strong className={isFamApp ? 'text-[#02B377]' : 'text-[#4FD6A8]'}>{Number(marketSettings?.defaultCommissionPercent ?? marketSettings?.extraBonusPercent ?? 5)}%</strong>
-              </span>
-              <span className={isFamApp ? 'text-[#A1A1AA]' : 'text-purple-200'}>
-                USDT: <strong className="text-white font-mono">₹{Number(marketSettings?.usdtInrRate || 88.5).toFixed(2)}</strong> • App: <strong className="text-[#FFAD00] font-mono">₹{Number(marketSettings?.appRate || 100).toFixed(0)}</strong>
-              </span>
-            </div>
-          </div>
-
         </div>
       </div>
     </div>

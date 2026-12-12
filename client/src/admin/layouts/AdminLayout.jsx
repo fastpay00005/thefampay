@@ -150,7 +150,7 @@ export const AdminLayout = ({ children }) => {
     if (path === '/admin/settings') return { title: 'Settings', desc: 'Rates, commission, theme, 2FA & support links' };
     if (path === '/admin/transactions') return { title: 'Transactions', desc: 'Complete history of settled transactions' };
     if (path === '/admin/sell-users') return { title: 'Sell Access', desc: 'Enable or pause Cash Out access for users' };
-    if (path === '/admin/rewards') return { title: 'Rewards', desc: 'Send instant INR rewards to users' };
+    if (path === '/admin/rewards' || path === '/admin/daily-rewards') return { title: 'Daily Rewards & Leaderboard', desc: 'Daily deposit tiers, live leaderboard & instant INR rewards' };
     if (path === '/admin/sub-admins') return { title: 'Team & Roles', desc: 'Manage sub-admins & access permissions' };
     return { title: 'Admin Panel', desc: `${currentAppName} Management` };
   };
@@ -227,7 +227,7 @@ export const AdminLayout = ({ children }) => {
     {
       title: 'SYSTEM',
       items: [
-        { to: '/admin/rewards', icon: Gift, iconTone: 'text-pink-500 bg-pink-500/12', label: 'Rewards', isActive: isNavActive('/admin/rewards'), show: hasPerm('MARKETING') },
+        { to: '/admin/rewards', icon: Gift, iconTone: 'text-pink-500 bg-pink-500/12', label: 'Daily Rewards & Leaderboard', isActive: isNavActive('/admin/rewards') || isNavActive('/admin/daily-rewards'), show: true },
         { to: '/admin/spin', icon: Sparkles, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Lucky Spin', isActive: isNavActive('/admin/spin'), show: hasPerm('FULL') },
         { to: '/admin/banners', icon: Megaphone, iconTone: 'text-indigo-500 bg-indigo-500/12', label: 'Banners', isActive: isNavActive('/admin/banners'), show: hasPerm('MARKETING') },
         { to: '/admin/maintenance', icon: Wrench, iconTone: 'text-rose-500 bg-rose-500/12', label: 'Maintenance', isActive: isNavActive('/admin/maintenance'), show: hasPerm('FULL') },

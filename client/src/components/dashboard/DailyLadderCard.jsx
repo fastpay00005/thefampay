@@ -2,11 +2,56 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Clock, Flame, Check } from 'lucide-react';
 
+const DEFAULT_TIERS = [
+  { name: 'Tier 1', minAmount: 500, rewardInr: 20 },
+  { name: 'Tier 2', minAmount: 2500, rewardInr: 100 },
+  { name: 'Tier 3', minAmount: 10000, rewardInr: 500 },
+  { name: 'VIP 4', minAmount: 50000, rewardInr: 5000 },
+];
+
+const TIER_PALETTE = [
+  {
+    lightBg: 'bg-[#FFFBEB] border-2 border-[#FDE68A] shadow-xs',
+    darkBg: 'bg-[#221A0F] border border-amber-900/60',
+    lightText: 'text-amber-700',
+    darkText: 'text-amber-300',
+  },
+  {
+    lightBg: 'bg-[#FFF7ED] border-2 border-[#FED7AA] shadow-xs',
+    darkBg: 'bg-[#24150E] border border-orange-900/60',
+    lightText: 'text-orange-700',
+    darkText: 'text-orange-300',
+  },
+  {
+    lightBg: 'bg-[#FAF5FF] border-2 border-[#E9D5FF] shadow-xs',
+    darkBg: 'bg-[#1D1130] border border-purple-900/60',
+    lightText: 'text-purple-700',
+    darkText: 'text-purple-300',
+  },
+  {
+    lightBg: 'bg-gradient-to-b from-[#FEFCE8] to-[#FEF3C7] border-2 border-[#FCD34D] shadow-xs',
+    darkBg: 'bg-gradient-to-b from-[#2B1D0B] to-[#1C1408] border-2 border-amber-500/50',
+    lightText: 'text-amber-800',
+    darkText: 'text-amber-200',
+  },
+];
+
+function formatCompactTarget(val) {
+  const num = Number(val || 0);
+  if (num >= 1000) {
+    const k = num / 1000;
+    return `₹${Number.isInteger(k) ? k : k.toFixed(1)}K`;
+  }
+  return `₹${num.toLocaleString('en-IN')}`;
+}
+
 export const DailyLadderCard = () => {
-  const { transactions = [], isDark, isFamApp, themeTokens } = useApp();
+  const { transactions = [], marketSettings, isDark, isFamApp, themeTokens } = useApp();
   const [secondsUntilMidnight, setSecondsUntilMidnight] = useState(0);
 
-  // Calculate seconds to midnight
+  const dailyCfg = marketSettings?.dailyRewards;
+  const isEnabled = dailyCfg?.enabled !== false;
+
   useEffect(() => {
     const calcMidnight = () => {
       const now = new Date();
@@ -46,52 +91,33 @@ export const DailyLadderCard = () => {
     }, 0);
   }, [transactions]);
 
-  const targetNextTier = todayDeposits >= 10000 ? 50000 : todayDeposits >= 2500 ? 10000 : todayDeposits >= 500 ? 2500 : 500;
-  const progressPercent = Math.min(100, Math.round((todayDeposits / targetNextTier) * 100));
+  const rawTiers = Array.isArray(dailyCfg?.tiers) && dailyCfg.tiers.length > 0 ? dailyCfg.tiers : DEFAULT_TIERS;
+  const tiers = useMemo(() => {
+    return [...rawTiers]
+      .map((t, idx) => {
+        const pal = TIER_PALETTE[idx % TIER_PALETTE.length];
+        return {
+          name: t.name || `Tier ${idx + 1}`,
+          minAmount: Number(t.minAmount || 0),
+          target: formatCompactTarget(t.minAmount),
+          reward: `+₹${Number(t.rewardInr || 0).toLocaleString('en-IN')}`,
+          lightBg: pal.lightBg,
+          darkBg: pal.darkBg,
+          textColor: isDark ? pal.darkText : pal.lightText,
+        };
+      })
+      .sort((a, b) => a.minAmount - b.minAmount);
+  }, [rawTiers, isDark]);
 
-  const tiers = [
-    {
-      name: 'Tier 1',
-      minAmount: 500,
-      target: '₹500',
-      reward: '+₹20',
-      lightBg: 'bg-[#FFFBEB] border-2 border-[#FDE68A] shadow-xs',
-      darkBg: 'bg-[#221A0F] border border-amber-900/60',
-      textColor: isDark ? 'text-amber-300' : 'text-amber-700',
-    },
-    {
-      name: 'Tier 2',
-      minAmount: 2500,
-      target: '₹2.5K',
-      reward: '+₹100',
-      lightBg: 'bg-[#FFF7ED] border-2 border-[#FED7AA] shadow-xs',
-      darkBg: 'bg-[#24150E] border border-orange-900/60',
-      textColor: isDark ? 'text-orange-300' : 'text-orange-700',
-    },
-    {
-      name: 'Tier 3',
-      minAmount: 10000,
-      target: '₹10K',
-      reward: '+₹500',
-      lightBg: 'bg-[#FAF5FF] border-2 border-[#E9D5FF] shadow-xs',
-      darkBg: 'bg-[#1D1130] border border-purple-900/60',
-      textColor: isDark ? 'text-purple-300' : 'text-purple-700',
-    },
-    {
-      name: 'VIP 4',
-      minAmount: 50000,
-      target: '₹50K',
-      reward: '+₹5,000',
-      lightBg: 'bg-gradient-to-b from-[#FEFCE8] to-[#FEF3C7] border-2 border-[#FCD34D] shadow-xs',
-      darkBg: 'bg-gradient-to-b from-[#2B1D0B] to-[#1C1408] border-2 border-amber-500/50',
-      textColor: isDark ? 'text-amber-200' : 'text-amber-800',
-    },
-  ];
+  if (!isEnabled) return null;
+
+  const nextUnreached = tiers.find((t) => todayDeposits < t.minAmount);
+  const targetNextTier = nextUnreached ? nextUnreached.minAmount : (tiers[tiers.length - 1]?.minAmount || 50000);
+  const progressPercent = Math.min(100, Math.round((todayDeposits / Math.max(1, targetNextTier)) * 100));
 
   return (
     <div className="px-4 py-1.5">
       <div className={`p-4 rounded-3xl border relative overflow-hidden transition-all duration-150 ${themeTokens.card}`}>
-        
         {/* Header with Live Midnight Countdown */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -103,11 +129,10 @@ export const DailyLadderCard = () => {
             <h3 className={`text-sm font-black tracking-tight ${
               isDark ? 'text-white' : 'text-slate-900'
             }`}>
-              Daily Reward Ladder
+              {dailyCfg?.title || 'Daily Reward Ladder'}
             </h3>
           </div>
 
-          {/* Midnight Countdown Pill */}
           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-black ${
             isFamApp
               ? 'bg-[#FFAD00]/12 border-[#FFAD00]/30 text-[#FFAD00]'
@@ -144,11 +169,11 @@ export const DailyLadderCard = () => {
 
         {/* Tiers Ladder Visual */}
         <div className={`grid grid-cols-4 gap-1.5 sm:gap-2 pt-3 border-t text-center ${isFamApp ? 'border-[#303033]' : 'border-slate-100 dark:border-slate-800'}`}>
-          {tiers.map((t, idx) => {
+          {tiers.slice(0, 4).map((t, idx) => {
             const unlocked = todayDeposits >= t.minAmount;
             return (
               <div 
-                key={t.name}
+                key={t.name + idx}
                 className={`py-2 px-1 sm:p-2.5 rounded-2xl border transition-all overflow-hidden relative ${
                   unlocked
                     ? isFamApp
@@ -157,7 +182,7 @@ export const DailyLadderCard = () => {
                       ? 'bg-emerald-950/40 border-emerald-500/50'
                       : 'bg-emerald-50 border-2 border-emerald-300 shadow-xs'
                     : isFamApp
-                      ? idx === 3
+                      ? idx === tiers.length - 1
                         ? 'bg-gradient-to-b from-[#2A1F0B] to-[#131008] border-[#FFAD00]/50 shadow-[0_0_16px_rgba(255,173,0,0.12)]'
                         : 'bg-[#0B0B0F] border-white/[0.08]'
                       : isDark ? t.darkBg : t.lightBg
@@ -183,7 +208,6 @@ export const DailyLadderCard = () => {
             );
           })}
         </div>
-
       </div>
     </div>
   );

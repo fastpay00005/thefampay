@@ -176,6 +176,21 @@ let dbState = {
       usdtInrRate: 88.50,
       extraBonusPercent: 2
     },
+    referral: {
+      l1Percent: 30,
+      l2Percent: 10,
+      l3Percent: 5
+    },
+    dailyRewards: {
+      enabled: true,
+      title: 'Daily Reward Ladder',
+      tiers: [
+        { name: 'Tier 1', minAmount: 500, rewardInr: 20 },
+        { name: 'Tier 2', minAmount: 2500, rewardInr: 100 },
+        { name: 'Tier 3', minAmount: 10000, rewardInr: 500 },
+        { name: 'VIP 4', minAmount: 50000, rewardInr: 5000 }
+      ]
+    },
     support: {
       telegramGroup: 'https://t.me/thefampayofficial',
       telegramChannel: 'https://t.me/thefampaychannel',
