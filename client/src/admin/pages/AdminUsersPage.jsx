@@ -79,7 +79,10 @@ export const AdminUsersPage = () => {
     loadAdminData();
   }, [loadAdminData]);
 
-  const regularUsers = allUsers.filter(u => u.role !== 'ADMIN');
+  const regularUsers = allUsers.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
+  const totalWalletInr = regularUsers.reduce((s, u) => s + (Number(u.inrBalance) || 0), 0);
+  const totalPendingInr = regularUsers.reduce((s, u) => s + (Number(u.pendingBalance) || 0), 0);
+  const totalWalletUsdt = regularUsers.reduce((s, u) => s + (Number(u.usdtBalance) || 0), 0);
 
   const filtered = regularUsers.filter(u => {
     const term = searchTerm.toLowerCase();
@@ -174,6 +177,26 @@ export const AdminUsersPage = () => {
             }`}
           />
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+        </div>
+      </div>
+
+      {/* User Portfolio KPI Summary */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={`p-3.5 rounded-2xl border ${cardStyle}`}>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Registered Members</span>
+          <span className="text-lg font-black tabular-nums mt-0.5 block">{regularUsers.length}</span>
+        </div>
+        <div className={`p-3.5 rounded-2xl border ${cardStyle}`}>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Wallet INR</span>
+          <span className="text-lg font-black text-emerald-500 tabular-nums mt-0.5 block">₹{totalWalletInr.toLocaleString('en-IN')}</span>
+        </div>
+        <div className={`p-3.5 rounded-2xl border ${cardStyle}`}>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Pending Hold</span>
+          <span className="text-lg font-black text-amber-500 tabular-nums mt-0.5 block">₹{totalPendingInr.toLocaleString('en-IN')}</span>
+        </div>
+        <div className={`p-3.5 rounded-2xl border ${cardStyle}`}>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Wallet USDT</span>
+          <span className="text-lg font-black text-blue-500 tabular-nums mt-0.5 block">${totalWalletUsdt.toLocaleString('en-IN')}</span>
         </div>
       </div>
 
@@ -278,6 +301,33 @@ export const AdminUsersPage = () => {
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Edit Balance</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHoldUser(u);
+                    setHoldAction('HOLD');
+                    setHoldAmount('500');
+                  }}
+                  className={`flex-1 py-1.5 px-3 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                    isDark ? 'border-amber-500/30 bg-amber-500/10 text-amber-400' : 'border-amber-200 bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  <Clock className="w-3 h-3" />
+                  <span>Pending Hold</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenTeamModal(u)}
+                  className={`flex-1 py-1.5 px-3 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all ${
+                    isDark ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400' : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                  }`}
+                >
+                  <Users className="w-3 h-3" />
+                  <span>View Team</span>
                 </button>
               </div>
 

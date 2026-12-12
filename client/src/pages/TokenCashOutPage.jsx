@@ -277,9 +277,7 @@ export const TokenCashOutPage = () => {
         {activeTab === 'buy' && (
           <div className="space-y-4 animate-in fade-in">
             {/* How It Works Explainer */}
-            <div className={`p-5 rounded-3xl border space-y-3 ${
-              isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-            }`}>
+            <div className={`p-5 rounded-3xl border space-y-3 ${themeTokens.card}`}>
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center font-black">
                   <Coins className="w-4 h-4" />
@@ -294,25 +292,25 @@ export const TokenCashOutPage = () => {
                 </div>
               </div>
 
-              <p className="text-xs text-slate-300 leading-relaxed font-medium">
+              <p className={`text-xs leading-relaxed font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                 Tokens are credited automatically to your wallet as soon as your INR deposit is verified.
                 You get <strong>100% Available Balance</strong> to trade or withdraw, PLUS <strong>Tokens (Deposit ÷ ₹{tokenRate.toFixed(2)})</strong> added directly to your portfolio!
               </p>
 
               {/* Calculator Preview */}
-              <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2 mt-2">
+              <div className={`p-3.5 rounded-2xl border space-y-2 mt-2 ${themeTokens.subBox}`}>
                 <div className="flex justify-between items-center text-xs">
                   <span className="text-slate-400 font-bold">Try Calculator Amount (₹):</span>
                   <input
                     type="number"
                     value={buyCalcAmount}
                     onChange={(e) => setBuyCalcAmount(e.target.value)}
-                    className="w-24 text-right px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-black text-white focus:outline-none"
+                    className={`w-24 text-right px-2 py-1 rounded-lg border text-xs font-black focus:outline-none ${themeTokens.input}`}
                   />
                 </div>
-                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                  <span className="text-purple-300 font-semibold">Tokens Generated:</span>
-                  <span className="font-black text-emerald-400 text-sm">
+                <div className={`pt-2 border-t flex items-center justify-between text-xs ${themeTokens.divider}`}>
+                  <span className={`font-semibold ${themeTokens.accentText}`}>Tokens Generated:</span>
+                  <span className={`font-black text-sm ${themeTokens.positiveText}`}>
                     {tokenRate > 0 ? (Number(buyCalcAmount || 0) / tokenRate).toFixed(2) : 0} TKN
                   </span>
                 </div>
@@ -335,13 +333,11 @@ export const TokenCashOutPage = () => {
                   <div
                     key={pkg.inr}
                     onClick={() => navigate('/deposit')}
-                    className={`p-3.5 rounded-2xl border cursor-pointer active:scale-95 transition-all group ${
-                      isDark ? 'bg-slate-900/60 border-slate-800 hover:border-emerald-500/50' : 'bg-white border-slate-200 shadow-sm hover:border-emerald-500'
-                    }`}
+                    className={`p-3.5 rounded-2xl border cursor-pointer transition-all group ${themeTokens.cardInteractive}`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-black text-sm text-white">₹{pkg.inr}</span>
-                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">
+                      <span className={`font-black text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>₹{pkg.inr.toLocaleString('en-IN')}</span>
+                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500">
                         {pkg.bonus}
                       </span>
                     </div>
@@ -356,7 +352,9 @@ export const TokenCashOutPage = () => {
               <button
                 type="button"
                 onClick={() => navigate('/deposit')}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-black text-xs shadow-xl shadow-emerald-600/30 active:scale-95 transition-all flex items-center justify-center gap-2 mt-3 cursor-pointer"
+                className={`w-full py-3.5 text-xs active:scale-95 transition-all flex items-center justify-center gap-2 mt-3 cursor-pointer ${
+                  isFamApp ? `rounded-full ${themeTokens.primaryBtn}` : 'rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-black shadow-xl shadow-emerald-600/30'
+                }`}
               >
                 <span>Proceed to Deposit Packages</span>
                 <ChevronRight className="w-4 h-4" />
@@ -392,14 +390,12 @@ export const TokenCashOutPage = () => {
         ) : null}
 
         {/* 3. Cash Out Action Form */}
-        <div className={`p-5 rounded-3xl border space-y-4 ${
-          isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-        }`}>
+        <div className={`p-5 rounded-3xl border space-y-4 ${themeTokens.card}`}>
           <div className="flex items-center justify-between">
             <h2 className={`text-sm font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
               Instant Cash Out / Sell
             </h2>
-            <span className="text-[11px] text-purple-400 font-bold">24/7 IMPS/UPI Payout</span>
+            <span className={`text-[11px] font-bold ${themeTokens.accentText}`}>24/7 IMPS/UPI Payout</span>
           </div>
 
           <form onSubmit={handleCashOutClick} className="space-y-4">
@@ -408,25 +404,42 @@ export const TokenCashOutPage = () => {
                 <span>Amount to Cash Out (INR)</span>
                 <span 
                   onClick={() => setInrCashOutAmount(availableBal.toString())}
-                  className="text-purple-400 cursor-pointer hover:underline"
+                  className={`${themeTokens.accentText} cursor-pointer hover:underline font-black`}
                 >
-                  MAX: ₹{availableBal}
+                  MAX: ₹{availableBal.toLocaleString('en-IN')}
                 </span>
               </div>
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-black text-base">₹</span>
                 <input
                   type="number"
-                  min="100"
+                  min={minSellLimit > 0 ? minSellLimit : 100}
                   step="1"
                   required
-                  placeholder="Enter amount (min ₹100)"
+                  placeholder={`Enter amount (min ₹${minSellLimit || 100})`}
                   value={inrCashOutAmount}
                   onChange={(e) => setInrCashOutAmount(e.target.value)}
-                  className={`w-full pl-8 pr-4 py-3 rounded-2xl text-sm font-black outline-none border transition-all ${
-                    isDark ? 'bg-slate-950/80 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
-                  }`}
+                  className={`w-full pl-8 pr-4 py-3 rounded-2xl text-sm font-black outline-none border transition-all ${themeTokens.input}`}
                 />
+              </div>
+              <div className="grid grid-cols-4 gap-1.5 mt-2">
+                {[500, 1000, 2500].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setInrCashOutAmount(String(amt))}
+                    className={`py-1.5 rounded-xl border text-[11px] font-black transition-all active:scale-95 ${themeTokens.subBox}`}
+                  >
+                    ₹{amt.toLocaleString('en-IN')}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setInrCashOutAmount(String(availableBal))}
+                  className={`py-1.5 rounded-xl border text-[11px] font-black transition-all active:scale-95 ${themeTokens.accentBadge}`}
+                >
+                  MAX
+                </button>
               </div>
             </div>
 
@@ -439,13 +452,15 @@ export const TokenCashOutPage = () => {
                 <select
                   value={selectedAccountId}
                   onChange={(e) => setSelectedAccountId(e.target.value)}
-                  className={`w-full px-4 py-3 rounded-2xl text-xs font-bold outline-none border ${
-                    isDark ? 'bg-slate-950/80 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
+                  className={`w-full px-4 py-3 rounded-2xl text-xs font-bold outline-none border ${themeTokens.input}`}
                 >
                   {userAccounts.map(a => (
                     <option key={a.id} value={a.id}>
-                      {a.accountType === 'UPI' ? `UPI: ${a.upiId} (${a.holderName})` : `Bank: ••${a.accountNumber?.slice(-4)} (${a.holderName})`} {a.isPrimary ? '★ Primary' : ''}
+                      {a.accountType === 'UPI_BUSINESS'
+                        ? `Business UPI: ${a.upiId} (${a.merchantName || a.holderName})`
+                        : a.accountType === 'UPI'
+                        ? `UPI: ${a.upiId} (${a.holderName})`
+                        : `Bank: ••${a.accountNumber?.slice(-4)} (${a.holderName})`} {a.isPrimary ? '★ Primary' : ''}
                     </option>
                   ))}
                 </select>
@@ -455,7 +470,9 @@ export const TokenCashOutPage = () => {
             <button
               type="submit"
               disabled={submitting || availableBal <= 0 || userAccounts.length === 0}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-black text-sm shadow-xl shadow-emerald-600/25 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className={`w-full py-3.5 text-sm active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2 ${
+                isFamApp ? `rounded-full ${themeTokens.primaryBtn}` : 'rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-black shadow-xl shadow-emerald-600/25'
+              }`}
             >
               <RefreshCw className="w-4 h-4" />
               {submitting ? 'Processing...' : 'Cash Out to Account'}
@@ -474,9 +491,7 @@ export const TokenCashOutPage = () => {
               Loading requests...
             </div>
           ) : sellRequests.length === 0 ? (
-            <div className={`p-6 rounded-3xl border text-center ${
-              isDark ? 'bg-slate-900/40 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
-            }`}>
+            <div className={`p-6 rounded-3xl border text-center ${themeTokens.subBox}`}>
               <p className="text-xs font-semibold">No cash out requests yet.</p>
             </div>
           ) : (
@@ -489,14 +504,12 @@ export const TokenCashOutPage = () => {
                 return (
                   <div
                     key={req.id}
-                    className={`p-4 rounded-2xl border flex items-center justify-between ${
-                      isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
-                    }`}
+                    className={`p-4 rounded-2xl border flex items-center justify-between ${themeTokens.card}`}
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-black text-sm text-white">
-                          ₹{req.inrAmount}
+                        <span className={`font-black text-sm tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                          ₹{Number(req.inrAmount || 0).toLocaleString('en-IN')}
                         </span>
                         <span className="text-[10px] text-slate-400 font-mono">
                           {req.id}
@@ -548,10 +561,8 @@ export const TokenCashOutPage = () => {
   {/* 4-Digit Security PIN Modal */}
       {showPinModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-xs rounded-3xl p-6 border shadow-2xl ${
-            isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/20 text-purple-400 flex items-center justify-center mx-auto mb-3">
+          <div className={`w-full max-w-xs rounded-3xl p-6 border shadow-2xl ${themeTokens.modalBg}`}>
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 ${themeTokens.accentIconBox}`}>
               <Lock className="w-6 h-6" />
             </div>
 
@@ -569,21 +580,21 @@ export const TokenCashOutPage = () => {
                 placeholder="••••"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                className="w-full text-center tracking-[12px] text-2xl font-black py-3 rounded-2xl bg-slate-950 border border-slate-800 text-white focus:border-purple-500 outline-none"
+                className={`w-full text-center tracking-[12px] text-2xl font-black py-3 rounded-2xl border outline-none ${themeTokens.input}`}
               />
 
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setShowPinModal(false)}
-                  className="flex-1 py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className={`flex-1 py-3 rounded-2xl font-bold text-xs ${themeTokens.secondaryBtn}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={verifyingPin}
-                  className="flex-1 py-3 rounded-2xl bg-purple-600 text-white font-black text-xs shadow-lg shadow-purple-600/30 active:scale-95 transition-all disabled:opacity-50"
+                  className={`flex-1 py-3 rounded-2xl font-black text-xs active:scale-95 transition-all disabled:opacity-50 ${themeTokens.primaryBtn}`}
                 >
                   {verifyingPin ? 'Verifying...' : 'Authorize'}
                 </button>

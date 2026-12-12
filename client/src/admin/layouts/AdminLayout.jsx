@@ -111,7 +111,7 @@ export const AdminLayout = ({ children }) => {
 
   const pendingDepositsCount = transactions.filter(t => t.type === 'DEPOSIT' && t.status === 'PENDING').length;
   const pendingWithdrawalsCount = transactions.filter(t => t.type === 'WITHDRAWAL' && t.status === 'PENDING').length;
-  const realUsersCount = allUsers.filter(u => u.role !== 'ADMIN').length;
+  const realUsersCount = allUsers.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role)).length;
 
   // Accurate active state helper (distinguishes /admin from /admin?filter=buy and /admin?filter=sell)
   const isNavActive = (path, filterParam = null) => {
@@ -161,6 +161,8 @@ export const AdminLayout = ({ children }) => {
     currentAdminUser = JSON.parse(localStorage.getItem('fampay_admin_user') || '{}');
   } catch {}
   const isFullAdminUser = !currentAdminUser?.role || currentAdminUser.role === 'ADMIN' || currentAdminUser.role === 'SUPER_ADMIN';
+  const adminDisplayName = currentAdminUser?.fullName || (isFullAdminUser ? 'Super Admin' : 'Sub-Admin');
+  const adminRoleLabel = isFullAdminUser ? 'Super Admin' : 'Sub-Admin';
   const adminPerms = Array.isArray(currentAdminUser?.permissions) ? currentAdminUser.permissions : [];
   const hasPerm = (perm) => {
     if (isFullAdminUser) return true;
@@ -389,7 +391,7 @@ export const AdminLayout = ({ children }) => {
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                     <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
-                      Super Admin
+                      {adminRoleLabel}
                     </span>
                   </div>
                 </div>
@@ -449,10 +451,10 @@ export const AdminLayout = ({ children }) => {
               {!isCollapsed && (
                 <div className="leading-tight truncate">
                   <span className={`text-xs font-black block truncate ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    Super Admin
+                    {adminDisplayName}
                   </span>
                   <span className="text-[10px] text-emerald-500 font-bold flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> Live Control
+                    <CheckCircle2 className="w-3 h-3" /> {adminRoleLabel}
                   </span>
                 </div>
               )}
@@ -501,7 +503,7 @@ export const AdminLayout = ({ children }) => {
             </div>
             <div>
               <span className="text-sm font-black tracking-tight leading-none block">{currentAppName}</span>
-              <span className="text-[9px] font-black uppercase text-blue-500 tracking-wider">Super Admin</span>
+              <span className="text-[9px] font-black uppercase text-blue-500 tracking-wider">{adminRoleLabel}</span>
             </div>
           </div>
         </div>
@@ -656,7 +658,7 @@ export const AdminLayout = ({ children }) => {
                 </div>
                 <div>
                   <h2 className="text-sm font-black">{currentAppName} Admin</h2>
-                  <span className="text-[10px] text-blue-500 font-bold uppercase tracking-wider">Super Portal</span>
+                  <span className="text-[10px] text-blue-500 font-bold uppercase tracking-wider">{adminRoleLabel} Portal</span>
                 </div>
               </div>
 
@@ -714,6 +716,21 @@ export const AdminLayout = ({ children }) => {
           </div>
 
           <div className="flex items-center gap-3">
+            {/* Pending Queue Quick Pill */}
+            {(pendingDepositsCount > 0 || pendingWithdrawalsCount > 0) && (
+              <button
+                type="button"
+                onClick={() => navigate(pendingDepositsCount > 0 ? '/admin/deposits' : '/admin/withdrawals')}
+                className="px-3 py-2 rounded-xl border border-amber-500/35 bg-amber-500/12 text-amber-500 hover:bg-amber-500/20 flex items-center gap-2 text-xs font-black transition-all active:scale-95"
+                title="Open pending review queue"
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                <span>
+                  {pendingDepositsCount + pendingWithdrawalsCount} Pending Queue
+                </span>
+              </button>
+            )}
+
             {/* Live User App Theme Indicator & Quick Open */}
             <a
               href="/"

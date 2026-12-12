@@ -3,18 +3,16 @@ import { AppShell } from '../components/layout/AppShell';
 import { useApp } from '../context/AppContext';
 import { apiService } from '../services/apiService';
 import { 
-  Users, Copy, Check, Share2, Gift, Award, TrendingUp, 
-  ShieldCheck, Sparkles, MessageCircle, ArrowUpRight,
-  UserCheck, ChevronRight, Layers, Coins
+  Users, Copy, Check, Share2, Gift, Crown, Layers, Coins, Sparkles
 } from 'lucide-react';
-import { TelegramLogo } from '../components/common/BrandIcons';
+import { TelegramLogo, WhatsAppLogo } from '../components/common/BrandIcons';
 
 export const TeamsPage = () => {
   const { user, isDark, isFamApp, themeTokens, showToast } = useApp();
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [selectedTier, setSelectedTier] = useState('ALL'); // 'ALL' | 1 | 2 | 3
+  const [selectedTier, setSelectedTier] = useState('ALL'); // 'ALL' | '1' | '2' | '3'
   const [refData, setRefData] = useState({
     totalCount: 0,
     totalEarnings: 0,
@@ -66,12 +64,12 @@ export const TeamsPage = () => {
   };
 
   const shareViaWhatsApp = () => {
-    const text = `🔥 Join The FamPay with my invitation link and trade digital tokens with 24/7 instant UPI withdrawals!\n\n🔑 My Permanent Referral Code: *${referralCode}*\n🔗 Link: ${referralUrl}`;
+    const text = `Join The FamPay with my invitation link and trade digital tokens with 24/7 instant UPI withdrawals!\n\nReferral Code: *${referralCode}*\nLink: ${referralUrl}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const shareViaTelegram = () => {
-    const text = `🔥 Join The FamPay with my invitation link! Referral Code: ${referralCode}`;
+    const text = `Join The FamPay with my invitation link! Referral Code: ${referralCode}`;
     window.open(`https://t.me/share/url?url=${encodeURIComponent(referralUrl)}&text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -82,38 +80,92 @@ export const TeamsPage = () => {
     ? refData.members 
     : refData.members.filter(m => m.level === Number(selectedTier));
 
+  const tierCards = [
+    {
+      id: '1',
+      title: 'Level 1 (Direct)',
+      rate: '30%',
+      count: refData.l1Count || 0,
+      earnings: refData.l1Earnings || 0,
+      Icon: Crown,
+      iconTone: 'text-amber-500 bg-amber-500/15 border-amber-500/30',
+      rateColor: 'text-amber-500',
+      ringActive: 'border-amber-500 ring-2 ring-amber-500/30',
+    },
+    {
+      id: '2',
+      title: 'Level 2',
+      rate: '10%',
+      count: refData.l2Count || 0,
+      earnings: refData.l2Earnings || 0,
+      Icon: Users,
+      iconTone: isFamApp ? 'text-[#4FD6A8] bg-[#02B377]/15 border-[#02B377]/30' : 'text-purple-500 bg-purple-500/15 border-purple-500/30',
+      rateColor: isFamApp ? 'text-[#4FD6A8]' : 'text-purple-600 dark:text-purple-400',
+      ringActive: isFamApp ? 'border-[#FFAD00] ring-2 ring-[#FFAD00]/30' : 'border-purple-500 ring-2 ring-purple-500/30',
+    },
+    {
+      id: '3',
+      title: 'Level 3',
+      rate: '5%',
+      count: refData.l3Count || 0,
+      earnings: refData.l3Earnings || 0,
+      Icon: Layers,
+      iconTone: 'text-sky-500 bg-sky-500/15 border-sky-500/30',
+      rateColor: 'text-sky-500',
+      ringActive: 'border-sky-500 ring-2 ring-sky-500/30',
+    },
+  ];
+
   return (
     <AppShell title="Refer & Earn">
       <div className="p-4 space-y-4 max-w-lg mx-auto">
 
         {/* 1. Hero Referral Header Card */}
         <div className={`rounded-3xl p-5 text-white shadow-xl relative overflow-hidden transition-all duration-200 ${themeTokens.heroCard}`}>
+          {isFamApp && (
+            <>
+              <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[#FFAD00]/55 to-transparent pointer-events-none" />
+              <div className="absolute -top-14 -right-12 w-36 h-36 rounded-full bg-[#FFAD00]/12 blur-2xl pointer-events-none" />
+            </>
+          )}
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-purple-100 uppercase tracking-wider flex items-center gap-1.5 border border-white/20">
+              <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1.5 border ${
+                isFamApp
+                  ? 'bg-[#FFAD00]/15 border-[#FFAD00]/35 text-[#FFAD00]'
+                  : 'bg-white/20 backdrop-blur-md text-purple-100 border-white/20'
+              }`}>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 Affiliate Program
               </span>
-              <span className="text-xs font-black text-amber-300">
+              <span className={`text-xs font-black ${isFamApp ? 'text-[#4FD6A8]' : 'text-amber-300'}`}>
                 Instant Payouts
               </span>
             </div>
 
-            <h2 className="text-2xl font-black tracking-tight text-white leading-tight">
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white leading-tight">
               Invite Friends, Earn 3-Tier Commissions
             </h2>
-            <p className="text-xs text-purple-100/90 mt-1 font-medium leading-relaxed">
+            <p className={`text-xs mt-1 font-medium leading-relaxed ${isFamApp ? 'text-[#A1A1AA]' : 'text-purple-100/90'}`}>
               Earn lifetime commission on every downline INR deposit: 30% direct, 10% tier-2, and 5% tier-3.
             </p>
 
-            <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/15">
-              <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-2.5 text-center">
-                <span className="text-[10px] font-bold text-purple-200 block uppercase tracking-wider">Total Downline</span>
-                <span className="text-xl font-black text-white mt-0.5 block">{refData.totalCount} Members</span>
+            <div className={`grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t ${isFamApp ? 'border-white/[0.08]' : 'border-white/15'}`}>
+              <div className={`rounded-2xl p-2.5 text-center border ${
+                isFamApp ? 'bg-[#0B0B0F]/80 border-white/[0.08]' : 'bg-white/10 backdrop-blur-md border-white/15'
+              }`}>
+                <span className={`text-[10px] font-bold block uppercase tracking-wider ${isFamApp ? 'text-[#9CA3AF]' : 'text-purple-200'}`}>
+                  Total Downline
+                </span>
+                <span className="text-lg font-black text-white mt-0.5 block tabular-nums">{refData.totalCount} Members</span>
               </div>
-              <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-2.5 text-center">
-                <span className="text-[10px] font-bold text-purple-200 block uppercase tracking-wider">Commission Earned</span>
-                <span className="text-xl font-black text-amber-300 mt-0.5 block">
+              <div className={`rounded-2xl p-2.5 text-center border ${
+                isFamApp ? 'bg-[#0B0B0F]/80 border-[#FFAD00]/25' : 'bg-white/10 backdrop-blur-md border-white/15'
+              }`}>
+                <span className={`text-[10px] font-bold block uppercase tracking-wider ${isFamApp ? 'text-[#9CA3AF]' : 'text-purple-200'}`}>
+                  Commission Earned
+                </span>
+                <span className={`text-lg font-black mt-0.5 block tabular-nums ${isFamApp ? 'text-[#FFAD00]' : 'text-amber-300'}`}>
                   ₹{Number(user?.referralEarnings || refData.totalEarnings || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </span>
               </div>
@@ -125,27 +177,27 @@ export const TeamsPage = () => {
         <div className={`rounded-3xl p-4 sm:p-5 border space-y-3 ${cardStyle}`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-purple-600"></div>
+              <div className={`w-2 h-2 rounded-full ${isFamApp ? 'bg-[#FFAD00]' : 'bg-purple-600'}`}></div>
               <h3 className="text-xs font-black tracking-tight">Your Permanent Referral Code</h3>
             </div>
             <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-              isDark ? 'bg-purple-900/30 text-purple-300 border border-purple-800/40' : 'bg-purple-50 text-[#6D28D9] border border-purple-200'
+              isFamApp ? 'bg-[#FFAD00]/15 text-[#FFAD00] border border-[#FFAD00]/30' : isDark ? 'bg-purple-900/30 text-purple-300 border border-purple-800/40' : 'bg-purple-50 text-[#6D28D9] border border-purple-200'
             }`}>
-              Unique & Lifetime
+              Unique &amp; Lifetime
             </span>
           </div>
           
           <div className={`flex items-center justify-between p-3.5 rounded-2xl border ${subBoxStyle}`}>
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] text-slate-400 block font-bold uppercase tracking-wider">Invite Code</span>
-              <span className="text-lg font-mono font-black text-[#6D28D9] dark:text-purple-300 tracking-wider">
+              <span className={`text-lg font-mono font-black tracking-wider block truncate ${isFamApp ? 'text-[#FFAD00]' : 'text-[#6D28D9] dark:text-purple-300'}`}>
                 {referralCode}
               </span>
             </div>
             <button
               type="button"
               onClick={copyCodeOnly}
-              className={`font-black px-4 py-2 text-xs flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer ${
+              className={`font-black px-4 py-2 text-xs flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer shrink-0 ${
                 isFamApp
                   ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] hover:brightness-110 text-black shadow-[0_6px_16px_rgba(255,173,0,0.28)]'
                   : 'rounded-xl bg-[#6D28D9] hover:bg-purple-700 text-white'
@@ -156,21 +208,21 @@ export const TeamsPage = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
               onClick={shareViaWhatsApp}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-emerald-900/15 transition-all active:scale-98 cursor-pointer"
+              className="bg-[#1DA851] hover:bg-[#189446] text-white py-3 px-3 rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-emerald-950/20 transition-all active:scale-95 cursor-pointer"
             >
-              <MessageCircle className="w-4 h-4" />
+              <WhatsAppLogo className="w-5 h-5 shrink-0 rounded-full ring-1 ring-white/30" />
               <span>Share WhatsApp</span>
             </button>
             <button
               type="button"
               onClick={shareViaTelegram}
-              className="bg-sky-500 hover:bg-sky-600 text-white py-3 rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-sky-900/15 transition-all active:scale-98 cursor-pointer"
+              className="bg-[#229ED9] hover:bg-[#1B8BC0] text-white py-3 px-3 rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-sky-950/20 transition-all active:scale-95 cursor-pointer"
             >
-              <TelegramLogo className="w-4.5 h-4.5 shrink-0 rounded-full ring-1 ring-white/40" />
+              <TelegramLogo className="w-5 h-5 shrink-0 rounded-full ring-1 ring-white/30" />
               <span>Share Telegram</span>
             </button>
           </div>
@@ -178,13 +230,9 @@ export const TeamsPage = () => {
           <button
             type="button"
             onClick={copyFullLink}
-            className={`w-full py-2.5 rounded-2xl text-xs font-black flex items-center justify-center gap-2 border transition-all active:scale-98 cursor-pointer ${
-              isDark 
-                ? 'bg-slate-800/80 border-slate-700 text-white hover:bg-slate-700' 
-                : 'bg-slate-100 border-slate-200 text-slate-800 hover:bg-slate-200'
-            }`}
+            className={`w-full py-2.5 rounded-2xl text-xs font-black flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer ${themeTokens.secondaryBtn}`}
           >
-            {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedLink ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
             <span>{copiedLink ? 'Link Copied to Clipboard!' : 'Copy Full Invitation Link'}</span>
           </button>
         </div>
@@ -192,36 +240,41 @@ export const TeamsPage = () => {
         {/* 3. 3-Tier Commission Structure */}
         <div className={`rounded-3xl p-4 sm:p-5 border space-y-3 ${cardStyle}`}>
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-black text-purple-600 dark:text-purple-400 truncate">
+            <h3 className={`text-xs font-black truncate ${themeTokens.accentText}`}>
               3-Tier Commission Structure
             </h3>
-            <span className="text-[10px] font-bold text-emerald-500 shrink-0">Auto-Credited</span>
+            <span className={`text-[10px] font-bold shrink-0 ${themeTokens.positiveText}`}>Auto-Credited</span>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <div className={`p-2.5 rounded-2xl border text-center transition-all ${
-              selectedTier === '1' ? 'border-amber-500 ring-2 ring-amber-500/30' : ''
-            } ${subBoxStyle}`}>
-              <span className="text-[10px] text-slate-500 font-bold block truncate">Level 1 (Direct)</span>
-              <span className="text-base sm:text-lg font-black text-amber-500 block mt-0.5">30%</span>
-              <span className="text-[10px] font-bold text-slate-400 block mt-0.5">{refData.l1Count} users</span>
-            </div>
-
-            <div className={`p-2.5 rounded-2xl border text-center transition-all ${
-              selectedTier === '2' ? 'border-purple-500 ring-2 ring-purple-500/30' : ''
-            } ${subBoxStyle}`}>
-              <span className="text-[10px] text-slate-500 font-bold block">Level 2</span>
-              <span className="text-base sm:text-lg font-black text-purple-600 dark:text-purple-400 block mt-0.5">10%</span>
-              <span className="text-[10px] font-bold text-slate-400 block mt-0.5">{refData.l2Count} users</span>
-            </div>
-
-            <div className={`p-2.5 rounded-2xl border text-center transition-all ${
-              selectedTier === '3' ? 'border-blue-500 ring-2 ring-blue-500/30' : ''
-            } ${subBoxStyle}`}>
-              <span className="text-[10px] text-slate-500 font-bold block">Level 3</span>
-              <span className="text-base sm:text-lg font-black text-blue-600 dark:text-blue-400 block mt-0.5">5%</span>
-              <span className="text-[10px] font-bold text-slate-400 block mt-0.5">{refData.l3Count} users</span>
-            </div>
+            {tierCards.map((tier) => {
+              const TierIcon = tier.Icon;
+              const active = selectedTier === tier.id;
+              return (
+                <button
+                  key={tier.id}
+                  type="button"
+                  onClick={() => setSelectedTier(active ? 'ALL' : tier.id)}
+                  className={`p-2.5 rounded-2xl border text-center transition-all cursor-pointer active:scale-95 flex flex-col items-center ${
+                    active ? tier.ringActive : ''
+                  } ${subBoxStyle}`}
+                >
+                  <div className={`w-7 h-7 rounded-xl border flex items-center justify-center mb-1.5 ${tier.iconTone}`}>
+                    <TierIcon className="w-3.5 h-3.5" />
+                  </div>
+                  <span className="text-[10px] text-slate-400 font-bold block truncate w-full">{tier.title}</span>
+                  <span className={`text-base font-black block mt-0.5 leading-tight ${tier.rateColor}`}>{tier.rate}</span>
+                  <span className="text-[10px] font-bold text-slate-400 block mt-0.5 tabular-nums">
+                    {tier.count} {tier.count === 1 ? 'user' : 'users'}
+                  </span>
+                  {Number(tier.earnings) > 0 && (
+                    <span className="text-[9.5px] font-mono font-black text-emerald-500 block mt-0.5 tabular-nums">
+                      +₹{Number(tier.earnings).toLocaleString('en-IN')}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -229,16 +282,18 @@ export const TeamsPage = () => {
         <div className={`rounded-3xl p-4 sm:p-5 border space-y-3.5 ${cardStyle}`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+              <div className={`w-7 h-7 rounded-xl flex items-center justify-center ${themeTokens.accentIconBox}`}>
+                <Users className="w-4 h-4" />
+              </div>
               <h4 className="text-xs font-black">Downline Team Members</h4>
             </div>
-            <span className="text-[11px] font-bold text-[#6D28D9] dark:text-purple-400">
+            <span className={`text-[11px] font-bold ${themeTokens.accentText}`}>
               {filteredMembers.length} {selectedTier === 'ALL' ? 'Total' : `Tier ${selectedTier}`}
             </span>
           </div>
 
           {/* Tier Filter Pills */}
-          <div className="grid grid-cols-4 gap-1 text-xs font-bold">
+          <div className="grid grid-cols-4 gap-1.5 text-xs font-bold">
             {[
               { id: 'ALL', label: `All (${refData.totalCount})` },
               { id: '1', label: `L1 • 30% (${refData.l1Count})` },
@@ -252,10 +307,10 @@ export const TeamsPage = () => {
                 className={`px-1.5 py-1.5 rounded-xl border text-[10px] font-black transition-all cursor-pointer whitespace-nowrap text-center truncate active:scale-95 ${
                   selectedTier === tab.id
                     ? isFamApp
-                      ? 'bg-[#F5A623] text-black border-[#F5A623] shadow-sm'
+                      ? 'bg-[#FFAD00] text-black border-[#FFAD00] shadow-sm'
                       : 'bg-[#6D28D9] text-white border-[#6D28D9] shadow-sm'
                     : isFamApp
-                      ? 'bg-[#141416] border-[#303033] text-[#A6A6A6] hover:text-white'
+                      ? 'bg-[#0B0B0F] border-white/[0.08] text-[#9CA3AF] hover:text-white'
                       : isDark ? 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white' : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -268,8 +323,8 @@ export const TeamsPage = () => {
             <div className="py-8 text-center text-xs text-slate-400">Loading downline records...</div>
           ) : filteredMembers.length === 0 ? (
             <div className={`p-6 text-center rounded-2xl border space-y-2 ${subBoxStyle}`}>
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/15 text-[#6D28D9] dark:text-purple-400 flex items-center justify-center mx-auto">
-                <Users className="w-6 h-6" />
+              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mx-auto ${themeTokens.accentIconBox}`}>
+                <Users className="w-5 h-5" />
               </div>
               <h5 className="text-xs font-bold">
                 {selectedTier === 'ALL' ? 'No Team Members Yet' : `No Level ${selectedTier} Members Yet`}
@@ -287,20 +342,22 @@ export const TeamsPage = () => {
                 >
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-purple-600 text-white font-black flex items-center justify-center text-xs shadow-xs">
+                      <div className={`w-9 h-9 rounded-xl font-black flex items-center justify-center text-xs shadow-xs ${
+                        isFamApp ? 'bg-gradient-to-br from-[#FFAD00] to-[#F97316] text-black' : 'bg-purple-600 text-white'
+                      }`}>
                         {member.name?.charAt(0) || 'U'}
                       </div>
                       <div>
-                        <span className="font-black text-xs block text-slate-900 dark:text-white">
+                        <span className={`font-black text-xs block ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           {member.name}
                         </span>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-md ${
+                          <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${
                             member.level === 1 
                               ? 'bg-amber-500/15 text-amber-500 border border-amber-500/30' 
                               : member.level === 2 
-                              ? 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30'
-                              : 'bg-blue-500/15 text-blue-500 border border-blue-500/30'
+                              ? isFamApp ? 'bg-[#02B377]/15 text-[#4FD6A8] border border-[#02B377]/30' : 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30'
+                              : 'bg-sky-500/15 text-sky-500 border border-sky-500/30'
                           }`}>
                             Level {member.level} • {member.commissionRate}%
                           </span>
@@ -312,7 +369,7 @@ export const TeamsPage = () => {
                     </div>
 
                     <div className="text-right">
-                      <span className="text-xs font-black text-emerald-500 block">
+                      <span className="text-xs font-black text-emerald-500 block tabular-nums">
                         +₹{Number(member.commissionEarned || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </span>
                       <span className="text-[9px] font-bold text-slate-400 block mt-0.5">
@@ -322,9 +379,9 @@ export const TeamsPage = () => {
                   </div>
 
                   {/* Subline Details: Total Deposited & Join Date */}
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-200/50 dark:border-slate-800 text-[10px] text-slate-400 font-medium">
+                  <div className={`flex items-center justify-between pt-2 border-t text-[10px] text-slate-400 font-medium ${themeTokens.divider}`}>
                     <span>
-                      Total Deposits: <strong className="text-slate-700 dark:text-slate-300">₹{Number(member.totalDeposited || 0).toLocaleString('en-IN')}</strong>
+                      Total Deposits: <strong className={isDark ? 'text-slate-200' : 'text-slate-700'}>₹{Number(member.totalDeposited || 0).toLocaleString('en-IN')}</strong>
                     </span>
                     <span>
                       Joined {new Date(member.joinedAt).toLocaleDateString()}
@@ -344,30 +401,40 @@ export const TeamsPage = () => {
           </h4>
 
           <div className="space-y-2.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-            <div className="flex items-start gap-2.5">
-              <span className="w-5 h-5 rounded-full bg-purple-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                1
-              </span>
-              <p>
-                <strong className="text-slate-800 dark:text-slate-200">Share Your Link:</strong> Send your permanent code or invite link to friends & crypto traders.
-              </p>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="w-5 h-5 rounded-full bg-purple-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                2
-              </span>
-              <p>
-                <strong className="text-slate-800 dark:text-slate-200">Friends Deposit INR:</strong> When they deposit INR to purchase tokens, our system automatically tracks the transaction.
-              </p>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="w-5 h-5 rounded-full bg-purple-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                3
-              </span>
-              <p>
-                <strong className="text-slate-800 dark:text-slate-200">Instant Commission:</strong> 30% from direct friends, 10% from Level 2, and 5% from Level 3 are credited directly to your Available Balance!
-              </p>
-            </div>
+            {[
+              {
+                step: '1',
+                Icon: Share2,
+                title: 'Share Your Link:',
+                desc: 'Send your permanent code or invite link via WhatsApp or Telegram.',
+              },
+              {
+                step: '2',
+                Icon: Coins,
+                title: 'Friends Deposit INR:',
+                desc: 'When they deposit INR to purchase tokens, our system tracks it live.',
+              },
+              {
+                step: '3',
+                Icon: Gift,
+                title: 'Instant Commission:',
+                desc: '30% from Level 1, 10% from Level 2, and 5% from Level 3 credits automatically!',
+              },
+            ].map((row) => {
+              const RowIcon = row.Icon;
+              return (
+                <div key={row.step} className={`p-3 rounded-2xl border flex items-start gap-3 ${subBoxStyle}`}>
+                  <div className={`w-7 h-7 rounded-xl font-black text-[11px] flex items-center justify-center shrink-0 ${
+                    isFamApp ? 'bg-[#FFAD00]/15 text-[#FFAD00] border border-[#FFAD00]/30' : 'bg-purple-600/15 text-purple-600 dark:text-purple-400 border border-purple-500/20'
+                  }`}>
+                    <RowIcon className="w-3.5 h-3.5" />
+                  </div>
+                  <p className="leading-relaxed">
+                    <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{row.step}. {row.title}</strong> {row.desc}
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
 

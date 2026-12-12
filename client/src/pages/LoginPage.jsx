@@ -123,7 +123,7 @@ export const LoginPage = () => {
                   </div>
 
                   {/* Floating Sparkle Pin */}
-                  <div className={`absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shadow-xs ${
+                  <div className={`absolute -top-1 -right-1 w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shadow-xs ${
                     isFamApp ? 'bg-[#F5A623] border-[#121212]' : 'bg-amber-400 border-purple-900'
                   }`}>
                     <Sparkles className={`w-2.5 h-2.5 animate-spin ${isFamApp ? 'text-black' : 'text-purple-950'}`} />

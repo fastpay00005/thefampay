@@ -142,7 +142,7 @@ export const RegisterPage = () => {
                     <Zap className={`w-6 h-6 animate-pulse ${isFamApp ? 'text-[#F5A623] fill-[#F5A623]' : 'text-amber-300 fill-amber-400 drop-shadow-[0_2px_8px_rgba(251,191,36,0.9)]'}`} />
                   </div>
 
-                  <div className={`absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shadow-xs ${
+                  <div className={`absolute -top-1 -right-1 w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center shadow-xs ${
                     isFamApp ? 'bg-[#F5A623] border-[#121212]' : 'bg-amber-400 border-purple-900'
                   }`}>
                     <Sparkles className={`w-2.5 h-2.5 animate-spin ${isFamApp ? 'text-black' : 'text-purple-950'}`} />

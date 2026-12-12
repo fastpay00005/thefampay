@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
-import { ArrowDownLeft, Check, X, Image, Clock, CheckCircle, Eye, Copy, Trash2, Smartphone, Search, History } from 'lucide-react';
+import { ArrowDownLeft, Check, X, Image, Clock, CheckCircle, Eye, Copy, Trash2, Smartphone, Search, History, Download } from 'lucide-react';
 
 export const AdminDepositsPage = () => {
   const { isDark } = useAdminTheme();
@@ -11,6 +11,7 @@ export const AdminDepositsPage = () => {
   const [currencyFilter, setCurrencyFilter] = useState('ALL'); // 'ALL' | 'INR' | 'USDT' | 'PENDING'
   const [searchQuery, setSearchQuery] = useState('');
   const [historyUser, setHistoryUser] = useState(null); // { userId, userName }
+  const [deleteTargetDep, setDeleteTargetDep] = useState(null);
 
   useEffect(() => {
     loadAdminData();
@@ -47,15 +48,49 @@ export const AdminDepositsPage = () => {
     if (showToast) showToast(`${label} copied to clipboard!`, 'info');
   };
 
-  const handleDeleteDeposit = async (depId) => {
-    if (!window.confirm('Delete this deposit record & transaction slip permanently?')) return;
-    const res = await apiService.adminDeleteDeposit(depId);
+  const confirmDeleteDeposit = async () => {
+    if (!deleteTargetDep) return;
+    const res = await apiService.adminDeleteDeposit(deleteTargetDep.id);
+    setDeleteTargetDep(null);
     if (res?.success) {
       if (showToast) showToast('Deposit record & slip deleted!', 'info');
       loadAdminData();
     } else {
       if (showToast) showToast(res?.message || 'Could not delete record', 'error');
     }
+  };
+
+  const inrCount = allDeposits.filter(d => d.currency !== 'USDT').length;
+  const usdtCount = allDeposits.filter(d => d.currency === 'USDT').length;
+  const pendingCount = allDeposits.filter(d => d.status === 'PENDING').length;
+  const approvedCount = allDeposits.filter(d => d.status === 'COMPLETED').length;
+  const settledVolume = allDeposits
+    .filter(d => d.status === 'COMPLETED')
+    .reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
+
+  const exportDepositsCsv = () => {
+    const headers = ['ID', 'OrderID', 'User', 'UserID', 'Currency', 'Amount', 'Method', 'UTR_Ref', 'Status', 'CreatedAt'];
+    const rows = filteredDeposits.map(d => [
+      d.id,
+      d.orderId || '',
+      (d.userName || '').replace(/"/g, '""'),
+      d.userId || '',
+      d.currency || 'INR',
+      Number(d.amount || 0),
+      (d.channelLabel || d.method || '').replace(/"/g, '""'),
+      d.refNumber || '',
+      d.status || '',
+      d.createdAt || ''
+    ]);
+    const csv = [headers.join(','), ...rows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fampay-deposits-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    if (showToast) showToast('Deposits CSV downloaded!', 'success');
   };
 
   const usdtRate = Number(marketSettings?.usdtInrRate || 88.5);
@@ -71,54 +106,87 @@ export const AdminDepositsPage = () => {
             <span>Deposit Review & Approval Queue</span>
           </h2>
           <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            Per PDF Spec 3.7: Audit INR (UPI/Bank) & USDT on-chain deposits. Approving credits INR Available Balance.
+            Audit INR (UPI/IMPS/Bank) &amp; USDT on-chain deposit proofs before crediting user balances.
           </p>
         </div>
 
-        {/* Filter Pills */}
-        <div className={`p-1 rounded-xl border flex items-center gap-1 text-xs font-bold overflow-x-auto no-scrollbar max-w-full ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
-        }`}>
+        {/* Filter Pills + CSV Export */}
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
+          <div className={`p-1 rounded-xl border flex items-center gap-1 text-xs font-bold overflow-x-auto no-scrollbar max-w-full ${
+            isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
+          }`}>
+            <button
+              onClick={() => setCurrencyFilter('ALL')}
+              className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
+                currencyFilter === 'ALL'
+                  ? 'bg-purple-600 text-white font-black shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              All ({allDeposits.length})
+            </button>
+            <button
+              onClick={() => setCurrencyFilter('INR')}
+              className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
+                currencyFilter === 'INR'
+                  ? 'bg-purple-600 text-white font-black shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              INR ({inrCount})
+            </button>
+            <button
+              onClick={() => setCurrencyFilter('USDT')}
+              className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
+                currencyFilter === 'USDT'
+                  ? 'bg-emerald-600 text-white font-black shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              USDT ({usdtCount})
+            </button>
+            <button
+              onClick={() => setCurrencyFilter('PENDING')}
+              className={`px-3 py-1.5 rounded-lg transition-all whitespace-nowrap ${
+                currencyFilter === 'PENDING'
+                  ? 'bg-amber-600 text-white font-black shadow-xs'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Pending ({pendingCount})
+            </button>
+          </div>
           <button
-            onClick={() => setCurrencyFilter('ALL')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
-              currencyFilter === 'ALL'
-                ? 'bg-purple-600 text-white font-black shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+            type="button"
+            onClick={exportDepositsCsv}
+            className={`px-3 py-2 rounded-xl border text-xs font-black flex items-center gap-1.5 transition-all active:scale-95 ${
+              isDark ? 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs'
             }`}
+            title="Download filtered deposits CSV"
           >
-            All ({allDeposits.length})
+            <Download className="w-3.5 h-3.5 text-blue-500" />
+            <span>CSV</span>
           </button>
-          <button
-            onClick={() => setCurrencyFilter('INR')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
-              currencyFilter === 'INR'
-                ? 'bg-purple-600 text-white font-black shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            🇮🇳 INR
-          </button>
-          <button
-            onClick={() => setCurrencyFilter('USDT')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
-              currencyFilter === 'USDT'
-                ? 'bg-emerald-600 text-white font-black shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            💎 USDT
-          </button>
-          <button
-            onClick={() => setCurrencyFilter('PENDING')}
-            className={`px-3 py-1.5 rounded-lg transition-all ${
-              currencyFilter === 'PENDING'
-                ? 'bg-amber-600 text-white font-black shadow-xs'
-                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            ⏳ Pending
-          </button>
+        </div>
+      </div>
+
+      {/* KPI Summary Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className={`p-3.5 rounded-2xl border ${cardStyle}`}>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Settled Volume</span>
+          <span className="text-lg font-black text-emerald-500 tabular-nums mt-0.5 block">₹{settledVolume.toLocaleString('en-IN')}</span>
+        </div>
+        <div className={`p-3.5 rounded-2xl border ${cardStyle}`}>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Pending Review</span>
+          <span className="text-lg font-black text-amber-500 tabular-nums mt-0.5 block">{pendingCount}</span>
+        </div>
+        <div className={`p-3.5 rounded-2xl border ${cardStyle}`}>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Approved Orders</span>
+          <span className="text-lg font-black text-blue-500 tabular-nums mt-0.5 block">{approvedCount}</span>
+        </div>
+        <div className={`p-3.5 rounded-2xl border ${cardStyle}`}>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Records</span>
+          <span className="text-lg font-black tabular-nums mt-0.5 block">{allDeposits.length}</span>
         </div>
       </div>
 
@@ -286,7 +354,7 @@ export const AdminDepositsPage = () => {
 
                   <button
                     type="button"
-                    onClick={() => handleDeleteDeposit(dep.id)}
+                    onClick={() => setDeleteTargetDep(dep)}
                     className="p-2.5 rounded-xl border border-rose-500/25 bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all active:scale-95"
                     title="Delete deposit & slip from database"
                   >
@@ -386,6 +454,34 @@ export const AdminDepositsPage = () => {
                     </span>
                   </div>
                 ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Delete Deposit Modal */}
+      {deleteTargetDep && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setDeleteTargetDep(null)}>
+          <div className={`w-full max-w-sm rounded-3xl p-6 border shadow-2xl space-y-4 ${cardStyle}`} onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-black text-rose-500">Delete Deposit Record?</h3>
+            <p className="text-xs text-slate-400">
+              Permanently delete deposit <strong className={isDark ? 'text-white' : 'text-slate-900'}>{deleteTargetDep.id}</strong> (₹{Number(deleteTargetDep.amount || 0).toLocaleString('en-IN')}) and its uploaded slip?
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTargetDep(null)}
+                className={`flex-1 py-2.5 rounded-xl border text-xs font-bold ${isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'}`}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteDeposit}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black"
+              >
+                Delete Record
+              </button>
             </div>
           </div>
         </div>

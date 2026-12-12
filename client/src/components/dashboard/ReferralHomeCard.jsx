@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Copy, Check, Share2, ArrowRight, Sparkles, MessageCircle, Gift } from 'lucide-react';
+import { Copy, Check, Share2, ArrowRight, Sparkles, Gift } from 'lucide-react';
+import { WhatsAppLogo } from '../common/BrandIcons';
 import { useNavigate } from 'react-router-dom';
 
 export const ReferralHomeCard = () => {
@@ -111,14 +112,14 @@ export const ReferralHomeCard = () => {
 
               <button
                 onClick={handleWhatsAppShare}
-                className={`px-3 py-1.5 font-extrabold text-xs active:scale-95 transition-all flex items-center gap-1 ${
+                className={`px-3 py-1.5 font-extrabold text-xs active:scale-95 transition-all flex items-center gap-1.5 ${
                   isFamApp
                     ? 'rounded-full bg-[#0E1915] hover:bg-[#13241E] text-[#4FD6A8] border border-[#02B377]/45'
                     : 'rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white shadow-sm'
                 }`}
                 title="Share on WhatsApp"
               >
-                <MessageCircle className="w-3.5 h-3.5" />
+                <WhatsAppLogo className="w-4 h-4 shrink-0" />
                 <span>Share</span>
               </button>
             </div>

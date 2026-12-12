@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Clock, Flame } from 'lucide-react';
+import { Clock, Flame, Check } from 'lucide-react';
 
 export const DailyLadderCard = () => {
-  const { portfolio, isDark, isFamApp, themeTokens } = useApp();
+  const { transactions = [], isDark, isFamApp, themeTokens } = useApp();
   const [secondsUntilMidnight, setSecondsUntilMidnight] = useState(0);
 
   // Calculate seconds to midnight
@@ -30,13 +30,29 @@ export const DailyLadderCard = () => {
     return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const todayDeposits = Number(portfolio?.totalDeposits || 0) % 50000;
-  const targetNextTier = 10000;
+  const todayDeposits = useMemo(() => {
+    const now = new Date();
+    const todayY = now.getFullYear();
+    const todayM = now.getMonth();
+    const todayD = now.getDate();
+    return (transactions || []).reduce((sum, tx) => {
+      if (tx.type !== 'DEPOSIT' || tx.status !== 'COMPLETED') return sum;
+      const d = tx.createdAt ? new Date(tx.createdAt) : null;
+      if (!d || Number.isNaN(d.getTime())) return sum;
+      if (d.getFullYear() === todayY && d.getMonth() === todayM && d.getDate() === todayD) {
+        return sum + (Number(tx.amountInr ?? tx.amount ?? 0) || 0);
+      }
+      return sum;
+    }, 0);
+  }, [transactions]);
+
+  const targetNextTier = todayDeposits >= 10000 ? 50000 : todayDeposits >= 2500 ? 10000 : todayDeposits >= 500 ? 2500 : 500;
   const progressPercent = Math.min(100, Math.round((todayDeposits / targetNextTier) * 100));
 
   const tiers = [
     {
       name: 'Tier 1',
+      minAmount: 500,
       target: '₹500',
       reward: '+₹20',
       lightBg: 'bg-[#FFFBEB] border-2 border-[#FDE68A] shadow-xs',
@@ -45,6 +61,7 @@ export const DailyLadderCard = () => {
     },
     {
       name: 'Tier 2',
+      minAmount: 2500,
       target: '₹2.5K',
       reward: '+₹100',
       lightBg: 'bg-[#FFF7ED] border-2 border-[#FED7AA] shadow-xs',
@@ -53,6 +70,7 @@ export const DailyLadderCard = () => {
     },
     {
       name: 'Tier 3',
+      minAmount: 10000,
       target: '₹10K',
       reward: '+₹500',
       lightBg: 'bg-[#FAF5FF] border-2 border-[#E9D5FF] shadow-xs',
@@ -61,6 +79,7 @@ export const DailyLadderCard = () => {
     },
     {
       name: 'VIP 4',
+      minAmount: 50000,
       target: '₹50K',
       reward: '+₹5,000',
       lightBg: 'bg-gradient-to-b from-[#FEFCE8] to-[#FEF3C7] border-2 border-[#FCD34D] shadow-xs',
@@ -125,32 +144,44 @@ export const DailyLadderCard = () => {
 
         {/* Tiers Ladder Visual */}
         <div className={`grid grid-cols-4 gap-1.5 sm:gap-2 pt-3 border-t text-center ${isFamApp ? 'border-[#303033]' : 'border-slate-100 dark:border-slate-800'}`}>
-          {tiers.map((t, idx) => (
-            <div 
-              key={t.name}
-              className={`py-2 px-1 sm:p-2.5 rounded-2xl border transition-all overflow-hidden ${
-                isFamApp
-                  ? idx === 3
-                    ? 'bg-gradient-to-b from-[#2A1F0B] to-[#131008] border-[#FFAD00]/50 shadow-[0_0_16px_rgba(255,173,0,0.12)]'
-                    : 'bg-[#0B0B0F] border-white/[0.08]'
-                  : isDark ? t.darkBg : t.lightBg
-              }`}
-            >
-              <span className={`text-[9px] block font-bold leading-tight ${isFamApp ? 'text-[#A6A6A6]' : isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                {t.name}
-              </span>
-              <span className={`text-[11px] sm:text-xs font-black block mt-0.5 font-mono whitespace-nowrap leading-tight ${
-                isFamApp ? 'text-white' : t.textColor
-              }`}>
-                {t.target}
-              </span>
-              <span className={`text-[9.5px] sm:text-[10px] font-black block mt-0.5 font-mono whitespace-nowrap leading-tight ${
-                isFamApp ? 'text-[#4FD6A8]' : isDark ? 'text-emerald-400' : 'text-emerald-700'
-              }`}>
-                {t.reward}
-              </span>
-            </div>
-          ))}
+          {tiers.map((t, idx) => {
+            const unlocked = todayDeposits >= t.minAmount;
+            return (
+              <div 
+                key={t.name}
+                className={`py-2 px-1 sm:p-2.5 rounded-2xl border transition-all overflow-hidden relative ${
+                  unlocked
+                    ? isFamApp
+                      ? 'bg-emerald-500/15 border-[#02B377]/60 shadow-[0_0_14px_rgba(2,179,119,0.16)]'
+                      : isDark
+                      ? 'bg-emerald-950/40 border-emerald-500/50'
+                      : 'bg-emerald-50 border-2 border-emerald-300 shadow-xs'
+                    : isFamApp
+                      ? idx === 3
+                        ? 'bg-gradient-to-b from-[#2A1F0B] to-[#131008] border-[#FFAD00]/50 shadow-[0_0_16px_rgba(255,173,0,0.12)]'
+                        : 'bg-[#0B0B0F] border-white/[0.08]'
+                      : isDark ? t.darkBg : t.lightBg
+                }`}
+              >
+                <span className={`text-[9px] flex items-center justify-center gap-0.5 font-bold leading-tight ${
+                  unlocked ? 'text-emerald-500' : isFamApp ? 'text-[#A6A6A6]' : isDark ? 'text-slate-400' : 'text-slate-500'
+                }`}>
+                  {unlocked && <Check className="w-2.5 h-2.5 shrink-0" />}
+                  {t.name}
+                </span>
+                <span className={`text-[11px] sm:text-xs font-black block mt-0.5 font-mono whitespace-nowrap leading-tight ${
+                  isFamApp ? 'text-white' : t.textColor
+                }`}>
+                  {t.target}
+                </span>
+                <span className={`text-[9.5px] sm:text-[10px] font-black block mt-0.5 font-mono whitespace-nowrap leading-tight ${
+                  isFamApp ? 'text-[#4FD6A8]' : isDark ? 'text-emerald-400' : 'text-emerald-700'
+                }`}>
+                  {t.reward}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
       </div>

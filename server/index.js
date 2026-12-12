@@ -2378,7 +2378,7 @@ app.use('/api/admin', requireAdminAuth);
 app.get('/api/admin/overview', async (req, res) => {
   const users = await getAllUsers();
   const txs = await getAllTransactions();
-  const normalUsers = users.filter(u => u.role !== 'ADMIN');
+  const normalUsers = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
 
   const totalDeposits = txs.filter(t => t.type === 'DEPOSIT' && t.status === 'COMPLETED').reduce((sum, t) => sum + t.amount, 0);
   const totalWithdrawals = txs.filter(t => t.type === 'WITHDRAWAL' && t.status === 'COMPLETED').reduce((sum, t) => sum + t.amount, 0);
@@ -2403,7 +2403,7 @@ app.get('/api/admin/overview', async (req, res) => {
 });
 
 // Admin: Get All Users (Sub-Admins scoped to assigned users)
-app.get('/api/admin/users', requireAdminPermission('DEPOSIT'), async (req, res) => {
+app.get('/api/admin/users', requireAdminAuth, async (req, res) => {
   const users = await getAllUsers();
   return res.json({ success: true, users: scopeUsersForAdmin(req, users).map(sanitizeUser) });
 });

@@ -117,7 +117,7 @@ export const MaintenanceBarrier = ({ children }) => {
                 : 'bg-slate-100 border-slate-200 text-blue-600 hover:bg-slate-200'
             }`}
           >
-            <TelegramLogo className="w-4.5 h-4.5 shrink-0" />
+            <TelegramLogo className="w-5 h-5 shrink-0" />
             <span>Join Official Telegram VIP Support</span>
           </a>
         </div>

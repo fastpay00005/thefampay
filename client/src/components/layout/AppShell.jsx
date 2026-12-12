@@ -3,9 +3,9 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { NavHome3D, NavDeposit3D, NavTools3D, NavTeams3D, NavAssets3D } from '../common/PremiumIcons3D';
 import { WarningModal } from '../common/WarningModal';
-import { TelegramLogo } from '../common/BrandIcons';
+import { TelegramLogo, WhatsAppLogo } from '../common/BrandIcons';
 import { 
-  Bell, ArrowLeft, Coins, Headphones, MessageCircle, X, ExternalLink,
+  Bell, ArrowLeft, Coins, Headphones, X, ExternalLink,
   ChevronRight, Crown, Home, ArrowDownLeft, Wrench, Users, Wallet
 } from 'lucide-react';
 
@@ -79,7 +79,7 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                         : 'bg-gradient-to-br from-[#6B4E1B] via-[#B47E1E] to-[#3B2A0E] text-amber-50 shadow-amber-700/25 border border-amber-300/40'
                     }`}>
                       {user.role === 'ADMIN' ? (
-                        <Crown className={`w-4.5 h-4.5 ${isFamApp ? 'text-amber-300' : 'text-amber-200'}`} />
+                        <Crown className={`w-[18px] h-[18px] ${isFamApp ? 'text-amber-300' : 'text-amber-200'}`} />
                       ) : (
                         <svg viewBox="0 0 36 36" className="w-7 h-7" fill="none" aria-hidden="true">
                           <circle
@@ -277,7 +277,7 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-black text-xs shadow-md shadow-emerald-500/20 active:scale-95 transition-all flex items-center justify-between"
                 >
                   <div className="flex items-center gap-2.5">
-                    <MessageCircle className="w-4 h-4" />
+                    <WhatsAppLogo className="w-5 h-5 shrink-0 rounded-full ring-1 ring-white/40" />
                     <span>WhatsApp VIP Support</span>
                   </div>
                   <ExternalLink className="w-3.5 h-3.5 opacity-80" />

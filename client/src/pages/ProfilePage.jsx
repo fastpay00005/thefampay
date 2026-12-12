@@ -345,7 +345,9 @@ export const ProfilePage = () => {
           <button
             type="submit"
             disabled={savingProfile}
-            className="w-full py-3 rounded-2xl bg-[#6D28D9] hover:bg-purple-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all"
+            className={`w-full py-3 text-xs flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all ${
+              isFamApp ? `rounded-full ${themeTokens.primaryBtn}` : `rounded-2xl ${themeTokens.primaryBtn}`
+            }`}
           >
             <Save className="w-4 h-4" />
             <span>{savingProfile ? 'Saving Changes...' : 'Save Profile & UPI ID'}</span>
@@ -550,7 +552,9 @@ export const ProfilePage = () => {
               <button
                 type="submit"
                 disabled={savingPin}
-                className="flex-1 py-2.5 rounded-xl bg-[#6D28D9] text-white text-xs font-black hover:bg-purple-700 shadow-md"
+                className={`flex-1 py-2.5 text-xs font-black shadow-md active:scale-95 transition-all ${
+                  isFamApp ? `rounded-full ${themeTokens.primaryBtn}` : `rounded-xl ${themeTokens.primaryBtn}`
+                }`}
               >
                 {savingPin ? 'Saving...' : 'Save PIN'}
               </button>

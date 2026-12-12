@@ -24,7 +24,7 @@ export const EarningsPeriodCard = () => {
 
       const amt = Number(tx.amountInr ?? tx.amount ?? 0) || 0;
       if (tx.type === 'REFERRAL_BONUS') comm += amt;
-      else if (tx.type === 'SPIN_WIN' || tx.type === 'GIFT' || tx.type === 'TASK_REWARD') bonus += amt;
+      else if (tx.type === 'REWARD' || tx.type === 'SPIN_WIN' || tx.type === 'GIFT' || tx.type === 'TASK_REWARD') bonus += amt;
       else if (tx.type === 'SELL' || tx.type === 'TOKEN_SELL') trade += amt;
     }
 

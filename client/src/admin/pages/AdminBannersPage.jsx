@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
+import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { 
   Image, 
@@ -13,6 +14,7 @@ import {
 
 export const AdminBannersPage = () => {
   const { isDark } = useAdminTheme();
+  const { showToast } = useApp();
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -43,7 +45,8 @@ export const AdminBannersPage = () => {
     fetchBanners();
   }, []);
 
-  const showNotification = (msg) => {
+  const showNotification = (msg, type = 'success') => {
+    if (showToast) showToast(msg, type);
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3000);
   };
@@ -51,7 +54,7 @@ export const AdminBannersPage = () => {
   const handleAddBanner = async (e) => {
     e.preventDefault();
     if (!title.trim() || (!imageUrl.trim() && !bannerFile)) {
-      alert('Please provide banner title and image');
+      showNotification('Please provide banner title and image', 'error');
       return;
     }
 
@@ -76,10 +79,10 @@ export const AdminBannersPage = () => {
         setBannerFile(null);
         await fetchBanners();
       } else {
-        alert(res.message || 'Failed to create banner');
+        showNotification(res.message || 'Failed to create banner', 'error');
       }
-    } catch (err) {
-      alert('Network error adding banner');
+    } catch {
+      showNotification('Network error adding banner', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -93,7 +96,7 @@ export const AdminBannersPage = () => {
         await fetchBanners();
       }
     } catch {
-      alert('Error toggling banner');
+      showNotification('Error toggling banner', 'error');
     }
   };
 
@@ -102,11 +105,11 @@ export const AdminBannersPage = () => {
     try {
       const res = await apiService.adminDeleteBanner(id);
       if (res.success) {
-        showNotification('Banner deleted');
+        showNotification('Banner deleted', 'info');
         await fetchBanners();
       }
     } catch {
-      alert('Error deleting banner');
+      showNotification('Error deleting banner', 'error');
     }
   };
 
@@ -146,7 +149,9 @@ export const AdminBannersPage = () => {
               Loading banners...
             </div>
           ) : banners.length === 0 ? (
-            <div className="col-span-full p-8 rounded-2xl bg-slate-900 border border-slate-800 text-center text-slate-500">
+            <div className={`col-span-full p-8 rounded-2xl border text-center text-slate-400 ${
+              isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
+            }`}>
               No banners uploaded yet.
             </div>
           ) : (
@@ -202,8 +207,10 @@ export const AdminBannersPage = () => {
 
       {/* Add Banner Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-          <div className="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-800 p-6 shadow-2xl text-white">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in" onClick={() => setShowAddModal(false)}>
+          <div className={`w-full max-w-md rounded-3xl border p-6 shadow-2xl ${
+            isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+          }`} onClick={(e) => e.stopPropagation()}>
             <h3 className="font-black text-base">Create Home Announcement Banner</h3>
             <p className="text-xs text-slate-400 mt-1">
               This popup modal will display to all users on the Home dashboard.
@@ -220,7 +227,9 @@ export const AdminBannersPage = () => {
                   placeholder="e.g. VIP Festive Deposit Bonus +5%"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-purple-500 outline-none"
+                  className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none ${
+                    isDark ? 'bg-slate-950 border-slate-800 text-white focus:border-purple-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-purple-500'
+                  }`}
                 />
               </div>
 
@@ -239,7 +248,9 @@ export const AdminBannersPage = () => {
                   placeholder="Or enter direct image URL (https://...)"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-purple-500 outline-none"
+                  className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none ${
+                    isDark ? 'bg-slate-950 border-slate-800 text-white focus:border-purple-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-purple-500'
+                  }`}
                 />
               </div>
 
@@ -252,7 +263,9 @@ export const AdminBannersPage = () => {
                   placeholder="/deposit or external https://..."
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-purple-500 outline-none"
+                  className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none ${
+                    isDark ? 'bg-slate-950 border-slate-800 text-white focus:border-purple-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-purple-500'
+                  }`}
                 />
               </div>
 
@@ -264,7 +277,7 @@ export const AdminBannersPage = () => {
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="w-4 h-4 rounded bg-slate-950 border-slate-800 text-purple-600 focus:ring-0"
                 />
-                <label htmlFor="activeToggle" className="text-xs text-slate-300 font-semibold cursor-pointer">
+                <label htmlFor="activeToggle" className={`text-xs font-semibold cursor-pointer ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
                   Publish and activate immediately
                 </label>
               </div>
@@ -273,7 +286,9 @@ export const AdminBannersPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className={`flex-1 py-2.5 rounded-xl border font-bold text-xs ${
+                    isDark ? 'bg-slate-800 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-600'
+                  }`}
                 >
                   Cancel
                 </button>

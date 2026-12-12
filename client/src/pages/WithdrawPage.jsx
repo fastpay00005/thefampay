@@ -259,14 +259,12 @@ export const WithdrawPage = () => {
         ) : null}
 
         {/* 3. Withdrawal Form Card */}
-        <div className={`p-5 rounded-3xl border space-y-4 ${
-          isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-        }`}>
+        <div className={`p-5 rounded-3xl border space-y-4 ${themeTokens.card}`}>
           <div className="flex items-center justify-between">
             <h2 className={`text-sm font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
               INR Payout Request
             </h2>
-            <span className="text-[11px] text-emerald-400 font-bold flex items-center gap-1">
+            <span className={`text-[11px] font-bold flex items-center gap-1 ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-400'}`}>
               <ShieldCheck className="w-3.5 h-3.5" /> Instant IMPS/UPI
             </span>
           </div>
@@ -277,9 +275,9 @@ export const WithdrawPage = () => {
                 <span>Withdrawal Amount (₹)</span>
                 <span 
                   onClick={() => setWithdrawAmount(availableBal.toString())}
-                  className="text-purple-400 cursor-pointer hover:underline"
+                  className={`${themeTokens.accentText} cursor-pointer hover:underline font-black`}
                 >
-                  MAX: ₹{availableBal}
+                  MAX: ₹{availableBal.toLocaleString('en-IN')}
                 </span>
               </div>
               <div className="relative">
@@ -292,10 +290,27 @@ export const WithdrawPage = () => {
                   placeholder={`Enter amount (min ₹${minLimit})`}
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value)}
-                  className={`w-full pl-8 pr-4 py-3 rounded-2xl text-sm font-black outline-none border transition-all ${
-                    isDark ? 'bg-slate-950/80 border-slate-800 focus:border-purple-500 text-white' : 'bg-slate-50 border-slate-200 focus:border-purple-500 text-slate-900'
-                  }`}
+                  className={`w-full pl-8 pr-4 py-3 rounded-2xl text-sm font-black outline-none border transition-all ${themeTokens.input}`}
                 />
+              </div>
+              <div className="grid grid-cols-4 gap-1.5 mt-2">
+                {[500, 1000, 2500].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setWithdrawAmount(String(amt))}
+                    className={`py-1.5 rounded-xl border text-[11px] font-black transition-all active:scale-95 ${themeTokens.subBox}`}
+                  >
+                    ₹{amt.toLocaleString('en-IN')}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setWithdrawAmount(String(availableBal))}
+                  className={`py-1.5 rounded-xl border text-[11px] font-black transition-all active:scale-95 ${themeTokens.accentBadge}`}
+                >
+                  MAX
+                </button>
               </div>
             </div>
 
@@ -308,13 +323,15 @@ export const WithdrawPage = () => {
                 <select
                   value={selectedAccountId}
                   onChange={(e) => setSelectedAccountId(e.target.value)}
-                  className={`w-full px-4 py-3 rounded-2xl text-xs font-bold outline-none border ${
-                    isDark ? 'bg-slate-950/80 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
+                  className={`w-full px-4 py-3 rounded-2xl text-xs font-bold outline-none border ${themeTokens.input}`}
                 >
                   {userAccounts.map(a => (
                     <option key={a.id} value={a.id}>
-                      {a.accountType === 'UPI' ? `UPI: ${a.upiId} (${a.holderName})` : `Bank: ••${a.accountNumber?.slice(-4)} (${a.holderName})`} {a.isPrimary ? '★ Primary' : ''}
+                      {a.accountType === 'UPI_BUSINESS'
+                        ? `Business UPI: ${a.upiId} (${a.merchantName || a.holderName})`
+                        : a.accountType === 'UPI'
+                        ? `UPI: ${a.upiId} (${a.holderName})`
+                        : `Bank: ••${a.accountNumber?.slice(-4)} (${a.holderName})`} {a.isPrimary ? '★ Primary' : ''}
                     </option>
                   ))}
                 </select>
@@ -324,7 +341,9 @@ export const WithdrawPage = () => {
             <button
               type="submit"
               disabled={submitting || availableBal < minLimit || userAccounts.length === 0}
-              className="w-full py-3.5 rounded-2xl bg-[#5B1EB7] hover:bg-[#4C189D] text-white font-extrabold text-sm shadow-md active:scale-98 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+              className={`w-full py-3.5 text-sm shadow-md active:scale-98 transition-all disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer ${
+                isFamApp ? `rounded-full ${themeTokens.primaryBtn}` : `rounded-2xl ${themeTokens.primaryBtn}`
+              }`}
             >
               <ArrowUpRight className="w-4 h-4" />
               {submitting ? 'Processing Payout...' : 'Submit Withdrawal Request'}
@@ -343,9 +362,7 @@ export const WithdrawPage = () => {
               Loading withdrawals...
             </div>
           ) : withdrawals.length === 0 ? (
-            <div className={`p-6 rounded-3xl border text-center ${
-              isDark ? 'bg-slate-900/40 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
-            }`}>
+            <div className={`p-6 rounded-3xl border text-center ${themeTokens.subBox}`}>
               <p className="text-xs font-semibold">No withdrawal requests yet.</p>
             </div>
           ) : (
@@ -358,14 +375,12 @@ export const WithdrawPage = () => {
                 return (
                   <div
                     key={w.id}
-                    className={`p-4 rounded-2xl border flex items-center justify-between ${
-                      isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-xs'
-                    }`}
+                    className={`p-4 rounded-2xl border flex items-center justify-between ${themeTokens.card}`}
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-black text-sm text-white">
-                          ₹{w.amount}
+                        <span className={`font-black text-sm tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                          ₹{Number(w.amount || 0).toLocaleString('en-IN')}
                         </span>
                         <span className="text-[10px] text-slate-400 font-mono">
                           {w.refNumber || w.id}
@@ -410,10 +425,8 @@ export const WithdrawPage = () => {
       {/* 4-Digit Security PIN Modal */}
       {showPinModal && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-xs rounded-3xl p-6 border shadow-2xl ${
-            isDark ? 'bg-[#0E1322] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/20 text-purple-400 flex items-center justify-center mx-auto mb-3">
+          <div className={`w-full max-w-xs rounded-3xl p-6 border shadow-2xl ${themeTokens.modalBg}`}>
+            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 ${themeTokens.accentIconBox}`}>
               <Lock className="w-6 h-6" />
             </div>
 
@@ -431,21 +444,21 @@ export const WithdrawPage = () => {
                 placeholder="••••"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                className="w-full text-center tracking-[12px] text-2xl font-black py-3 rounded-2xl bg-slate-950 border border-slate-800 text-white focus:border-purple-500 outline-none"
+                className={`w-full text-center tracking-[12px] text-2xl font-black py-3 rounded-2xl border outline-none ${themeTokens.input}`}
               />
 
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setShowPinModal(false)}
-                  className="flex-1 py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className={`flex-1 py-3 rounded-2xl font-bold text-xs ${themeTokens.secondaryBtn}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={verifyingPin}
-                  className="flex-1 py-3 rounded-2xl bg-purple-600 text-white font-black text-xs shadow-lg shadow-purple-600/30 active:scale-95 transition-all disabled:opacity-50"
+                  className={`flex-1 py-3 rounded-2xl font-black text-xs active:scale-95 transition-all disabled:opacity-50 ${themeTokens.primaryBtn}`}
                 >
                   {verifyingPin ? 'Verifying...' : 'Authorize'}
                 </button>

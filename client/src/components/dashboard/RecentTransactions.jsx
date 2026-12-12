@@ -40,8 +40,10 @@ export const RecentTransactions = () => {
           </div>
         );
       case 'REFERRAL_BONUS':
+      case 'REWARD':
       case 'SPIN_WIN':
       case 'GIFT':
+      case 'TASK_REWARD':
         return (
           <div className="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/20">
             <Gift className="w-5 h-5 stroke-[2.5]" />
@@ -91,7 +93,7 @@ export const RecentTransactions = () => {
           Recent Transactions
         </h3>
         <button 
-          onClick={() => navigate('/assets')}
+          onClick={() => navigate('/history')}
           className={`text-xs font-bold hover:underline flex items-center gap-1 ${
             isFamApp ? 'text-white/80 hover:text-[#F5A623]' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
           }`}
@@ -109,12 +111,13 @@ export const RecentTransactions = () => {
             No transactions yet. Your deposits, trades, and withdrawals will appear here.
           </div>
         ) : (
-          transactions.slice(0, 4).map((txn) => {
-            const isCredit = txn.type === 'DEPOSIT' || txn.type === 'REFERRAL_BONUS' || txn.type === 'SPIN_WIN';
+          transactions.slice(0, 5).map((txn) => {
+            const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(txn.type);
             return (
               <div 
                 key={txn.id}
-                className={`flex items-center justify-between px-3.5 py-3 transition-colors ${
+                onClick={() => navigate('/history')}
+                className={`flex items-center justify-between px-3.5 py-3 transition-colors cursor-pointer ${
                   isFamApp ? 'hover:bg-[#202024]' : isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'
                 }`}
               >
@@ -125,7 +128,7 @@ export const RecentTransactions = () => {
                       {txn.channelLabel || txn.title || txn.type}
                     </h4>
                     <span className={`text-[11px] font-medium block mt-0.5 truncate ${isFamApp ? 'text-[#8E8E93]' : 'text-slate-400'}`}>
-                      {txn.createdAt ? new Date(txn.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : txn.timestamp} • {txn.method || 'System'}
+                      {txn.createdAt ? new Date(txn.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : txn.timestamp} • {txn.method || 'System'}
                     </span>
                   </div>
                 </div>

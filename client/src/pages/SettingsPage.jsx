@@ -10,7 +10,7 @@ import {
   LogOut, Check, MessageCircle, AlertCircle, Laptop,
   HelpCircle, ExternalLink, X, Flame, Sparkles
 } from 'lucide-react';
-import { TelegramLogo } from '../components/common/BrandIcons';
+import { TelegramLogo, WhatsAppLogo } from '../components/common/BrandIcons';
 
 export const SettingsPage = () => {
   const { user, showToast, supportLinks, logoutUser, theme, setTheme, isDark, isFamApp, themeTokens } = useApp();
@@ -44,7 +44,7 @@ export const SettingsPage = () => {
 
   const clientInfo = getClientDeviceInfo();
 
-  // Active Device Sessions (Real Current Device + Remote Session)
+  // Current Active Device Session
   const [sessions, setSessions] = useState([
     { 
       id: 'sess-current',
@@ -53,14 +53,6 @@ export const SettingsPage = () => {
       time: 'Active now',
       isCurrent: true,
       Icon: clientInfo.Icon 
-    },
-    { 
-      id: 'sess-backup',
-      device: clientInfo.Icon === Laptop ? 'Chrome Mobile • Android' : 'Chrome Desktop • Windows', 
-      ip: 'Secondary Session', 
-      time: '1 hour ago',
-      isCurrent: false,
-      Icon: clientInfo.Icon === Laptop ? Smartphone : Laptop 
     },
   ]);
 
@@ -259,19 +251,17 @@ export const SettingsPage = () => {
             })}
           </div>
 
-          {sessions.length > 1 && (
-            <button
-              onClick={handleRevokeOtherSessions}
-              disabled={revoking}
-              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-bold transition-all active:scale-98 ${
-                isDark 
-                  ? 'border-rose-900/40 text-rose-400 hover:bg-rose-950/30' 
-                  : 'border-rose-200 text-rose-600 hover:bg-rose-50'
-              }`}
-            >
-              {revoking ? 'Logging out...' : 'Log Out All Other Devices'}
-            </button>
-          )}
+          <button
+            onClick={handleRevokeOtherSessions}
+            disabled={revoking}
+            className={`w-full py-2.5 px-3 rounded-xl border text-xs font-bold transition-all active:scale-98 ${
+              isDark 
+                ? 'border-rose-900/40 text-rose-400 hover:bg-rose-950/30' 
+                : 'border-rose-200 text-rose-600 hover:bg-rose-50'
+            }`}
+          >
+            {revoking ? 'Logging out...' : 'Log Out All Other Devices'}
+          </button>
         </div>
 
         {/* 3. TERMS & CONDITIONS ("Trems and Condition") */}
@@ -344,7 +334,7 @@ export const SettingsPage = () => {
                 isDark ? 'bg-emerald-950/30 border-emerald-800/40 text-emerald-400' : 'bg-emerald-50 border-emerald-100 text-emerald-800'
               }`}
             >
-              <MessageCircle className="w-4 h-4 text-emerald-500 shrink-0" />
+              <WhatsAppLogo className="w-6 h-6 shrink-0" />
               <div className="min-w-0">
                 <span className="block font-black leading-tight">WhatsApp</span>
                 <span className="text-[9px] opacity-70 block mt-0.5">24/7 Support</span>

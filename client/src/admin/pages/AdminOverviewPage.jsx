@@ -55,14 +55,16 @@ export const AdminOverviewPage = () => {
   }, [marketSettings]);
 
   // Real Metric Computations (ZERO FAKE DATA)
-  const realUsers = allUsers.filter(u => u.role !== 'ADMIN');
+  const realUsers = allUsers.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
   const activeCount = realUsers.filter(u => u.status === 'active' && !u.accountPaused).length;
-  const blockedCount = realUsers.filter(u => u.status === 'blocked').length;
+  const blockedCount = realUsers.filter(u => u.status === 'blocked' || u.accountPaused).length;
 
-  const buyOrders = transactions.filter(t => t.type === 'BUY');
-  const sellOrders = transactions.filter(t => t.type === 'SELL');
+  const buyOrders = transactions.filter(t => t.type === 'BUY' || t.type === 'TOKEN_BUY');
+  const sellOrders = transactions.filter(t => t.type === 'SELL' || t.type === 'TOKEN_SELL');
   const deposits = transactions.filter(t => t.type === 'DEPOSIT');
   const withdrawals = transactions.filter(t => t.type === 'WITHDRAWAL');
+  const pendingDepositsCount = deposits.filter(t => t.status === 'PENDING').length;
+  const pendingWithdrawalsCount = withdrawals.filter(t => t.status === 'PENDING').length;
 
   const totalDepositsSum = deposits
     .filter(t => t.status === 'COMPLETED')
@@ -77,15 +79,22 @@ export const AdminOverviewPage = () => {
   const totalReferrals = realUsers.reduce((sum, u) => sum + (Number(u.referralCount) || (u.referredBy ? 1 : 0)), 0);
   const totalReferralBonus = realUsers.reduce((sum, u) => sum + (Number(u.referralBonus) || 0), 0);
 
-  // Real 7-Day Time-Series Analytics computed directly from DB transactions
+  // Real 7-Day Time-Series Analytics computed directly from DB transactions (Local Timezone safe)
   const dailySeries = useMemo(() => {
+    const toLocalDateKey = (dateObj) => {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
     const days = [];
     const now = new Date();
     for (let i = 6; i >= 0; i--) {
       const d = new Date(now);
       d.setHours(0, 0, 0, 0);
       d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
+      const key = toLocalDateKey(d);
       days.push({
         key,
         label: d.toLocaleDateString('en-IN', { weekday: 'short' }),
@@ -100,14 +109,16 @@ export const AdminOverviewPage = () => {
     for (const tx of transactions) {
       const rawDate = tx.createdAt || tx.updatedAt;
       if (!rawDate) continue;
-      const key = new Date(rawDate).toISOString().slice(0, 10);
+      const parsed = new Date(rawDate);
+      if (Number.isNaN(parsed.getTime())) continue;
+      const key = toLocalDateKey(parsed);
       const bucket = dayMap.get(key);
       if (!bucket) continue;
       const amt = Number(tx.amountInr ?? tx.amount ?? 0) || 0;
       bucket.count += 1;
       if (tx.type === 'DEPOSIT') bucket.deposits += amt;
       else if (tx.type === 'WITHDRAWAL') bucket.withdrawals += amt;
-      else if (['BUY', 'SELL', 'TOKEN_BUY', 'TOKEN_SELL'].includes(tx.type)) bucket.trades += amt;
+      else bucket.trades += amt;
     }
     const maxVal = Math.max(
       1,
@@ -122,6 +133,9 @@ export const AdminOverviewPage = () => {
     const pending = transactions.filter((t) => t.status === 'PENDING').length;
     const rejected = transactions.filter((t) => t.status === 'REJECTED').length;
     const total = transactions.length || 1;
+    const completedArc = (completed / total) * 88;
+    const pendingArc = (pending / total) * 88;
+    const rejectedArc = (rejected / total) * 88;
     return {
       completed,
       pending,
@@ -130,18 +144,27 @@ export const AdminOverviewPage = () => {
       completedPct: Math.round((completed / total) * 100),
       pendingPct: Math.round((pending / total) * 100),
       rejectedPct: Math.round((rejected / total) * 100),
+      completedArc,
+      pendingArc,
+      rejectedArc,
     };
   }, [transactions]);
 
-  // Filter transactions based on query params (e.g. ?filter=buy, ?filter=sell)
+  // Filter transactions based on query params (e.g. ?filter=buy, ?filter=sell, ?filter=deposit, ?filter=withdrawal, ?filter=reward)
   const searchFilter = new URLSearchParams(location.search).get('filter');
   let filteredTransactions = transactions;
   if (searchFilter === 'buy') {
-    filteredTransactions = transactions.filter(t => t.type === 'BUY');
+    filteredTransactions = transactions.filter(t => t.type === 'BUY' || t.type === 'TOKEN_BUY');
   } else if (searchFilter === 'sell') {
-    filteredTransactions = transactions.filter(t => t.type === 'SELL');
+    filteredTransactions = transactions.filter(t => t.type === 'SELL' || t.type === 'TOKEN_SELL');
+  } else if (searchFilter === 'deposit') {
+    filteredTransactions = transactions.filter(t => t.type === 'DEPOSIT');
+  } else if (searchFilter === 'withdrawal') {
+    filteredTransactions = transactions.filter(t => t.type === 'WITHDRAWAL');
+  } else if (searchFilter === 'reward') {
+    filteredTransactions = transactions.filter(t => ['REWARD', 'REFERRAL_BONUS', 'SPIN_WIN', 'SPIN_BUY', 'GIFT', 'TASK_REWARD'].includes(t.type));
   }
-  const displayTxs = filteredTransactions.slice(0, 8);
+  const displayTxs = filteredTransactions.slice(0, 10);
 
   // Quick Action: Add User
   const handleCreateUser = async (e) => {
@@ -245,7 +268,8 @@ export const AdminOverviewPage = () => {
       iconColor: 'text-purple-500',
       iconBg: isDark ? 'bg-purple-500/10 border-purple-500/20' : 'bg-purple-50 border-purple-100',
       tag: 'Trading',
-      tagColor: 'text-purple-600 bg-purple-500/10'
+      tagColor: 'text-purple-600 bg-purple-500/10',
+      route: '/admin?filter=buy'
     },
     {
       title: 'Sell Orders',
@@ -255,27 +279,30 @@ export const AdminOverviewPage = () => {
       iconColor: 'text-indigo-500',
       iconBg: isDark ? 'bg-indigo-500/10 border-indigo-500/20' : 'bg-indigo-50 border-indigo-100',
       tag: 'Exchange',
-      tagColor: 'text-indigo-600 bg-indigo-500/10'
+      tagColor: 'text-indigo-600 bg-indigo-500/10',
+      route: '/admin?filter=sell'
     },
     {
       title: 'Total Deposits',
       value: `₹${totalDepositsSum.toLocaleString('en-IN')}`,
-      subtitle: `${deposits.filter(t => t.status === 'PENDING').length} Pending queue`,
+      subtitle: `${pendingDepositsCount} Pending queue`,
       icon: ArrowDownLeft,
       iconColor: 'text-teal-500',
       iconBg: isDark ? 'bg-teal-500/10 border-teal-500/20' : 'bg-teal-50 border-teal-100',
       tag: 'Inflow',
-      tagColor: 'text-teal-600 bg-teal-500/10'
+      tagColor: 'text-teal-600 bg-teal-500/10',
+      route: '/admin/deposits'
     },
     {
       title: 'Total Withdrawals',
       value: `₹${totalWithdrawalsSum.toLocaleString('en-IN')}`,
-      subtitle: `${withdrawals.filter(t => t.status === 'PENDING').length} Payouts awaiting`,
+      subtitle: `${pendingWithdrawalsCount} Payouts awaiting`,
       icon: ArrowUpRight,
       iconColor: 'text-amber-500',
       iconBg: isDark ? 'bg-amber-500/10 border-amber-500/20' : 'bg-amber-50 border-amber-100',
       tag: 'Outflow',
-      tagColor: 'text-amber-600 bg-amber-500/10'
+      tagColor: 'text-amber-600 bg-amber-500/10',
+      route: '/admin/withdrawals'
     },
     {
       title: 'Platform Reserves',
@@ -285,7 +312,8 @@ export const AdminOverviewPage = () => {
       iconColor: 'text-blue-500',
       iconBg: isDark ? 'bg-blue-500/10 border-blue-500/20' : 'bg-blue-50 border-blue-100',
       tag: 'Reserve',
-      tagColor: 'text-blue-600 bg-blue-500/10'
+      tagColor: 'text-blue-600 bg-blue-500/10',
+      route: '/admin/transactions'
     },
   ];
 
@@ -295,6 +323,43 @@ export const AdminOverviewPage = () => {
 
   return (
     <div className="space-y-6">
+
+      {/* Action Required Banner when Pending Deposits or Withdrawals exist */}
+      {(pendingDepositsCount > 0 || pendingWithdrawalsCount > 0) && (
+        <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
+          isDark ? 'bg-amber-500/10 border-amber-500/30 text-amber-200' : 'bg-amber-50 border-amber-200 text-amber-900'
+        }`}>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping shrink-0" />
+            <div>
+              <span className="font-black block">Pending Verifications Require Attention</span>
+              <span className="opacity-80">
+                {pendingDepositsCount} Deposit proof(s) and {pendingWithdrawalsCount} Withdrawal request(s) awaiting admin action.
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-black">
+            {pendingDepositsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/admin/deposits')}
+                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95 transition-all"
+              >
+                Review Deposits ({pendingDepositsCount})
+              </button>
+            )}
+            {pendingWithdrawalsCount > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/admin/withdrawals')}
+                className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white active:scale-95 transition-all"
+              >
+                Review Payouts ({pendingWithdrawalsCount})
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       
       {/* ======================================================== */}
       {/* 1. TOP METRIC CARDS GRID (RESPONSIVE: 2 COLS ON MOBILE)  */}
@@ -302,10 +367,12 @@ export const AdminOverviewPage = () => {
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {metricCards.map((m, idx) => {
           const Icon = m.icon;
+          const targetRoute = m.route || (idx <= 2 ? '/admin/users' : '/admin/transactions');
           return (
             <div 
               key={idx} 
-              className={`p-3.5 sm:p-5 rounded-2xl border transition-all hover:scale-[1.01] ${cardStyle}`}
+              onClick={() => navigate(targetRoute)}
+              className={`p-3.5 sm:p-5 rounded-2xl border transition-all hover:scale-[1.01] cursor-pointer ${cardStyle}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center border shrink-0 ${m.iconBg}`}>
@@ -491,14 +558,39 @@ export const AdminOverviewPage = () => {
                       stroke={isDark ? '#1E293B' : '#E2E8F0'}
                       strokeWidth="4"
                     />
-                    <circle
-                      cx="18" cy="18" r="14"
-                      fill="none"
-                      stroke="#10B981"
-                      strokeWidth="4"
-                      strokeDasharray={`${statusStats.completedPct} 100`}
-                      strokeLinecap="round"
-                    />
+                    {statusStats.completed > 0 && (
+                      <circle
+                        cx="18" cy="18" r="14"
+                        fill="none"
+                        stroke="#10B981"
+                        strokeWidth="4"
+                        strokeDasharray={`${statusStats.completedArc} 88`}
+                        strokeDashoffset="0"
+                        strokeLinecap="round"
+                      />
+                    )}
+                    {statusStats.pending > 0 && (
+                      <circle
+                        cx="18" cy="18" r="14"
+                        fill="none"
+                        stroke="#F59E0B"
+                        strokeWidth="4"
+                        strokeDasharray={`${statusStats.pendingArc} 88`}
+                        strokeDashoffset={`-${statusStats.completedArc}`}
+                        strokeLinecap="round"
+                      />
+                    )}
+                    {statusStats.rejected > 0 && (
+                      <circle
+                        cx="18" cy="18" r="14"
+                        fill="none"
+                        stroke="#F43F5E"
+                        strokeWidth="4"
+                        strokeDasharray={`${statusStats.rejectedArc} 88`}
+                        strokeDashoffset={`-${statusStats.completedArc + statusStats.pendingArc}`}
+                        strokeLinecap="round"
+                      />
+                    )}
                   </svg>
                   <div className="absolute text-center">
                     <span className="text-base font-black block leading-none tabular-nums">
@@ -623,10 +715,10 @@ export const AdminOverviewPage = () => {
             </div>
             <button
               type="button"
-              onClick={() => navigate('/admin/users')}
+              onClick={() => navigate('/admin/transactions')}
               className="text-xs font-bold text-blue-500 hover:text-blue-600 flex items-center gap-1 active:scale-95 transition-all"
             >
-              <span>Manage Users</span>
+              <span>Full Ledger</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -635,8 +727,11 @@ export const AdminOverviewPage = () => {
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-[11px] font-bold">
             {[
               { key: null, label: 'All Operations' },
+              { key: 'deposit', label: 'Deposits' },
+              { key: 'withdrawal', label: 'Withdrawals' },
               { key: 'buy', label: 'Buy Orders' },
               { key: 'sell', label: 'Sell Orders' },
+              { key: 'reward', label: 'Rewards & Spins' },
             ].map((f) => {
               const isSelected = searchFilter === f.key;
               return (
@@ -695,16 +790,17 @@ export const AdminOverviewPage = () => {
                           </div>
                         </td>
                         <td className="py-3 px-3">
-                          <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase ${
-                            tx.type === 'BUY' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
+                          <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase whitespace-nowrap ${
+                            ['BUY', 'TOKEN_BUY'].includes(tx.type) ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
                             tx.type === 'DEPOSIT' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :
-                            tx.type === 'SELL' ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' :
+                            ['SELL', 'TOKEN_SELL'].includes(tx.type) ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' :
+                            ['REWARD', 'SPIN_WIN', 'REFERRAL_BONUS', 'GIFT', 'TASK_REWARD'].includes(tx.type) ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400' :
                             'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
                           }`}>
                             {tx.type}
                           </span>
                         </td>
-                        <td className="py-3 px-3 font-bold">
+                        <td className="py-3 px-3 font-bold tabular-nums">
                           ₹{Number(tx.amount || 0).toLocaleString('en-IN')}
                         </td>
                         <td className="py-3 px-3">
@@ -717,7 +813,7 @@ export const AdminOverviewPage = () => {
                           </span>
                         </td>
                         <td className="py-3 px-3 text-slate-400 text-[11px] whitespace-nowrap">
-                          {tx.createdAt ? new Date(tx.createdAt).toLocaleDateString() : 'Just now'}
+                          {tx.createdAt ? new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Just now'}
                         </td>
                       </tr>
                     ))}
@@ -736,14 +832,16 @@ export const AdminOverviewPage = () => {
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                        tx.type === 'BUY' ? 'bg-blue-500/10 text-blue-500' :
-                        tx.type === 'SELL' ? 'bg-purple-500/10 text-purple-500' :
+                        ['BUY', 'TOKEN_BUY'].includes(tx.type) ? 'bg-blue-500/10 text-blue-500' :
+                        ['SELL', 'TOKEN_SELL'].includes(tx.type) ? 'bg-purple-500/10 text-purple-500' :
                         tx.type === 'DEPOSIT' ? 'bg-emerald-500/10 text-emerald-500' :
+                        ['REWARD', 'SPIN_WIN', 'REFERRAL_BONUS', 'GIFT', 'TASK_REWARD'].includes(tx.type) ? 'bg-pink-500/10 text-pink-500' :
                         'bg-amber-500/10 text-amber-500'
                       }`}>
-                        {tx.type === 'BUY' ? <ShoppingCart className="w-4 h-4" /> :
-                         tx.type === 'SELL' ? <ArrowLeftRight className="w-4 h-4" /> :
+                        {['BUY', 'TOKEN_BUY'].includes(tx.type) ? <ShoppingCart className="w-4 h-4" /> :
+                         ['SELL', 'TOKEN_SELL'].includes(tx.type) ? <ArrowLeftRight className="w-4 h-4" /> :
                          tx.type === 'DEPOSIT' ? <ArrowDownLeft className="w-4 h-4" /> :
+                         ['REWARD', 'SPIN_WIN', 'REFERRAL_BONUS', 'GIFT', 'TASK_REWARD'].includes(tx.type) ? <Gift className="w-4 h-4" /> :
                          <ArrowUpRight className="w-4 h-4" />}
                       </div>
 

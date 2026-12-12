@@ -20,7 +20,7 @@ import { apiService } from '../services/apiService';
 import { useNavigate } from 'react-router-dom';
 
 export const AssetsPage = () => {
-  const { user, portfolio, transactions, isDark, isFamApp, themeTokens, showToast, refreshUserData } = useApp();
+  const { user, portfolio, transactions, isDark, isFamApp, themeTokens, showToast, refreshUserData, supportLinks } = useApp();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [showTgModal, setShowTgModal] = useState(false);
@@ -238,7 +238,7 @@ export const AssetsPage = () => {
             isFamApp ? 'bg-[#111116] border-white/[0.08] divide-white/[0.07]' : isDark ? 'bg-slate-900/60 border-slate-800 divide-slate-800' : 'bg-white border-slate-200 divide-slate-100 shadow-sm'
           }`}>
             <div 
-              onClick={() => navigate('/deposit')}
+              onClick={() => navigate('/history/deposits')}
               className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
             >
               <div className="flex items-center gap-3">
@@ -247,14 +247,14 @@ export const AssetsPage = () => {
                 </div>
                 <div>
                   <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Deposit History</h4>
-                  <p className="text-[10px] text-slate-400">All deposit orders & transaction receipts</p>
+                  <p className="text-[10px] text-slate-400">All deposit orders &amp; transaction receipts</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />
             </div>
 
             <div 
-              onClick={() => navigate('/withdraw')}
+              onClick={() => navigate('/history/withdrawals')}
               className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
             >
               <div className="flex items-center gap-3">
@@ -270,7 +270,7 @@ export const AssetsPage = () => {
             </div>
 
             <div 
-              onClick={() => navigate('/token')}
+              onClick={() => navigate('/history')}
               className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
             >
               <div className="flex items-center gap-3">
@@ -278,8 +278,8 @@ export const AssetsPage = () => {
                   <RefreshCw className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Exchange & Cash Out Orders</h4>
-                  <p className="text-[10px] text-slate-400">Buy, sell, and payout settlement requests</p>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Full Transaction Ledger</h4>
+                  <p className="text-[10px] text-slate-400">All deposits, cash outs, rewards &amp; quota entries</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -325,23 +325,23 @@ export const AssetsPage = () => {
             Community & Support
           </h3>
 
-          <div className={`p-4 rounded-3xl border flex items-center justify-between ${
-            isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-          }`}>
+          <div className={`p-4 rounded-3xl border flex items-center justify-between ${themeTokens.card}`}>
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-sky-500/15 flex items-center justify-center">
                 <TelegramLogo className="w-7 h-7" />
               </div>
               <div>
                 <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Official Telegram VIP</h4>
-                <p className="text-[10px] text-slate-400">24/7 dedicated support & live updates</p>
+                <p className="text-[10px] text-slate-400">24/7 dedicated support &amp; live updates</p>
               </div>
             </div>
             <a
-              href="https://t.me/thefampayofficial"
+              href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampayofficial'}
               target="_blank"
               rel="noreferrer"
-              className="px-3.5 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-black text-xs shadow-md active:scale-95 transition-all flex items-center gap-1"
+              className={`px-3.5 py-1.5 font-black text-xs shadow-md active:scale-95 transition-all flex items-center gap-1 ${
+                isFamApp ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] text-black' : 'rounded-xl bg-blue-500 hover:bg-blue-600 text-white'
+              }`}
             >
               Join <ExternalLink className="w-3 h-3" />
             </a>
@@ -393,14 +393,14 @@ export const AssetsPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowTgModal(false)}
-                  className="flex-1 py-3 rounded-2xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className={`flex-1 py-3 rounded-2xl font-bold text-xs ${themeTokens.secondaryBtn}`}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingTg}
-                  className="flex-1 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs shadow-lg shadow-blue-600/30 active:scale-95 transition-all disabled:opacity-50"
+                  className={`flex-1 py-3 rounded-2xl font-black text-xs active:scale-95 transition-all disabled:opacity-50 ${themeTokens.primaryBtn}`}
                 >
                   {savingTg ? 'Saving...' : 'Save Tg.No'}
                 </button>

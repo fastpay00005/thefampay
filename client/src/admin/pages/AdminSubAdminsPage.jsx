@@ -12,6 +12,9 @@ export const AdminSubAdminsPage = () => {
   const [subAdmins, setSubAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [resetTarget, setResetTarget] = useState(null);
+  const [resetPasswordInput, setResetPasswordInput] = useState('');
+  const [resettingPw, setResettingPw] = useState(false);
 
   const [form, setForm] = useState({
     fullName: '',
@@ -71,6 +74,24 @@ export const AdminSubAdminsPage = () => {
     if (res.success) {
       showToast('Sub-Admin deactivated', 'info');
       loadData();
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (!resetTarget || resetPasswordInput.length < 6) {
+      showToast('Password must be at least 6 characters', 'error');
+      return;
+    }
+    setResettingPw(true);
+    const res = await apiService.adminResetSubAdminPassword(resetTarget.id, resetPasswordInput);
+    setResettingPw(false);
+    if (res?.success) {
+      showToast(res.message || 'Sub-Admin password reset!', 'success');
+      setResetTarget(null);
+      setResetPasswordInput('');
+    } else {
+      showToast(res?.message || 'Failed to reset password', 'error');
     }
   };
 
@@ -187,19 +208,73 @@ export const AdminSubAdminsPage = () => {
                   </div>
                 </div>
 
-                {sa.status !== 'blocked' && (
+                <div className="flex items-center gap-2 self-start sm:self-center">
                   <button
-                    onClick={() => handleDeactivate(sa)}
-                    className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-600 text-rose-500 hover:text-white text-xs font-black flex items-center gap-1 self-start sm:self-center"
+                    type="button"
+                    onClick={() => {
+                      setResetTarget(sa);
+                      setResetPasswordInput('');
+                    }}
+                    className="px-3 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-600 text-blue-500 hover:text-white text-xs font-black flex items-center gap-1 transition-all"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Deactivate
+                    <KeyRound className="w-3.5 h-3.5" /> Reset Password
                   </button>
-                )}
+                  {sa.status !== 'blocked' && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeactivate(sa)}
+                      className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-600 text-rose-500 hover:text-white text-xs font-black flex items-center gap-1 transition-all"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Deactivate
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Reset Sub-Admin Password Modal */}
+      {resetTarget && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setResetTarget(null)}>
+          <form
+            onSubmit={handleResetPassword}
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-sm rounded-3xl border p-6 shadow-2xl space-y-4 ${cardStyle}`}
+          >
+            <h3 className="text-sm font-black flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-blue-500" />
+              <span>Reset Password — {resetTarget.fullName}</span>
+            </h3>
+            <input
+              type="password"
+              required
+              minLength={6}
+              placeholder="New password (min 6 chars)"
+              value={resetPasswordInput}
+              onChange={(e) => setResetPasswordInput(e.target.value)}
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs ${inputStyle}`}
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className={`flex-1 py-2.5 rounded-xl border text-xs font-bold ${isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'}`}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={resettingPw}
+                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black"
+              >
+                {resettingPw ? 'Updating...' : 'Save Password'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
