@@ -124,6 +124,11 @@ export const AdminLayout = ({ children }) => {
       setUnreadNotifCount(prev => Math.max(0, prev - 1));
       apiService.adminMarkNotificationRead(notif.id).catch(() => {});
     }
+    const notifType = String(notif?.type || '').toUpperCase();
+    if (notifType === 'TOOL_SUBMITTED' || notifType.includes('TOOL') || notifType.includes('UPI')) {
+      navigate('/admin/upi-review');
+      return;
+    }
     navigate(notif?.id ? `/admin/notifications?id=${encodeURIComponent(notif.id)}` : '/admin/notifications');
   };
 
