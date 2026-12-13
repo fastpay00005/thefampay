@@ -25,6 +25,7 @@ export const AdminTasksPage = () => {
 
   const [tasks, setTasks] = useState([]);
   const [submissions, setSubmissions] = useState([]);
+  const [activeView, setActiveView] = useState('TASKS'); // 'TASKS' | 'SUBMISSIONS'
   const [subFilter, setSubFilter] = useState('ALL'); // 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'
   const [selectedProofUrl, setSelectedProofUrl] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -215,7 +216,49 @@ export const AdminTasksPage = () => {
         </div>
       </div>
 
+      {/* Top View Switcher: All Tasks vs Proof Submissions */}
+      <div
+        className={`inline-flex items-center gap-1.5 p-1.5 rounded-2xl border ${
+          isDark ? 'bg-white/[0.03] border-white/10' : 'bg-slate-100/90 border-slate-200/90'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setActiveView('TASKS')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+            activeView === 'TASKS'
+              ? isDark
+                ? 'bg-purple-500/20 text-purple-300 border border-purple-400/30 shadow-sm'
+                : 'bg-white text-purple-600 border border-purple-200/80 shadow-sm'
+              : isDark
+              ? 'text-slate-400 hover:text-slate-200 border border-transparent'
+              : 'text-slate-600 hover:text-slate-900 border border-transparent'
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>All Tasks ({tasks.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveView('SUBMISSIONS')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer ${
+            activeView === 'SUBMISSIONS'
+              ? isDark
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-400/30 shadow-sm'
+                : 'bg-white text-amber-600 border border-amber-200/80 shadow-sm'
+              : isDark
+              ? 'text-slate-400 hover:text-slate-200 border border-transparent'
+              : 'text-slate-600 hover:text-slate-900 border border-transparent'
+          }`}
+        >
+          <Clock className="w-3.5 h-3.5" />
+          <span>Proof Submissions ({submissions.length})</span>
+        </button>
+      </div>
+
       {/* Proof Submissions Section */}
+      {activeView === 'SUBMISSIONS' && (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-black uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
@@ -330,9 +373,11 @@ export const AdminTasksPage = () => {
           })
         )}
       </div>
+      )}
 
       {/* Published Tasks Section (with Edit / Pause / Delete) */}
-      <div className="space-y-3 pt-2">
+      {activeView === 'TASKS' && (
+      <div className="space-y-3">
         <h3 className="text-xs font-black uppercase tracking-wider text-purple-500 flex items-center gap-1.5">
           <ShieldCheck className="w-4 h-4" />
           <span>All Tasks ({tasks.length})</span>
@@ -427,6 +472,7 @@ export const AdminTasksPage = () => {
           })}
         </div>
       </div>
+      )}
 
       {/* Modal: View Screenshot */}
       {selectedProofUrl && (

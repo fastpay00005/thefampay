@@ -8,7 +8,7 @@ import { apiService } from '../services/apiService';
 import { 
   Sun, Moon, Smartphone, ShieldCheck, FileText, ChevronRight,
   LogOut, Check, MessageCircle, AlertCircle, Laptop,
-  HelpCircle, ExternalLink, X, Flame, Sparkles
+  HelpCircle, ExternalLink, X, Flame, Sparkles, User, Settings, KeyRound
 } from 'lucide-react';
 import { TelegramLogo, WhatsAppLogo } from '../components/common/BrandIcons';
 
@@ -79,26 +79,28 @@ export const SettingsPage = () => {
 
   return (
     <AppShell title="App Settings">
-      <div className="p-4 space-y-4">
+      <div className="px-4 pt-3 pb-24 space-y-4 max-w-lg mx-auto animate-fade-up">
         
         {/* SEGMENTED TAB SWITCHER (Profile vs Settings) */}
         <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
           <button
             onClick={() => navigate('/profile')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               location.pathname === '/profile' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
-            <span>👤 My Profile</span>
+            <User className="w-3.5 h-3.5" />
+            <span>My Profile</span>
           </button>
 
           <button
             onClick={() => navigate('/settings')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+            className={`flex-1 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
               location.pathname === '/settings' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
-            <span>⚙️ App Settings</span>
+            <Settings className="w-3.5 h-3.5" />
+            <span>App Settings</span>
           </button>
         </div>
 
@@ -263,6 +265,40 @@ export const SettingsPage = () => {
             {revoking ? 'Logging out...' : 'Log Out All Other Devices'}
           </button>
         </div>
+
+        {/* 2.5 SECURITY PIN QUICK LINK */}
+        <button
+          type="button"
+          onClick={() => navigate('/profile')}
+          className={`w-full rounded-3xl p-4 border flex items-center justify-between gap-3 text-left active:scale-[0.985] transition-all ${cardStyle}`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${themeTokens.accentIconBox}`}>
+              <KeyRound className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-xs font-black">Transaction Security PIN</h4>
+              <p className={`text-[10px] truncate ${isFamApp ? 'text-[#A6A6A6]' : isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {user?.pinLocked
+                  ? 'PIN locked — contact Admin to reset'
+                  : user?.hasPin
+                  ? '4-digit Security PIN is active'
+                  : 'Set your 4-digit PIN for Tools & Selling'}
+              </p>
+            </div>
+          </div>
+          <span
+            className={`px-2.5 py-1 rounded-full text-[10px] font-black shrink-0 ${
+              user?.pinLocked
+                ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                : user?.hasPin
+                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+            }`}
+          >
+            {user?.pinLocked ? 'Locked' : user?.hasPin ? 'Active' : 'Not Set'}
+          </span>
+        </button>
 
         {/* 3. TERMS & CONDITIONS ("Trems and Condition") */}
         <div className={`rounded-3xl p-4 sm:p-5 border space-y-3 ${cardStyle}`}>

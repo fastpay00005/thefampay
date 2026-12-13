@@ -7,7 +7,7 @@ import { GoldenBannerWatermark } from '../components/common/BrandIcons';
 import { SecurityPinModal } from '../components/common/SecurityPinModal';
 import { apiService } from '../services/apiService';
 import { 
-  User, Mail, Phone, Hash, CreditCard, Lock, KeyRound, 
+  User, Mail, Phone, Hash, CreditCard, Lock, KeyRound, Settings,
   Copy, Check, ShieldCheck, Save, Eye, EyeOff, Sparkles, AlertCircle
 } from 'lucide-react';
 
@@ -133,26 +133,28 @@ export const ProfilePage = () => {
 
   return (
     <AppShell title="Profile Details">
-      <div className="p-4 space-y-4">
+      <div className="px-4 pt-3 pb-24 space-y-4 max-w-lg mx-auto animate-fade-up">
         
         {/* SEGMENTED TAB SWITCHER (Profile vs Settings) */}
         <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
           <button
             onClick={() => navigate('/profile')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+            className={`flex-1 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
               location.pathname === '/profile' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
-            <span>👤 My Profile</span>
+            <User className="w-3.5 h-3.5" />
+            <span>My Profile</span>
           </button>
 
           <button
             onClick={() => navigate('/settings')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               location.pathname === '/settings' ? themeTokens.tabActive : themeTokens.tabInactive
             }`}
           >
-            <span>⚙️ App Settings</span>
+            <Settings className="w-3.5 h-3.5" />
+            <span>App Settings</span>
           </button>
         </div>
 
@@ -192,13 +194,54 @@ export const ProfilePage = () => {
           </div>
         </div>
 
+        {/* 1.5 QUICK ACCOUNT STATUS STRIP */}
+        <div className="grid grid-cols-3 gap-2">
+          <div className={`p-2.5 rounded-2xl border text-center ${cardStyle}`}>
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+              Security PIN
+            </span>
+            <span className={`text-[11px] font-black mt-0.5 block ${
+              user.pinLocked ? 'text-rose-400' : user.hasPin ? 'text-emerald-400' : 'text-amber-400'
+            }`}>
+              {user.pinLocked ? 'Locked' : user.hasPin ? 'Configured' : 'Not Set'}
+            </span>
+          </div>
+          <div className={`p-2.5 rounded-2xl border text-center ${cardStyle}`}>
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+              Sell Access
+            </span>
+            <span className={`text-[11px] font-black mt-0.5 block ${
+              user.sellAllowed !== false && !user.fundLocked ? 'text-emerald-400' : 'text-rose-400'
+            }`}>
+              {user.fundLocked ? 'Locked' : user.sellAllowed !== false ? 'Active' : 'Paused'}
+            </span>
+          </div>
+          <div className={`p-2.5 rounded-2xl border text-center ${cardStyle}`}>
+            <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+              Account
+            </span>
+            <span className="text-[11px] font-black mt-0.5 block text-emerald-400">
+              Verified
+            </span>
+          </div>
+        </div>
+
         {/* 2. PROFILE EDIT FORM (Name, Mobile, Email, Khud ki UPI ID) */}
         <form onSubmit={handleSaveProfile} className={`rounded-3xl p-4 sm:p-5 border space-y-3.5 ${cardStyle}`}>
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-black uppercase tracking-wider text-purple-600 dark:text-purple-400">
-              Personal & Payout Information
-            </h4>
-            <span className="text-[10px] text-slate-400">Verified Member</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className={`w-7 h-7 rounded-xl flex items-center justify-center border ${themeTokens.accentIconBox}`}>
+                <User className="w-3.5 h-3.5" />
+              </div>
+              <h4 className={`text-xs font-black uppercase tracking-wider ${
+                isFamApp ? 'text-[#FFAD00]' : 'text-purple-600 dark:text-purple-400'
+              }`}>
+                Edit Profile &amp; Payout
+              </h4>
+            </div>
+            <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+              Verified
+            </span>
           </div>
 
           {apkUrl && (
@@ -336,9 +379,11 @@ export const ProfilePage = () => {
 
             <button
               onClick={() => setShowPasswordForm(!showPasswordForm)}
-              className={`text-xs font-black px-3 py-1.5 rounded-xl border transition-all ${
-                showPasswordForm 
-                  ? 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300' 
+              className={`text-xs font-black px-3 py-1.5 rounded-xl border transition-all active:scale-95 ${
+                showPasswordForm
+                  ? 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-transparent'
+                  : isFamApp
+                  ? 'bg-[#FFAD00]/12 text-[#FFAD00] border-[#FFAD00]/30 hover:bg-[#FFAD00]/20'
                   : 'bg-purple-50 dark:bg-purple-900/30 text-[#6D28D9] dark:text-purple-300 border-purple-200 dark:border-purple-800/40'
               }`}
             >
