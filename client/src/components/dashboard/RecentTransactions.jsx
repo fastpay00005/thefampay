@@ -11,21 +11,21 @@ export const RecentTransactions = () => {
     switch (type) {
       case 'DEPOSIT':
         return (
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+          <div className="w-10 h-10 shrink-0 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
             <ArrowDownLeft className="w-5 h-5 stroke-[2.5]" />
           </div>
         );
       case 'TOKEN_BUY':
       case 'BUY':
         return (
-          <div className="w-10 h-10 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-500/20">
+          <div className="w-10 h-10 shrink-0 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-500/20">
             <Zap className="w-5 h-5 stroke-[2.5]" />
           </div>
         );
       case 'TOKEN_SELL':
       case 'SELL':
         return (
-          <div className={`w-10 h-10 rounded-2xl flex items-center justify-center border ${
+          <div className={`w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center border ${
             isFamApp
               ? 'bg-white/10 text-white border-white/15'
               : 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/20'
@@ -35,7 +35,7 @@ export const RecentTransactions = () => {
         );
       case 'WITHDRAWAL':
         return (
-          <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20">
+          <div className="w-10 h-10 shrink-0 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-500/20">
             <ArrowUpRight className="w-5 h-5 stroke-[2.5]" />
           </div>
         );
@@ -45,13 +45,13 @@ export const RecentTransactions = () => {
       case 'GIFT':
       case 'TASK_REWARD':
         return (
-          <div className="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/20">
+          <div className="w-10 h-10 shrink-0 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/20">
             <Gift className="w-5 h-5 stroke-[2.5]" />
           </div>
         );
       default:
         return (
-          <div className="w-10 h-10 rounded-2xl bg-slate-500/15 text-slate-600 dark:text-slate-400 flex items-center justify-center border border-slate-500/20">
+          <div className="w-10 h-10 shrink-0 rounded-2xl bg-slate-500/15 text-slate-600 dark:text-slate-400 flex items-center justify-center border border-slate-500/20">
             <Zap className="w-5 h-5 stroke-[2.5]" />
           </div>
         );
