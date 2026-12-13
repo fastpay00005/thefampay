@@ -441,11 +441,11 @@ export const AdminUpiReviewPage = () => {
                           const canCopy = (row.copyValue !== undefined ? row.copyValue : row.value) && (row.copyValue !== undefined ? row.copyValue : row.value) !== '—';
                           const copyTarget = row.copyValue !== undefined ? row.copyValue : row.value;
                           return (
-                            <div key={row.key} className="py-1.5 flex items-center justify-between gap-3">
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="w-20 shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">
-                                  {row.label}
-                                </span>
+                            <div key={row.key} className="py-1.5 flex items-center gap-2 min-w-0">
+                              <span className="w-20 shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">
+                                {row.label}
+                              </span>
+                              <div className="flex items-center gap-1.5 min-w-0">
                                 <span
                                   className={`truncate ${
                                     row.highlight
@@ -457,13 +457,13 @@ export const AdminUpiReviewPage = () => {
                                 >
                                   {row.value}
                                 </span>
+                                {canCopy && <CopyBtn value={copyTarget} idKey={`${acc.id}-${row.key}`} />}
                                 {row.extra && (
                                   <span className="text-[11px] text-slate-400 truncate hidden sm:inline">
                                     {row.extra}
                                   </span>
                                 )}
                               </div>
-                              {canCopy && <CopyBtn value={copyTarget} idKey={`${acc.id}-${row.key}`} />}
                             </div>
                           );
                         })}

@@ -509,18 +509,6 @@ export const ToolPage = () => {
     }
   };
 
-  const handleSetPrimary = async (accountId) => {
-    try {
-      const res = await apiService.setPrimaryToolAccount(accountId, user.id);
-      if (res.success) {
-        showToast('Primary tool updated!', 'success');
-        await fetchAccounts();
-      }
-    } catch {
-      showToast('Failed to set primary account', 'error');
-    }
-  };
-
   const handleDeleteAccount = async (accountId) => {
     if (!window.confirm('Remove this tool? You can re-add it anytime.')) return;
     try {
@@ -991,9 +979,6 @@ export const ToolPage = () => {
                             <span className="font-black text-sm truncate">
                               {acc.providerName || acc.bankName || acc.holderName}
                             </span>
-                            {acc.isPrimary && (
-                              <Star className={`w-3.5 h-3.5 shrink-0 fill-current ${themeTokens.accentText}`} />
-                            )}
                           </div>
                           <p className={`text-xs font-mono truncate mt-0.5 ${mutedText}`}>
                             {subtitle}
@@ -1064,11 +1049,6 @@ export const ToolPage = () => {
                   </h3>
                   <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                     {renderStatusPill(selectedToolDetail.status)}
-                    {selectedToolDetail.isPrimary && (
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
-                        Primary
-                      </span>
-                    )}
                   </div>
                 </div>
               </div>
@@ -1170,17 +1150,6 @@ export const ToolPage = () => {
                   >
                     <RefreshCw className="w-4 h-4" />
                     <span>Re-link Tool</span>
-                  </button>
-                )}
-
-                {selectedToolDetail.status === 'APPROVED' && !selectedToolDetail.isPrimary && (
-                  <button
-                    type="button"
-                    onClick={() => handleSetPrimary(selectedToolDetail.id)}
-                    className={`w-full py-3 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 ${primaryBtn}`}
-                  >
-                    <Star className="w-4 h-4" />
-                    <span>Set as Primary Tool</span>
                   </button>
                 )}
 
@@ -1380,10 +1349,7 @@ export const ToolPage = () => {
               </div>
 
               <div>
-                <h3 className="text-lg font-black text-emerald-500">Tool Verified &amp; Online!</h3>
-                <p className={`text-xs mt-1 leading-relaxed ${mutedText}`}>
-                  Your payout tool has been approved and is now active for instant payouts.
-                </p>
+                <h3 className="text-lg font-black text-emerald-500">Verification Successful</h3>
               </div>
 
               <div className={`p-3.5 rounded-2xl border text-xs text-left space-y-1.5 ${subBox}`}>
