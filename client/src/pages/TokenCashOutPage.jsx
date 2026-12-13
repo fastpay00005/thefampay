@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { ModalPortal } from '../components/common/ModalPortal';
@@ -17,8 +16,6 @@ import {
   ShieldCheck,
   Power,
   Loader2,
-  ArrowUpRight,
-  Send,
 } from 'lucide-react';
 
 const STATUS_TABS = ['Pending', 'Submitted', 'Success', 'Timeout', 'All'];
@@ -37,20 +34,11 @@ function formatOrderTimestamp(raw) {
 }
 
 export const TokenCashOutPage = () => {
-  const navigate = useNavigate();
   const { user, portfolio, transactions, sellRequests, refreshUserData, isDark, isFamApp, themeTokens, showToast } = useApp();
   const [statusFilter, setStatusFilter] = useState('All');
   const [copiedId, setCopiedId] = useState('');
   const [autoSellEnabled, setAutoSellEnabled] = useState(Boolean(user?.autoSellEnabled));
-  const [autoSellBlockReason, setAutoSellBlockReason] = useState('');
   const [togglingAutoSell, setTogglingAutoSell] = useState(false);
-
-  // Manual Sell Order Desk State
-  const [sellAmount, setSellAmount] = useState('');
-  const [approvedUpis, setApprovedUpis] = useState([]);
-  const [selectedPayoutId, setSelectedPayoutId] = useState('');
-  const [sellRate, setSellRate] = useState(98);
-  const [submittingSell, setSubmittingSell] = useState(false);
 
   // Security PIN Gate for Selling ON
   const [pinVerified, setPinVerified] = useState(false);
@@ -84,32 +72,6 @@ export const TokenCashOutPage = () => {
       .then((res) => {
         if (!active || !res?.success) return;
         setAutoSellEnabled(Boolean(res.autoSellEnabled));
-        setAutoSellBlockReason(res.blockReason || '');
-      })
-      .catch(() => {});
-
-    apiService
-      .getToolAccounts(user.id)
-      .then((res) => {
-        if (!active || !res?.success) return;
-        const verified = (res.accounts || []).filter(
-          (a) => a.status === 'APPROVED' && (a.accountType === 'UPI' || a.accountType === 'UPI_BUSINESS')
-        );
-        setApprovedUpis(verified);
-        if (verified.length > 0) {
-          setSelectedPayoutId((prev) => (prev && verified.some((v) => v.id === prev) ? prev : verified[0].id));
-        }
-      })
-      .catch(() => {});
-
-    apiService
-      .getSettings()
-      .then((res) => {
-        if (!active || !res?.success) return;
-        const r = res.settings?.rates || {};
-        if (r.tokenSellPrice || r.marketRate) {
-          setSellRate(Number(r.tokenSellPrice || r.marketRate));
-        }
       })
       .catch(() => {});
 
@@ -117,43 +79,6 @@ export const TokenCashOutPage = () => {
       active = false;
     };
   }, [user?.id, pinVerified]);
-
-  const handleSubmitSellOrder = async (e) => {
-    e.preventDefault();
-    if (!user?.id || submittingSell) return;
-    const amt = Number(sellAmount);
-    if (!amt || amt <= 0 || !isFinite(amt)) {
-      showToast('Enter a valid INR amount to sell.', 'error');
-      return;
-    }
-    if (amt > spendableBalance) {
-      showToast('Amount exceeds your available balance.', 'error');
-      return;
-    }
-    if (!selectedPayoutId) {
-      showToast('Link and verify a UPI tool first.', 'error');
-      return;
-    }
-    setSubmittingSell(true);
-    try {
-      const res = await apiService.submitSellRequest({
-        userId: user.id,
-        inrAmount: amt,
-        payoutAccountId: selectedPayoutId,
-      });
-      if (res?.success) {
-        showToast(res.message || 'Sell order placed!', 'success');
-        setSellAmount('');
-        if (refreshUserData) await refreshUserData(user.id);
-      } else {
-        showToast(res?.message || 'Could not create sell order.', 'error');
-      }
-    } catch {
-      showToast('Network error creating sell order. Try again.', 'error');
-    } finally {
-      setSubmittingSell(false);
-    }
-  };
 
   const handleToggleAutoSell = async () => {
     if (!user?.id || togglingAutoSell) return;
@@ -163,12 +88,10 @@ export const TokenCashOutPage = () => {
       const res = await apiService.toggleAutoSell(user.id, nextState);
       if (res?.success) {
         setAutoSellEnabled(Boolean(res.autoSellEnabled));
-        setAutoSellBlockReason(res.blockReason || '');
         showToast(res.message || (nextState ? 'Auto Selling is now LIVE!' : 'Auto Selling paused.'), nextState ? 'success' : 'info');
         if (refreshUserData) refreshUserData(user.id).catch(() => {});
       } else {
         setAutoSellEnabled(false);
-        if (res?.blockReason) setAutoSellBlockReason(res.blockReason);
         showToast(res?.message || 'Unable to update Auto Selling.', 'error');
       }
     } catch {
@@ -396,16 +319,9 @@ export const TokenCashOutPage = () => {
                     : 'bg-slate-100 text-slate-500 border border-slate-200'
                 }`}
               >
-                {autoSellEnabled ? 'LIVE' : 'OFF'}
+                {autoSellEnabled ? 'ON' : 'OFF'}
               </span>
             </div>
-            <p className={`text-[11px] mt-1 leading-snug ${themeTokens.mutedText}`}>
-              {autoSellEnabled
-                ? 'Auto Selling is active — live sell orders will match with your verified UPI tool.'
-                : autoSellBlockReason
-                ? autoSellBlockReason
-                : 'Turn ON Auto Selling to automatically receive live sell orders.'}
-            </p>
           </div>
 
           <button
@@ -429,143 +345,9 @@ export const TokenCashOutPage = () => {
             ) : (
               <Power className="w-3.5 h-3.5" />
             )}
-            <span>{autoSellEnabled ? 'Stop' : 'Auto Sell'}</span>
+            <span>{autoSellEnabled ? 'Turn OFF' : 'Auto Sell'}</span>
           </button>
         </div>
-
-        {/* 1.75 Create Sell / Cash-Out Order Desk */}
-        <form
-          onSubmit={handleSubmitSellOrder}
-          className={`rounded-3xl p-4 border space-y-3 ${themeTokens.card}`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className={`w-8 h-8 rounded-xl flex items-center justify-center border ${themeTokens.accentIconBox}`}>
-                <ArrowUpRight className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className={`text-sm font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  Create Sell Order
-                </h3>
-                <p className={`text-[10.5px] ${themeTokens.mutedText}`}>
-                  Instant cash-out to your verified UPI tool
-                </p>
-              </div>
-            </div>
-            <span
-              className={`px-2.5 py-1 rounded-full text-[10px] font-black border ${
-                isFamApp
-                  ? 'bg-[#FFAD00]/12 border-[#FFAD00]/30 text-[#FFAD00]'
-                  : isDark
-                  ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-              }`}
-            >
-              Rate: ₹{sellRate}
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            <div className="relative">
-              <span className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-black ${themeTokens.mutedText}`}>
-                ₹
-              </span>
-              <input
-                type="number"
-                min="1"
-                step="any"
-                value={sellAmount}
-                onChange={(e) => setSellAmount(e.target.value)}
-                placeholder="Enter sell amount (INR)"
-                className={`w-full pl-8 pr-16 py-2.5 rounded-2xl border text-sm font-black outline-none transition-all ${
-                  isFamApp
-                    ? 'bg-[#0B0B0F] border-white/10 text-white placeholder-slate-500 focus:border-[#FFAD00]'
-                    : isDark
-                    ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-500 focus:border-emerald-500'
-                    : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-emerald-500'
-                }`}
-              />
-              <button
-                type="button"
-                onClick={() => setSellAmount(String(Math.floor(spendableBalance)))}
-                className={`absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-xl text-[10px] font-black ${
-                  isFamApp
-                    ? 'bg-[#FFAD00]/18 text-[#FFAD00]'
-                    : 'bg-emerald-500/15 text-emerald-500'
-                }`}
-              >
-                MAX
-              </button>
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[500, 1000, 2500, 5000].map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setSellAmount(String(preset))}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border active:scale-95 transition-all ${
-                    isFamApp
-                      ? 'bg-[#16161C] border-white/[0.08] text-slate-300 hover:border-[#FFAD00]/50'
-                      : isDark
-                      ? 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  +₹{preset.toLocaleString('en-IN')}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {approvedUpis.length === 0 ? (
-            <button
-              type="button"
-              onClick={() => navigate('/tool')}
-              className={`w-full py-2.5 px-3 rounded-2xl border text-xs font-bold flex items-center justify-between ${
-                isFamApp
-                  ? 'bg-[#16161C] border-[#FFAD00]/30 text-[#FFAD00]'
-                  : isDark
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                  : 'bg-amber-50 border-amber-200 text-amber-700'
-              }`}
-            >
-              <span>No verified UPI tool linked yet</span>
-              <span className="font-black underline">Link UPI Tool →</span>
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              <select
-                value={selectedPayoutId}
-                onChange={(e) => setSelectedPayoutId(e.target.value)}
-                className={`flex-1 min-w-0 px-3 py-2.5 rounded-2xl border text-xs font-bold outline-none ${
-                  isFamApp
-                    ? 'bg-[#0B0B0F] border-white/10 text-white'
-                    : isDark
-                    ? 'bg-slate-900 border-slate-700 text-white'
-                    : 'bg-slate-50 border-slate-200 text-slate-900'
-                }`}
-              >
-                {approvedUpis.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.providerName || 'UPI'} — {acc.upiId}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="submit"
-                disabled={submittingSell || !sellAmount || Number(sellAmount) <= 0}
-                className={`shrink-0 px-4 py-2.5 font-black text-xs flex items-center gap-1.5 active:scale-95 transition-all disabled:opacity-50 ${
-                  isFamApp ? 'rounded-full' : 'rounded-2xl'
-                } ${themeTokens.primaryBtn}`}
-              >
-                {submittingSell ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                <span>Sell Now</span>
-              </button>
-            </div>
-          )}
-        </form>
 
         {/* 2. Online Sell Orders Status Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
