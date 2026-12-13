@@ -101,18 +101,13 @@ export const ToolPage = () => {
   const [relinkingId, setRelinkingId] = useState('');
 
   const modalProviders = useMemo(() => {
-    const exact = partnerTools.filter((t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === accountType);
-    if (exact.length > 0) return exact;
-    if (accountType !== 'BANK') {
-      return partnerTools.filter((t) => t.allowForPayout !== false && (t.accountForm || 'UPI') !== 'BANK');
-    }
-    return [];
+    return partnerTools.filter((t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === accountType);
   }, [partnerTools, accountType]);
 
   const selectedProvider =
     modalProviders.find((t) => t.id === selectedProviderId) ||
-    partnerTools.find((t) => t.id === selectedProviderId) ||
     modalProviders[0] ||
+    null;
     null;
 
   const openAddPageImmediate = useCallback(
@@ -131,7 +126,7 @@ export const ToolPage = () => {
         const firstProvider = partnerTools.find(
           (t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === cleanType
         );
-        if (firstProvider) setSelectedProviderId(firstProvider.id);
+        setSelectedProviderId(firstProvider ? firstProvider.id : '');
       }
 
       setSelectedToolDetail(null);
@@ -664,7 +659,7 @@ export const ToolPage = () => {
                           const firstForCat = partnerTools.find(
                             (t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === opt.id
                           );
-                          if (firstForCat) setSelectedProviderId(firstForCat.id);
+                          setSelectedProviderId(firstForCat ? firstForCat.id : '');
                         }}
                         className={`py-2 px-1.5 rounded-xl text-[11px] font-black transition-all flex items-center justify-center ${
                           accountType === opt.id ? themeTokens.tabActive : themeTokens.tabInactive

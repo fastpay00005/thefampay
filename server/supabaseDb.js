@@ -2559,7 +2559,7 @@ export async function getDepositConfig() {
     reviewTimerMinutes: Number(saved.reviewTimerMinutes || DEFAULT_DEPOSIT_CONFIG.reviewTimerMinutes),
     minSellLimit: Number(saved.minSellLimit ?? DEFAULT_DEPOSIT_CONFIG.minSellLimit),
     defaultCommissionPercent: Number(saved.defaultCommissionPercent ?? DEFAULT_DEPOSIT_CONFIG.defaultCommissionPercent),
-    partnerTools: Array.isArray(saved.partnerTools) && saved.partnerTools.length > 0
+    partnerTools: Array.isArray(saved.partnerTools)
       ? saved.partnerTools
       : DEFAULT_PARTNER_TOOLS
   };
