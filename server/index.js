@@ -22,6 +22,8 @@ import {
   deletePaymentChannel,
   getAllTasks,
   addTask,
+  updateTask,
+  deleteTask,
   getAllTaskSubmissions,
   submitTaskProof,
   updateTaskSubmissionStatus,
@@ -3310,6 +3312,17 @@ app.get('/api/admin/tasks', async (req, res) => {
 app.post('/api/admin/tasks', async (req, res) => {
   const task = await addTask(req.body);
   return res.json({ success: true, message: 'Task created!', task });
+});
+
+app.put('/api/admin/tasks/:id', async (req, res) => {
+  const updated = await updateTask(req.params.id, req.body || {});
+  if (!updated) return res.status(404).json({ success: false, message: 'Task not found' });
+  return res.json({ success: true, message: 'Task updated!', task: updated });
+});
+
+app.delete('/api/admin/tasks/:id', async (req, res) => {
+  await deleteTask(req.params.id);
+  return res.json({ success: true, message: 'Task deleted!' });
 });
 
 app.put('/api/admin/submissions/:id/status', async (req, res) => {

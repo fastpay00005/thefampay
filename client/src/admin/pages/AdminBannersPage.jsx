@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { ModalPortal } from '../../components/common/ModalPortal';
 import { 
   Image, 
@@ -116,6 +117,7 @@ export const AdminBannersPage = () => {
 
   return (
     <div className="space-y-6">
+      <AdminTabBar group="alerts" />
 
         {/* Toast */}
         {toastMessage && (

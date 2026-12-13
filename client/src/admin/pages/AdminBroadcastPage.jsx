@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
 import { 
   Send, 
@@ -182,6 +183,7 @@ export const AdminBroadcastPage = () => {
 
   return (
     <div className="space-y-6">
+      <AdminTabBar group="alerts" />
       
       {/* Header */}
       <div>

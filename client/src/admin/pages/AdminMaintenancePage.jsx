@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { 
   AlertTriangle, 
   Power, 
@@ -92,6 +93,7 @@ export const AdminMaintenancePage = () => {
 
   return (
     <div className="max-w-2xl space-y-6">
+      <AdminTabBar group="settings" />
 
         {/* Toast */}
         {toastMessage && (

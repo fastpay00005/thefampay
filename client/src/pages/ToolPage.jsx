@@ -1233,7 +1233,7 @@ export const ToolPage = () => {
                 <div className="space-y-1">
                   <h3 className="text-sm font-black">Wait For Verification Code</h3>
                   <p className={`text-[11px] ${mutedText}`}>
-                    Verifying your detail...
+                    Verifying your details...
                   </p>
                 </div>
 
@@ -1338,7 +1338,7 @@ export const ToolPage = () => {
               <div>
                 <h3 className="text-base font-black">Under Review</h3>
                 <p className={`text-xs mt-1 leading-relaxed ${mutedText}`}>
-                  Wait for a few minutes. Admin is reviewing your verification code for{' '}
+                  Please wait a few minutes while we review your verification code for{' '}
                   <strong className="font-mono">{underReviewAcc.upiId || underReviewAcc.accountNumber}</strong>.
                 </p>
               </div>
@@ -1366,7 +1366,7 @@ export const ToolPage = () => {
             >
               <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
                 <span className="absolute inset-0 rounded-full bg-emerald-500/25 animate-ping" />
-                <div className="relative w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.55)]">
+                <div className="relative w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.55)] animate-success-pop">
                   <Check className="w-9 h-9 stroke-[3]" />
                 </div>
               </div>

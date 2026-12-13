@@ -1253,36 +1253,50 @@ export async function getAllTasks() {
     return cache.tasks.data;
   }
 
+  const settings = await getAppSettings().catch(() => ({}));
+  const taskMeta = settings?.task_meta || dbState.settings?.task_meta || {};
+
   if (sqlTablesAvailable) {
     const { data, error } = await supabase.from('tasks').select('*').order('created_at', { ascending: false });
     if (!error && data) {
-      const mapped = data.map(t => ({
-        id: t.id,
-        title: t.title,
-        description: t.description,
-        rewardInr: Number(t.reward_inr),
-        type: t.type,
-        status: t.status,
-        proofRequired: t.proof_required,
-        createdAt: t.created_at
-      }));
+      const mapped = data.map(t => {
+        const meta = taskMeta[t.id] || {};
+        return {
+          id: t.id,
+          title: t.title,
+          description: t.description,
+          rewardInr: Number(t.reward_inr),
+          type: t.type,
+          status: t.status,
+          proofRequired: t.proof_required,
+          actionUrl: meta.actionUrl || '',
+          buttonText: meta.buttonText || '',
+          createdAt: t.created_at
+        };
+      });
       cache.tasks.data = mapped;
       cache.tasks.lastFetched = Date.now();
       return mapped;
     }
   }
-  return dbState.tasks;
+  return (dbState.tasks || []).map(t => ({
+    ...t,
+    actionUrl: t.actionUrl || taskMeta[t.id]?.actionUrl || '',
+    buttonText: t.buttonText || taskMeta[t.id]?.buttonText || ''
+  }));
 }
 
 export async function addTask(task) {
   const newTask = {
     id: `TASK-${Math.floor(10 + Math.random() * 90)}`,
-    title: task.title,
-    description: task.description,
+    title: String(task.title || '').trim(),
+    description: String(task.description || '').trim(),
     rewardInr: Number(task.rewardInr || 200),
     type: task.type || 'HUMAN_VERIFICATION',
-    status: 'ACTIVE',
+    status: task.status || 'ACTIVE',
     proofRequired: true,
+    actionUrl: String(task.actionUrl || '').trim(),
+    buttonText: String(task.buttonText || '').trim(),
     createdAt: new Date().toISOString()
   };
 
@@ -1302,10 +1316,78 @@ export async function addTask(task) {
     }
   }
 
-  dbState.tasks.push(newTask);
+  if (newTask.actionUrl || newTask.buttonText) {
+    await updateAppSetting('task_meta', {
+      [newTask.id]: {
+        actionUrl: newTask.actionUrl,
+        buttonText: newTask.buttonText
+      }
+    }).catch(() => {});
+  }
+
+  dbState.tasks.unshift(newTask);
   invalidateCache('tasks');
   await persistStateToSupabase();
   return newTask;
+}
+
+export async function updateTask(id, updates = {}) {
+  const all = await getAllTasks();
+  const target = all.find(t => t.id === id);
+  if (!target) return null;
+
+  const next = {
+    ...target,
+    ...(updates.title !== undefined ? { title: String(updates.title).trim() } : {}),
+    ...(updates.description !== undefined ? { description: String(updates.description).trim() } : {}),
+    ...(updates.rewardInr !== undefined ? { rewardInr: Number(updates.rewardInr) } : {}),
+    ...(updates.status !== undefined ? { status: String(updates.status).toUpperCase() } : {}),
+    ...(updates.type !== undefined ? { type: String(updates.type) } : {}),
+    ...(updates.actionUrl !== undefined ? { actionUrl: String(updates.actionUrl).trim() } : {}),
+    ...(updates.buttonText !== undefined ? { buttonText: String(updates.buttonText).trim() } : {})
+  };
+
+  if (sqlTablesAvailable) {
+    try {
+      await supabase.from('tasks').update({
+        title: next.title,
+        description: next.description,
+        reward_inr: next.rewardInr,
+        type: next.type,
+        status: next.status
+      }).eq('id', id);
+    } catch (err) {
+      console.warn('SQL update task error:', err.message);
+    }
+  }
+
+  await updateAppSetting('task_meta', {
+    [id]: {
+      actionUrl: next.actionUrl || '',
+      buttonText: next.buttonText || ''
+    }
+  }).catch(() => {});
+
+  const idx = (dbState.tasks || []).findIndex(t => t.id === id);
+  if (idx >= 0) dbState.tasks[idx] = next;
+  invalidateCache('tasks');
+  await persistStateToSupabase();
+  return next;
+}
+
+export async function deleteTask(id) {
+  if (sqlTablesAvailable) {
+    try {
+      await supabase.from('tasks').delete().eq('id', id);
+    } catch (err) {
+      console.warn('SQL delete task error:', err.message);
+    }
+  }
+  dbState.tasks = (dbState.tasks || []).filter(t => t.id !== id);
+  await updateAppSetting('task_meta', { [id]: null }).catch(() => {});
+  invalidateCache('tasks');
+  await persistStateToSupabase();
+  return true;
 }
 
 export async function getAllTaskSubmissions() {

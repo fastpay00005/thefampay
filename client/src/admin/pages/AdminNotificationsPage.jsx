@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
 import { PartnerAppIcon } from '../../components/common/PartnerAppIcons';
 import { ModalPortal } from '../../components/common/ModalPortal';
@@ -398,6 +399,7 @@ export const AdminNotificationsPage = () => {
 
   return (
     <div className="space-y-4">
+      <AdminTabBar group="alerts" />
       {/* Compact Header + Actions + Search + Filter Pills */}
       <div className={`rounded-2xl border p-4 space-y-3 ${surfaceCard}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">

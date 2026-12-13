@@ -337,6 +337,20 @@ export const apiService = {
     });
   },
 
+  async adminUpdateTask(taskId, taskData) {
+    return await safeFetchJson(`${BASE_URL}/admin/tasks/${taskId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(taskData),
+    });
+  },
+
+  async adminDeleteTask(taskId) {
+    return await safeFetchJson(`${BASE_URL}/admin/tasks/${taskId}`, {
+      method: 'DELETE',
+    });
+  },
+
   async adminUpdateSubmissionStatus(subId, status) {
     return await safeFetchJson(`${BASE_URL}/admin/submissions/${subId}/status`, {
       method: 'PUT',

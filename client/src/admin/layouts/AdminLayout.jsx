@@ -168,6 +168,9 @@ export const AdminLayout = ({ children }) => {
 
   // Accurate active state helper (distinguishes /admin from /admin?filter=buy and /admin?filter=sell)
   const isNavActive = (path, filterParam = null) => {
+    if (Array.isArray(path)) {
+      return path.some((p) => isNavActive(p));
+    }
     if (filterParam) {
       const currentFilter = new URLSearchParams(location.search).get('filter');
       return location.pathname === '/admin' && currentFilter === filterParam;
@@ -231,9 +234,7 @@ export const AdminLayout = ({ children }) => {
       items: [
         { to: '/admin', icon: LayoutDashboard, iconTone: 'text-indigo-500 bg-indigo-500/12', label: 'Dashboard', isActive: isNavActive('/admin'), show: true },
         { to: '/admin/transactions', icon: ReceiptText, iconTone: 'text-sky-500 bg-sky-500/12', label: 'Transactions', isActive: isNavActive('/admin/transactions'), show: hasPerm('FULL') },
-        { to: '/admin/users', icon: Users, iconTone: 'text-blue-500 bg-blue-500/12', label: 'Users', badge: realUsersCount > 0 ? realUsersCount : null, isActive: isNavActive('/admin/users'), show: hasPerm('DEPOSIT') },
-        { to: '/admin/sell-users', icon: UserCheck, iconTone: 'text-emerald-500 bg-emerald-500/12', label: 'Sell Access', isActive: isNavActive('/admin/sell-users'), show: hasPerm('FULL') },
-        { to: '/admin/sub-admins', icon: ShieldCheck, iconTone: 'text-violet-500 bg-violet-500/12', label: 'Team & Roles', isActive: isNavActive('/admin/sub-admins'), show: hasPerm('FULL') },
+        { to: hasPerm('DEPOSIT') ? '/admin/users' : '/admin/sell-users', icon: Users, iconTone: 'text-blue-500 bg-blue-500/12', label: 'Users & Access', badge: realUsersCount > 0 ? realUsersCount : null, isActive: isNavActive(['/admin/users', '/admin/sell-users', '/admin/sub-admins']), show: hasPerm('DEPOSIT') || hasPerm('FULL') },
       ].filter(i => i.show)
     },
     {
@@ -250,21 +251,13 @@ export const AdminLayout = ({ children }) => {
           show: hasPerm('DEPOSIT')
         },
         { 
-          to: '/admin/sell-requests', 
-          icon: Coins, 
-          iconTone: 'text-amber-500 bg-amber-500/12',
-          label: 'Sell Requests', 
-          isActive: isNavActive('/admin/sell-requests'),
-          show: hasPerm('WITHDRAWAL')
-        },
-        { 
           to: '/admin/withdrawals', 
           icon: ArrowUpRight, 
           iconTone: 'text-orange-500 bg-orange-500/12',
-          label: 'Withdrawals', 
+          label: 'Withdrawals & Sell', 
           badge: pendingWithdrawalsCount > 0 ? pendingWithdrawalsCount : null,
           badgeColor: 'bg-amber-500 text-white animate-pulse',
-          isActive: isNavActive('/admin/withdrawals'),
+          isActive: isNavActive(['/admin/withdrawals', '/admin/sell-requests']),
           show: hasPerm('WITHDRAWAL')
         },
       ].filter(i => i.show)
@@ -280,13 +273,9 @@ export const AdminLayout = ({ children }) => {
     {
       title: 'SYSTEM',
       items: [
-        { to: '/admin/rewards', icon: Gift, iconTone: 'text-pink-500 bg-pink-500/12', label: 'Daily Rewards & Leaderboard', isActive: isNavActive('/admin/rewards') || isNavActive('/admin/daily-rewards'), show: true },
-        { to: '/admin/spin', icon: Sparkles, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Lucky Spin', isActive: isNavActive('/admin/spin'), show: hasPerm('FULL') },
-        { to: '/admin/banners', icon: Megaphone, iconTone: 'text-indigo-500 bg-indigo-500/12', label: 'Banners', isActive: isNavActive('/admin/banners'), show: hasPerm('MARKETING') },
-        { to: '/admin/maintenance', icon: Wrench, iconTone: 'text-rose-500 bg-rose-500/12', label: 'Maintenance', isActive: isNavActive('/admin/maintenance'), show: hasPerm('FULL') },
-        { to: '/admin/broadcast', icon: Radio, iconTone: 'text-sky-500 bg-sky-500/12', label: 'Broadcasts', isActive: isNavActive('/admin/broadcast'), show: hasPerm('SUPPORT') },
-        { to: '/admin/notifications', icon: Bell, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Notifications', badge: unreadNotifCount > 0 ? unreadNotifCount : null, badgeColor: 'bg-rose-500 text-white animate-pulse', isActive: isNavActive('/admin/notifications'), show: true },
-        { to: '/admin/settings', icon: SlidersHorizontal, iconTone: 'text-slate-400 bg-slate-500/12', label: 'Settings', isActive: isNavActive('/admin/settings'), show: hasPerm('FULL') },
+        { to: '/admin/rewards', icon: Gift, iconTone: 'text-pink-500 bg-pink-500/12', label: 'Rewards & Spin', isActive: isNavActive(['/admin/rewards', '/admin/daily-rewards', '/admin/spin']), show: true },
+        { to: '/admin/notifications', icon: Bell, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Alerts & Marketing', badge: unreadNotifCount > 0 ? unreadNotifCount : null, badgeColor: 'bg-rose-500 text-white animate-pulse', isActive: isNavActive(['/admin/notifications', '/admin/broadcast', '/admin/banners']), show: true },
+        { to: '/admin/settings', icon: SlidersHorizontal, iconTone: 'text-slate-400 bg-slate-500/12', label: 'Settings & Maintenance', isActive: isNavActive(['/admin/settings', '/admin/maintenance']), show: hasPerm('FULL') },
       ].filter(i => i.show)
     }
   ].filter(s => s.items.length > 0);

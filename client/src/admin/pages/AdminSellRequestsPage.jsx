@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/apiService';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { ModalPortal } from '../../components/common/ModalPortal';
 import { RefreshCw, Search, Coins, Clock } from 'lucide-react';
 
@@ -109,6 +110,7 @@ export const AdminSellRequestsPage = () => {
 
   return (
     <div className="space-y-6">
+      <AdminTabBar group="payouts" />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">

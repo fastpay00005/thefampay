@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { useApp } from '../../context/AppContext';
 import { apiService } from '../../services/apiService';
 import { ModalPortal } from '../../components/common/ModalPortal';
@@ -274,6 +275,7 @@ export const AdminSpinPage = () => {
 
   return (
     <div className="space-y-6 max-w-6xl">
+      <AdminTabBar group="rewards" />
       
       {/* 1. TOP HEADER & LIVE CONTROLS */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

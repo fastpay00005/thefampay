@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { ArrowUpRight, Check, X, Building2, CheckCircle2, Clock, Search, Copy, Download } from 'lucide-react';
 
 export const AdminWithdrawalsPage = () => {
@@ -67,6 +68,7 @@ export const AdminWithdrawalsPage = () => {
 
   return (
     <div className="space-y-6">
+      <AdminTabBar group="payouts" />
       
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>

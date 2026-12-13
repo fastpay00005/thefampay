@@ -60,16 +60,17 @@ export const TasksPage = () => {
 
         {/* Task List */}
         <div className="space-y-3">
-          {tasks.length === 0 ? (
+          {tasks.filter((t) => t.status !== 'PAUSED').length === 0 ? (
             <div className={`p-8 text-center rounded-3xl border text-xs ${cardStyle}`}>
               <ShieldCheck className="w-8 h-8 text-purple-500 mx-auto mb-2 opacity-60" />
               <p className="font-bold">No active verification tasks at the moment.</p>
               <p className="text-[11px] text-slate-400 mt-1">Check back later or trade normally!</p>
             </div>
           ) : (
-            tasks.map((task) => {
+            tasks.filter((t) => t.status !== 'PAUSED').map((task) => {
               const rewardAmount = task.rewardInr || task.reward || 100;
               const isAvailable = task.status === 'AVAILABLE' || task.status === 'ACTIVE';
+              const taskUrl = task.actionUrl || supportLinks.telegramChannel || 'https://t.me/thefampaychannel';
 
               return (
                 <div key={task.id} className={`rounded-3xl p-5 border space-y-3 ${cardStyle}`}>
@@ -99,7 +100,7 @@ export const TasksPage = () => {
                   {/* Action Buttons */}
                   <div className="flex gap-2 pt-1">
                     <a
-                      href={supportLinks.telegramChannel || 'https://t.me/thefampaychannel'}
+                      href={taskUrl}
                       target="_blank"
                       rel="noreferrer"
                       className={`flex-1 py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors border ${
@@ -108,7 +109,7 @@ export const TasksPage = () => {
                           : 'bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-800'
                       }`}
                     >
-                      <span>Open Task Link</span>
+                      <span>{task.buttonText || 'Open Task Link'}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
 

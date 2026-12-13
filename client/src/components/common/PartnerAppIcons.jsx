@@ -238,3 +238,4 @@ export const PartnerAppIcon = ({
     </div>
   );
 };
+

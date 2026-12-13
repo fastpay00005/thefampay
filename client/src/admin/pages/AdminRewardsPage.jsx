@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
 import {
   Gift, Send, Loader2, Users, User, Trophy, Flame, Save, RefreshCw, CheckCircle2
@@ -153,6 +154,7 @@ export const AdminRewardsPage = () => {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      <AdminTabBar group="rewards" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-black tracking-tight flex items-center gap-2">

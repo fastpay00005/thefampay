@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
 import { RefreshCw, ShieldCheck, Ban, CheckCircle2, Loader2 } from 'lucide-react';
 
@@ -40,6 +41,7 @@ export const AdminSellUsersPage = () => {
 
   return (
     <div className="space-y-5">
+      <AdminTabBar group="users" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-black tracking-tight">Active Sell Users Control</h2>

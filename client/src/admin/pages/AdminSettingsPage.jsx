@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
 import { Settings, Save, Sun, Moon, MessageCircle, Check, Loader2, Palette, Sparkles, Smartphone, ExternalLink, Shield, Lock, Mail, Eye, EyeOff, ShieldCheck, QrCode, Copy } from 'lucide-react';
 
@@ -289,6 +290,7 @@ export const AdminSettingsPage = () => {
 
   return (
     <div className="space-y-6">
+      <AdminTabBar group="settings" />
       
       <div>
         <h2 className="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">

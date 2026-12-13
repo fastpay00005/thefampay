@@ -885,7 +885,7 @@ export const LuckySpinPage = () => {
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">
                   {winModalData.wonAmount > 0 
-                    ? `₹${winModalData.wonAmount} has been credited directly to your Fast Pay wallet balance.`
+                    ? `₹${winModalData.wonAmount} has been credited directly to your The FamPay wallet balance.`
                     : 'Spin again to win cash rewards up to ₹500!'}
                 </p>
               </div>

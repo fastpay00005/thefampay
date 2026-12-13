@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
 import { 
   Users, Lock, Unlock, RefreshCw, Search, Edit3, 
@@ -150,6 +151,7 @@ export const AdminUsersPage = () => {
 
   return (
     <div className="space-y-6">
+      <AdminTabBar group="users" />
       
       {/* Page Header & Search */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">

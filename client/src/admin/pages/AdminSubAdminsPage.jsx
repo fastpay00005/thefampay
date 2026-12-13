@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
+import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
 import { Shield, UserPlus, Loader2, Trash2, KeyRound } from 'lucide-react';
 
@@ -100,6 +101,7 @@ export const AdminSubAdminsPage = () => {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      <AdminTabBar group="users" />
       <div>
         <h2 className="text-lg font-black tracking-tight flex items-center gap-2">
           <Shield className="w-5 h-5 text-blue-500" />

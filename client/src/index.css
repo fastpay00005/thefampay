@@ -268,3 +268,12 @@ html.theme-famapp .famapp-scope .shadow-purple-950\/40 {
 .animate-success-pop {
   animation: successPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-backdrop-in,
+  .animate-modal-pop,
+  .animate-fade-up,
+  .animate-success-pop {
+    animation-duration: 0.01ms !important;
+  }
+}
