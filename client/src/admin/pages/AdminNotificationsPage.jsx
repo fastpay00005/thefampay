@@ -397,172 +397,139 @@ export const AdminNotificationsPage = () => {
   ];
 
   return (
-    <div className="space-y-5">
-      {/* Top Toolbar */}
-      <div className={`rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${surfaceCard}`}>
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
-            <BellRing className={`w-5 h-5 text-amber-500 ${counts.unread > 0 ? 'animate-pulse' : ''}`} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base sm:text-lg font-black tracking-tight">System Notification Center</h2>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live Feed
-              </span>
-              {counts.unread > 0 && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
-                  {counts.unread} Unread
-                </span>
-              )}
+    <div className="space-y-4">
+      {/* Compact Header + Actions + Search + Filter Pills */}
+      <div className={`rounded-2xl border p-4 space-y-3 ${surfaceCard}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <BellRing className={`w-5 h-5 text-amber-500 ${counts.unread > 0 ? 'animate-pulse' : ''}`} />
             </div>
-            <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Complete feed of order reservations, deposit slips, payouts, cash-outs, cancellations & tool links.
-            </p>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base font-black tracking-tight">Notifications Center</h2>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Live
+                </span>
+                {counts.unread > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
+                    {counts.unread} Unread
+                  </span>
+                )}
+              </div>
+              <p className={`text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                Orders, deposits, withdrawals, cash-outs &amp; UPI tool alerts
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => loadNotifications(true)}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
-              isDark ? 'bg-slate-800/80 border-slate-700 hover:bg-slate-800 text-slate-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
-            }`}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-blue-500' : ''}`} />
-            <span>Refresh</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={counts.unread === 0 || busyAction === 'mark-all'}
-            onClick={handleMarkAllRead}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
-              counts.unread > 0
-                ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
-                : isDark
-                  ? 'bg-slate-800 text-slate-500 border border-slate-700'
-                  : 'bg-slate-100 text-slate-400 border border-slate-200'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Mark All Read</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={busyAction === 'clear-read' || notifications.every((n) => !n.read)}
-            onClick={handleClearRead}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
-              isDark ? 'bg-rose-500/10 border-rose-500/25 text-rose-400 hover:bg-rose-500/20' : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'
-            }`}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Clear Read</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/admin/broadcast')}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
-              isDark ? 'bg-sky-500/10 border-sky-500/25 text-sky-400 hover:bg-sky-500/20' : 'bg-sky-50 border-sky-200 text-sky-600 hover:bg-sky-100'
-            }`}
-          >
-            <Radio className="w-3.5 h-3.5" />
-            <span>Send Broadcast</span>
-          </button>
-        </div>
-      </div>
-
-      {/* KPI Quick Category Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {[
-          { key: 'ALL', label: 'Total Alerts', value: counts.all, tone: 'text-blue-500 bg-blue-500/12 border-blue-500/25', icon: Bell },
-          { key: 'UNREAD', label: 'Unread Alerts', value: counts.unread, tone: 'text-rose-500 bg-rose-500/12 border-rose-500/25', icon: BellRing },
-          { key: 'DEPOSITS', label: 'Deposits & Orders', value: counts.deposits, tone: 'text-emerald-500 bg-emerald-500/12 border-emerald-500/25', icon: ArrowDownLeft },
-          { key: 'PAYOUTS', label: 'Payouts & Sell', value: counts.payouts, tone: 'text-purple-500 bg-purple-500/12 border-purple-500/25', icon: ArrowUpRight },
-          { key: 'TOOL_SUBMITTED', label: 'Tool Submissions', value: counts.tools, tone: 'text-indigo-500 bg-indigo-500/12 border-indigo-500/25', icon: Link2 },
-        ].map((card) => {
-          const IconComp = card.icon;
-          const isSelected = activeFilter === card.key;
-          return (
+          <div className="flex items-center gap-1.5 flex-wrap">
             <button
-              key={card.key}
               type="button"
-              onClick={() => setActiveFilter(card.key)}
-              className={`rounded-2xl border p-3.5 text-left transition-all active:scale-[0.98] ${surfaceCard} ${
-                isSelected ? 'ring-2 ring-amber-500 border-amber-500/50' : 'hover:border-slate-500/40'
+              onClick={() => loadNotifications(true)}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
+                isDark ? 'bg-slate-800/80 border-slate-700 hover:bg-slate-800 text-slate-200' : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700'
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className={`text-[11px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {card.label}
-                </span>
-                <span className={`w-7 h-7 rounded-xl border flex items-center justify-center ${card.tone}`}>
-                  <IconComp className="w-3.5 h-3.5" />
-                </span>
-              </div>
-              <p className="text-2xl font-black mt-2">{card.value}</p>
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-blue-500' : ''}`} />
+              <span>Refresh</span>
             </button>
-          );
-        })}
-      </div>
 
-      {/* Search & Filter Tabs */}
-      <div className={`rounded-2xl border p-3.5 space-y-3 ${surfaceCard}`}>
-        <div className="relative">
-          <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by user name, UID, order ID, UTR, UPI app, or alert message..."
-            className={`w-full pl-10 pr-9 py-2.5 rounded-xl border text-xs font-medium outline-none transition-colors ${
-              isDark
-                ? 'bg-[#0B1437] border-slate-700/80 text-white placeholder:text-slate-500 focus:border-amber-500'
-                : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-amber-500'
-            }`}
-          />
-          {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+              disabled={counts.unread === 0 || busyAction === 'mark-all'}
+              onClick={handleMarkAllRead}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+                counts.unread > 0
+                  ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
+                  : isDark
+                    ? 'bg-slate-800 text-slate-500 border border-slate-700'
+                    : 'bg-slate-100 text-slate-400 border border-slate-200'
+              }`}
             >
-              <X className="w-4 h-4" />
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Mark All Read</span>
             </button>
-          )}
+
+            <button
+              type="button"
+              disabled={busyAction === 'clear-read' || notifications.every((n) => !n.read)}
+              onClick={handleClearRead}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed ${
+                isDark ? 'bg-rose-500/10 border-rose-500/25 text-rose-400 hover:bg-rose-500/20' : 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'
+              }`}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear Read</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/admin/broadcast')}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
+                isDark ? 'bg-sky-500/10 border-sky-500/25 text-sky-400 hover:bg-sky-500/20' : 'bg-sky-50 border-sky-200 text-sky-600 hover:bg-sky-100'
+              }`}
+            >
+              <Radio className="w-3.5 h-3.5" />
+              <span>Broadcast</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-          {filterPills.map((pill) => {
-            const active = activeFilter === pill.key;
-            return (
-              <button
-                key={pill.key}
-                type="button"
-                onClick={() => setActiveFilter(pill.key)}
-                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all ${
-                  active
-                    ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-xs'
-                    : isDark
-                      ? 'bg-[#0B1437]/80 border-slate-800 text-slate-300 hover:border-slate-700'
-                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                <span>{pill.label}</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
-                    active ? 'bg-slate-950/15 text-slate-950' : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-700'
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            {filterPills.map((pill) => {
+              const active = activeFilter === pill.key;
+              return (
+                <button
+                  key={pill.key}
+                  type="button"
+                  onClick={() => setActiveFilter(pill.key)}
+                  className={`shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 border transition-all ${
+                    active
+                      ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-xs'
+                      : isDark
+                        ? 'bg-[#0B1437]/80 border-slate-800 text-slate-300 hover:border-slate-700'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
-                  {pill.count}
-                </span>
+                  <span>{pill.label}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
+                      active ? 'bg-slate-950/15 text-slate-950' : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {pill.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full md:w-64 shrink-0">
+            <Search className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`} />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, UID, UTR, UPI..."
+              className={`w-full pl-8 pr-8 py-1.5 rounded-xl border text-xs font-medium outline-none transition-colors ${
+                isDark
+                  ? 'bg-[#0B1437] border-slate-700/80 text-white placeholder:text-slate-500 focus:border-amber-500'
+                  : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-amber-500'
+              }`}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+              >
+                <X className="w-3.5 h-3.5" />
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
       </div>
 
@@ -583,7 +550,7 @@ export const AdminNotificationsPage = () => {
             </span>
           </div>
 
-          <div className={`max-h-[680px] overflow-y-auto divide-y ${isDark ? 'divide-slate-800/70' : 'divide-slate-100'}`}>
+          <div data-preserve-scroll="true" className={`max-h-[680px] overflow-y-auto divide-y ${isDark ? 'divide-slate-800/70' : 'divide-slate-100'}`}>
             {loading ? (
               <div className="p-8 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
                 <RefreshCw className="w-5 h-5 animate-spin text-amber-500" />
@@ -1012,3 +979,4 @@ export const AdminNotificationsPage = () => {
     </div>
   );
 };
+

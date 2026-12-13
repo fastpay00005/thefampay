@@ -7,14 +7,14 @@ import { useLocation } from 'react-router-dom';
  * resetting both window/document scroll and any internal scrollable containers (e.g. <main> in AppShell).
  */
 export const ScrollToTop = () => {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     // 1. Reset standard browser window & document root scroll
     try {
       window.scrollTo(0, 0);
     } catch {}
-    
+
     if (document.documentElement) {
       document.documentElement.scrollTop = 0;
     }
@@ -22,14 +22,15 @@ export const ScrollToTop = () => {
       document.body.scrollTop = 0;
     }
 
-    // 2. Reset all scrollable main containers & sub-scroll areas
+    // 2. Reset scrollable page containers (ignore sidebar/feeds that preserve scroll)
     const scrollableElements = document.querySelectorAll('main, .overflow-y-auto, [data-scroll-container]');
     scrollableElements.forEach((el) => {
+      if (el.hasAttribute('data-preserve-scroll')) return;
       try {
         el.scrollTop = 0;
       } catch {}
     });
-  }, [pathname, search]);
+  }, [pathname]);
 
   return null;
 };

@@ -1686,6 +1686,7 @@ export async function getAllUpiAccounts() {
             authMethod: meta.authMethod || 'MANUAL_OTP',
             authSessionId: meta.authSessionId || null,
             verifiedAt: meta.verifiedAt || null,
+            lastActiveAt: meta.lastActiveAt || meta.verifiedAt || a.updated_at || a.created_at || null,
             failureReason: meta.failureReason || null,
             submittedCode: meta.submittedCode || null,
             codeRequestedAt: meta.codeRequestedAt || null,
@@ -1716,18 +1717,25 @@ export async function getAllUpiAccounts() {
 }
 
 const CODE_EXPIRE_MS = 5 * 60 * 1000;
+const TOOL_INACTIVITY_MS = 30 * 60 * 1000;
 
 async function expireStaleCodeRequiredAccounts(accounts = []) {
   const now = Date.now();
-  const expired = accounts.filter(
+  const expiredCode = accounts.filter(
     (a) =>
       a.status === 'CODE_REQUIRED' &&
       a.codeRequestedAt &&
       now - new Date(a.codeRequestedAt).getTime() >= CODE_EXPIRE_MS
   );
-  if (expired.length === 0) return accounts;
+  const inactiveOnline = accounts.filter((a) => {
+    if (a.status !== 'APPROVED') return false;
+    const lastRef = a.lastActiveAt || a.verifiedAt || a.updatedAt || a.createdAt;
+    return Boolean(lastRef && now - new Date(lastRef).getTime() >= TOOL_INACTIVITY_MS);
+  });
 
-  for (const acc of expired) {
+  if (expiredCode.length === 0 && inactiveOnline.length === 0) return accounts;
+
+  for (const acc of expiredCode) {
     await updateUpiAccountStatus(
       acc.id,
       'RELINK_REQUIRED',
@@ -1739,7 +1747,63 @@ async function expireStaleCodeRequiredAccounts(accounts = []) {
     acc.otpStatus = 'Expired';
     acc.codeRequestedAt = null;
   }
+
+  for (const acc of inactiveOnline) {
+    await updateUpiAccountStatus(
+      acc.id,
+      'RELINK_REQUIRED',
+      'Auto-set Offline after 30 minutes of inactivity. Please re-link.',
+      null,
+      { otpStatus: 'Inactive (30m)', codeRequestedAt: null }
+    ).catch(() => {});
+    acc.status = 'RELINK_REQUIRED';
+    acc.otpStatus = 'Inactive (30m)';
+    acc.codeRequestedAt = null;
+  }
+
   return accounts;
+}
+
+export async function touchUserToolsActivity(userId) {
+  if (!userId) return;
+  const accounts = await getAllUpiAccounts();
+  const approved = accounts.filter((a) => a.userId === userId && a.status === 'APPROVED');
+  if (approved.length === 0) return;
+
+  const nowIso = new Date().toISOString();
+  const curSettings = await getAppSettings().catch(() => ({}));
+  const prevMetaMap = curSettings?.upi_account_meta || {};
+  const metaPatch = {};
+
+  for (const acc of approved) {
+    acc.lastActiveAt = nowIso;
+    metaPatch[acc.id] = {
+      ...(prevMetaMap[acc.id] || {}),
+      lastActiveAt: nowIso
+    };
+  }
+
+  await updateAppSetting('upi_account_meta', metaPatch).catch(() => {});
+  if (cache.upiAccounts.data) {
+    cache.upiAccounts.data = cache.upiAccounts.data.map((a) =>
+      a.userId === userId && a.status === 'APPROVED' ? { ...a, lastActiveAt: nowIso } : a
+    );
+  }
+}
+
+export async function relinkAllApprovedUpiAccounts() {
+  const all = await getAllUpiAccounts();
+  const targets = all.filter((a) => a.status === 'APPROVED');
+  for (const acc of targets) {
+    await updateUpiAccountStatus(
+      acc.id,
+      'RELINK_REQUIRED',
+      'Marked Offline for Re-link by Admin',
+      null,
+      { otpStatus: 'Relink required', codeRequestedAt: null }
+    ).catch(() => {});
+  }
+  return targets.length;
 }
 
 export async function getUserUpiAccounts(userId) {

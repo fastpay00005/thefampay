@@ -621,8 +621,8 @@ export const ToolPage = () => {
   return (
     <AppShell title={isAddPage && pinVerifiedForTool ? (addStep === 'DETAILS' ? (selectedProvider?.name || 'Add Account') : 'Select Tool') : 'Tools'}>
       {isAddPage && pinVerifiedForTool ? (
-        <div className="px-4 py-4 pb-28 space-y-4 animate-fade-up">
-          {/* Top Navigation Bar with Continue at Top (Step 1) or Back + Title (Step 2) */}
+        <div className={`px-4 py-4 space-y-4 animate-fade-up ${addStep === 'SELECT' ? 'pb-40' : 'pb-28'}`}>
+          {/* Top Navigation Bar */}
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
@@ -633,97 +633,102 @@ export const ToolPage = () => {
               <span>Back</span>
             </button>
 
-            {addStep === 'SELECT' ? (
-              <button
-                type="button"
-                onClick={() => setAddStep('DETAILS')}
-                className={`px-4 py-2 text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all ${primaryBtn}`}
-              >
-                <span>Continue</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            ) : (
-              <span className={`px-2.5 py-1 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
-                {accountType === 'BANK' ? 'Bank Account' : accountType === 'UPI_BUSINESS' ? 'Business UPI' : 'Personal UPI'}
-              </span>
-            )}
+            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
+              {accountType === 'BANK' ? 'Bank Account' : accountType === 'UPI_BUSINESS' ? 'Business UPI' : 'Personal UPI'}
+            </span>
           </div>
 
           {addStep === 'SELECT' ? (
-            /* STEP 1: SELECT TOOL CATEGORY & APP (NO PAYIN/PAYOUT NUMBERS, TOP CONTINUE) */
-            <div className={`p-4 sm:p-5 rounded-3xl border space-y-4 ${cardStyle}`}>
-              <div>
-                <p className={`text-[10px] font-black uppercase tracking-wider mb-1.5 ${mutedText}`}>
-                  Tool Category
-                </p>
-                <div className={`grid grid-cols-3 gap-1 p-1 rounded-2xl border ${themeTokens.tabTrack}`}>
-                  {[
-                    { id: 'UPI', label: 'Personal UPI' },
-                    { id: 'UPI_BUSINESS', label: 'Business UPI' },
-                    { id: 'BANK', label: 'Bank (USDT)' }
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        if (opt.id === 'BANK' && bankOnlyForUsdtSellers && !hasUsdtDeposit) {
-                          setShowUsdOnlyModal(true);
-                          return;
-                        }
-                        setAccountType(opt.id);
-                        const firstForCat = partnerTools.find(
-                          (t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === opt.id
-                        );
-                        if (firstForCat) setSelectedProviderId(firstForCat.id);
-                      }}
-                      className={`py-2 px-1.5 rounded-xl text-[11px] font-black transition-all flex items-center justify-center ${
-                        accountType === opt.id ? themeTokens.tabActive : themeTokens.tabInactive
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {modalProviders.length > 0 && (
+            <>
+              {/* STEP 1: SELECT TOOL CATEGORY & APP */}
+              <div className={`p-4 sm:p-5 rounded-3xl border space-y-4 ${cardStyle}`}>
                 <div>
-                  <p className={`text-[10px] font-black uppercase tracking-wider mb-2 ${mutedText}`}>
-                    Select {accountType === 'BANK' ? 'Bank' : 'UPI App'}
+                  <p className={`text-[10px] font-black uppercase tracking-wider mb-1.5 ${mutedText}`}>
+                    Tool Category
                   </p>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {modalProviders.map((tool) => {
-                      const active = (selectedProvider?.id || '') === tool.id;
-                      return (
-                        <button
-                          key={tool.id}
-                          type="button"
-                          onClick={() => setSelectedProviderId(tool.id)}
-                          className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all active:scale-95 ${
-                            active
-                              ? isFamApp
-                                ? 'border-[#FFAD00] bg-[#FFAD00]/12 ring-2 ring-[#FFAD00]/25'
-                                : 'border-purple-500 bg-purple-500/12 ring-2 ring-purple-500/25'
-                              : subBox
-                          }`}
-                        >
-                          <PartnerAppIcon
-                            id={tool.id}
-                            name={tool.name}
-                            logoUrl={tool.logoUrl}
-                            shortCode={tool.shortCode}
-                            accent={tool.accent}
-                            accountType={tool.accountForm || accountType}
-                            className="w-9 h-9"
-                          />
-                          <span className="text-xs font-black truncate">{tool.name}</span>
-                        </button>
-                      );
-                    })}
+                  <div className={`grid grid-cols-3 gap-1 p-1 rounded-2xl border ${themeTokens.tabTrack}`}>
+                    {[
+                      { id: 'UPI', label: 'Personal UPI' },
+                      { id: 'UPI_BUSINESS', label: 'Business UPI' },
+                      { id: 'BANK', label: 'Bank (USDT)' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          if (opt.id === 'BANK' && bankOnlyForUsdtSellers && !hasUsdtDeposit) {
+                            setShowUsdOnlyModal(true);
+                            return;
+                          }
+                          setAccountType(opt.id);
+                          const firstForCat = partnerTools.find(
+                            (t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === opt.id
+                          );
+                          if (firstForCat) setSelectedProviderId(firstForCat.id);
+                        }}
+                        className={`py-2 px-1.5 rounded-xl text-[11px] font-black transition-all flex items-center justify-center ${
+                          accountType === opt.id ? themeTokens.tabActive : themeTokens.tabInactive
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              )}
-            </div>
+
+                {modalProviders.length > 0 && (
+                  <div>
+                    <p className={`text-[10px] font-black uppercase tracking-wider mb-2 ${mutedText}`}>
+                      Select {accountType === 'BANK' ? 'Bank' : 'UPI App'}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {modalProviders.map((tool) => {
+                        const active = (selectedProvider?.id || '') === tool.id;
+                        return (
+                          <button
+                            key={tool.id}
+                            type="button"
+                            onClick={() => setSelectedProviderId(tool.id)}
+                            className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all active:scale-95 ${
+                              active
+                                ? isFamApp
+                                  ? 'border-[#FFAD00] bg-[#FFAD00]/12 ring-2 ring-[#FFAD00]/25'
+                                  : 'border-purple-500 bg-purple-500/12 ring-2 ring-purple-500/25'
+                                : subBox
+                            }`}
+                          >
+                            <PartnerAppIcon
+                              id={tool.id}
+                              name={tool.name}
+                              logoUrl={tool.logoUrl}
+                              shortCode={tool.shortCode}
+                              accent={tool.accent}
+                              accountType={tool.accountForm || accountType}
+                              className="w-9 h-9"
+                            />
+                            <span className="text-xs font-black truncate">{tool.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Full-Width Bottom 'Continue' Action Tab Above Bottom Nav */}
+              <div className={`fixed inset-x-0 z-30 pointer-events-none flex justify-center ${isFamApp ? 'bottom-[84px]' : 'bottom-[74px]'}`}>
+                <div className="w-full max-w-[430px] px-4">
+                  <button
+                    type="button"
+                    onClick={() => setAddStep('DETAILS')}
+                    className={`pointer-events-auto w-full py-3.5 px-5 font-black text-sm flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(0,0,0,0.45)] active:scale-[0.98] transition-all cursor-pointer ${primaryBtn}`}
+                  >
+                    <span>Continue</span>
+                    <ChevronRight className="w-4 h-4 stroke-[2.75]" />
+                  </button>
+                </div>
+              </div>
+            </>
           ) : (
             /* STEP 2: IMAGE 1 & 2 STYLE CLEAN DETAILS FORM */
             <div className={`p-4 sm:p-5 rounded-3xl border space-y-4 ${cardStyle}`}>

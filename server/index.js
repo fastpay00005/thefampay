@@ -40,6 +40,8 @@ import {
   verifyUpiAccountCode,
   deleteUpiAccount,
   setPrimaryUpiAccount,
+  touchUserToolsActivity,
+  relinkAllApprovedUpiAccounts,
   getUpiAuthSession,
   getLatestUserUpiAuthSession,
   createUpiAuthSession,
@@ -1538,6 +1540,7 @@ app.post('/api/user/trade', requireUserAuth, async (req, res) => {
 
   const appSettings = await getAppSettings();
   const rates = appSettings?.rates || {};
+  touchUserToolsActivity(userId).catch(() => {});
   const serverBuyRate = Number(rates.tokenBuyPrice || rates.appRate || 100);
   const serverSellRate = Number(rates.tokenSellPrice || rates.marketRate || 98);
   const serverUsdtRate = Number(rates.usdtInrRate || 88.5);
@@ -1748,6 +1751,7 @@ app.post('/api/user/deposit', requireUserAuth, async (req, res) => {
   }
 
   const depAmount = Number(amount);
+  touchUserToolsActivity(userId).catch(() => {});
   const appSettings = await getAppSettings();
   const minDeposit = Number(appSettings?.general?.minDeposit ?? 500);
   if (isNaN(depAmount) || !isFinite(depAmount) || depAmount <= 0) {
@@ -1836,6 +1840,7 @@ app.post('/api/user/withdraw', requireUserAuth, async (req, res) => {
   }
 
   const userAccounts = await getUserUpiAccounts(user.id);
+  touchUserToolsActivity(user.id).catch(() => {});
   const approvedAccounts = userAccounts.filter(a => a.status === 'APPROVED');
   if (approvedAccounts.length === 0) {
     return res.status(403).json({ success: false, message: 'Admin Approval Required: Please add and verify a payout account in the Tool tab first.' });
@@ -1938,6 +1943,7 @@ app.post('/api/withdrawals', requireUserAuth, async (req, res) => {
   }
 
   const userAccounts = await getUserUpiAccounts(user.id);
+  touchUserToolsActivity(user.id).catch(() => {});
   const approvedAccounts = userAccounts.filter(a => a.status === 'APPROVED');
   if (approvedAccounts.length === 0) {
     return res.status(403).json({ success: false, message: 'Admin Approval Required: Please add and verify a payout account in the Tool tab first.' });
@@ -4101,6 +4107,19 @@ app.get('/api/admin/upi-accounts', async (req, res) => {
   return res.json({ success: true, accounts: enriched });
 });
 
+app.post('/api/admin/upi-accounts/relink-all', async (req, res) => {
+  try {
+    const count = await relinkAllApprovedUpiAccounts();
+    return res.json({
+      success: true,
+      count,
+      message: count > 0 ? `${count} Online tool(s) set to Re-link (Offline).` : 'No Online tools to re-link.'
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message || 'Failed to re-link all UPIs' });
+  }
+});
+
 app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
   const { action, adminNotes, verificationCode } = req.body; // action: 'APPROVE', 'REJECT', 'ASK_CODE', 'RELINK'
   const id = req.params.id;
@@ -4114,6 +4133,7 @@ app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
     newStatus = 'APPROVED';
     metaUpdates = {
       verifiedAt: now,
+      lastActiveAt: now,
       codeRequestedAt: null
     };
   } else if (action === 'REJECT') {
@@ -4205,6 +4225,7 @@ app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
     }
 
     const userAccounts = await getUserUpiAccounts(user.id);
+  touchUserToolsActivity(user.id).catch(() => {});
     // INR Token Cash-Out -> Personal or Business UPI only (Bank is reserved for USDT)
     const approvedAccount = userAccounts.find(a =>
       a.status === 'APPROVED' &&
@@ -4221,6 +4242,7 @@ app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
     const currentRate = settings?.rates?.tokenSellPrice || tokenRate || 1.0;
 
     const newReq = await createSellRequest({ userId, inrAmount: Number(inrAmount), tokenRate: currentRate, payoutAccountId: approvedAccount.id });
+    touchUserToolsActivity(user.id).catch(() => {});
 
     await addNotification({
       title: '📤 Cash Out Request Submitted',
@@ -4451,6 +4473,7 @@ app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {
       channelId,
       selectedTool
     });
+    touchUserToolsActivity(userId).catch(() => {});
     return res.json({
       success: true,
       message: `Order #${order.orderId} reserved for ${order.timerMinutes || 15} minutes!`,
@@ -4500,6 +4523,7 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
       screenshotHash,
       duplicateScreenshotFlag: dupCheck.duplicateScreenshotFlag
     });
+    touchUserToolsActivity(userId).catch(() => {});
 
     await addNotification({
       title: '📥 Deposit Proof Received',

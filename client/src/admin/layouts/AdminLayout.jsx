@@ -50,6 +50,28 @@ export const AdminLayout = ({ children }) => {
   const [livePushToast, setLivePushToast] = useState(null);
   const [inspectedNotif, setInspectedNotif] = useState(null);
   const latestNotifIdRef = useRef(null);
+  const mobileBellRef = useRef(null);
+  const desktopBellRef = useRef(null);
+
+  useEffect(() => {
+    if (!notifDropdownOpen) return undefined;
+    const handleOutside = (e) => {
+      const inMobile = mobileBellRef.current && mobileBellRef.current.contains(e.target);
+      const inDesktop = desktopBellRef.current && desktopBellRef.current.contains(e.target);
+      if (!inMobile && !inDesktop) {
+        setNotifDropdownOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setNotifDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [notifDropdownOpen]);
 
   const fetchAdminNotifs = async (isInitial = false) => {
     try {
@@ -567,19 +589,19 @@ export const AdminLayout = ({ children }) => {
           </button>
 
           {/* Quick Live Order Notifications Button (Mobile) */}
-          <div className="relative">
+          <div className="relative" ref={mobileBellRef}>
             <button
               type="button"
               onClick={() => setNotifDropdownOpen(prev => !prev)}
               className={`p-2 rounded-xl border relative transition-all active:scale-95 ${
                 isDark ? 'bg-slate-800/80 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
               }`}
-              title="Live Order & Deposit Alerts"
+              title="Live Notifications"
             >
               <Bell className={`w-4 h-4 ${unreadNotifCount > 0 ? 'text-amber-500 animate-pulse' : ''}`} />
-              {(unreadNotifCount > 0 || pendingDepositsCount > 0 || pendingWithdrawalsCount > 0) && (
+              {unreadNotifCount > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
-                  {unreadNotifCount > 0 ? unreadNotifCount : (pendingDepositsCount + pendingWithdrawalsCount)}
+                  {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
                 </span>
               )}
             </button>
@@ -588,12 +610,17 @@ export const AdminLayout = ({ children }) => {
               <div className={`fixed left-3 right-3 top-16 rounded-2xl border shadow-2xl z-50 overflow-hidden animate-modal-pop lg:hidden ${
                 isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
               }`}>
-                <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-blue-500" />
-                    <span className="text-xs font-black uppercase tracking-wider">Live Order Alerts</span>
+                    <Bell className="w-4 h-4 text-amber-500" />
+                    <span className="text-xs font-black">Alerts</span>
+                    {unreadNotifCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                        {unreadNotifCount}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5">
                     {unreadNotifCount > 0 && (
                       <button
                         type="button"
@@ -603,7 +630,7 @@ export const AdminLayout = ({ children }) => {
                         Mark all read
                       </button>
                     )}
-                    <button type="button" onClick={() => setNotifDropdownOpen(false)} className="p-1 rounded-lg opacity-70">
+                    <button type="button" onClick={() => setNotifDropdownOpen(false)} className="p-1 rounded-lg opacity-70 hover:opacity-100">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
@@ -611,47 +638,46 @@ export const AdminLayout = ({ children }) => {
                 <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
                   {adminNotifs.length === 0 ? (
                     <div className="p-6 text-center text-xs text-slate-400">
-                      No order pick or deposit alerts yet.
+                      No notifications yet.
                     </div>
                   ) : (
-                    adminNotifs.slice(0, 15).map((n) => (
-                      <div
-                        key={n.id}
-                        className={`p-3.5 transition-colors flex items-start justify-between gap-3 ${
-                          !n.read ? (isDark ? 'bg-blue-500/10' : 'bg-blue-50/70') : ''
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {(() => {
-                              const badgeMeta = getNotifBadgeMeta(n.type);
-                              return (
+                    adminNotifs.slice(0, 12).map((n) => {
+                      const badgeMeta = getNotifBadgeMeta(n.type);
+                      return (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => handleOpenNotifDetail(n)}
+                          className={`w-full text-left p-3 transition-colors flex items-start gap-2.5 ${
+                            !n.read ? (isDark ? 'bg-blue-500/10 hover:bg-blue-500/15' : 'bg-blue-50/70 hover:bg-blue-50') : (isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50')
+                          }`}
+                        >
+                          <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${!n.read ? 'bg-amber-500' : 'bg-transparent'}`} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${badgeMeta.cls}`}>
                                   {badgeMeta.label}
                                 </span>
-                              );
-                            })()}
-                            {n.selectedTool && (
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
-                                {n.selectedTool}
+                                {n.selectedTool && (
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
+                                    {n.selectedTool}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[10px] text-slate-400 shrink-0">
+                                {new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                               </span>
-                            )}
+                            </div>
+                            <p className="text-xs font-bold mt-1 line-clamp-2 leading-snug">{n.message}</p>
                           </div>
-                          <p className="text-xs font-bold mt-1 leading-snug">{n.message}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenNotifDetail(n)}
-                          className="shrink-0 px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95"
-                        >
-                          <Eye className="w-3 h-3" />
-                          <span>Details</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-1" />
                         </button>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
-                <div className={`px-4 py-2.5 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                <div className={`px-3 py-2 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
                   <button
                     type="button"
                     onClick={() => {
@@ -813,7 +839,7 @@ export const AdminLayout = ({ children }) => {
             </button>
 
             {/* Live Admin Notification Bell + Dropdown */}
-            <div className="relative">
+            <div className="relative" ref={desktopBellRef}>
               <button
                 type="button"
                 onClick={() => setNotifDropdownOpen(prev => !prev)}
@@ -822,12 +848,12 @@ export const AdminLayout = ({ children }) => {
                     ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800' 
                     : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
                 }`}
-                title="Live Order & Deposit Notifications"
+                title="Live Notifications"
               >
                 <Bell className={`w-4 h-4 ${unreadNotifCount > 0 ? 'text-amber-500 animate-pulse' : ''}`} />
-                {(unreadNotifCount > 0 || pendingDepositsCount > 0 || pendingWithdrawalsCount > 0) && (
+                {unreadNotifCount > 0 && (
                   <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
-                    {unreadNotifCount > 0 ? unreadNotifCount : (pendingDepositsCount + pendingWithdrawalsCount)}
+                    {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
                   </span>
                 )}
               </button>
@@ -836,10 +862,15 @@ export const AdminLayout = ({ children }) => {
                 <div className={`absolute right-0 mt-2 w-96 max-w-[90vw] rounded-2xl border shadow-2xl z-50 overflow-hidden animate-fade-up ${
                   isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
                 }`}>
-                  <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                  <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Bell className="w-4 h-4 text-blue-500" />
-                      <span className="text-xs font-black uppercase tracking-wider">Live Order Alerts</span>
+                      <Bell className="w-4 h-4 text-amber-500" />
+                      <span className="text-xs font-black">Alerts</span>
+                      {unreadNotifCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                          {unreadNotifCount}
+                        </span>
+                      )}
                     </div>
                     {unreadNotifCount > 0 && (
                       <button
@@ -854,51 +885,46 @@ export const AdminLayout = ({ children }) => {
                   <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
                     {adminNotifs.length === 0 ? (
                       <div className="p-6 text-center text-xs text-slate-400">
-                        No order pick or deposit alerts yet.
+                        No notifications yet.
                       </div>
                     ) : (
-                      adminNotifs.slice(0, 15).map((n) => (
-                        <div
-                          key={n.id}
-                          className={`p-3.5 transition-colors flex items-start justify-between gap-3 ${
-                            !n.read ? (isDark ? 'bg-blue-500/10' : 'bg-blue-50/70') : ''
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {(() => {
-                                const badgeMeta = getNotifBadgeMeta(n.type);
-                                return (
+                      adminNotifs.slice(0, 12).map((n) => {
+                        const badgeMeta = getNotifBadgeMeta(n.type);
+                        return (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => handleOpenNotifDetail(n)}
+                            className={`w-full text-left p-3 transition-colors flex items-start gap-2.5 ${
+                              !n.read ? (isDark ? 'bg-blue-500/10 hover:bg-blue-500/15' : 'bg-blue-50/70 hover:bg-blue-50') : (isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50')
+                            }`}
+                          >
+                            <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${!n.read ? 'bg-amber-500' : 'bg-transparent'}`} />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${badgeMeta.cls}`}>
                                     {badgeMeta.label}
                                   </span>
-                                );
-                              })()}
-                              {n.selectedTool && (
-                                <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
-                                  {n.selectedTool}
+                                  {n.selectedTool && (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
+                                      {n.selectedTool}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[10px] text-slate-400 shrink-0">
+                                  {new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                                 </span>
-                              )}
+                              </div>
+                              <p className="text-xs font-bold mt-1 line-clamp-2 leading-snug">{n.message}</p>
                             </div>
-                            <p className="text-xs font-bold mt-1 leading-snug">{n.message}</p>
-                            <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenNotifDetail(n)}
-                            className="shrink-0 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95"
-                          >
-                            <Eye className="w-3 h-3" />
-                            <span>View Details</span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-1" />
                           </button>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
-                  <div className={`px-4 py-2.5 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                  <div className={`px-3 py-2 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
                     <button
                       type="button"
                       onClick={() => {

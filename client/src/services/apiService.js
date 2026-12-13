@@ -732,6 +732,13 @@ export const apiService = {
     });
   },
 
+  async adminRelinkAllUpiAccounts() {
+    return await safeFetchJson(`${BASE_URL}/admin/upi-accounts/relink-all`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+  },
+
   async adminGetSellRequests() {
     return await safeFetchJson(`${BASE_URL}/admin/sell-requests`);
   },
