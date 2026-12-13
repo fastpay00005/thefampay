@@ -911,12 +911,16 @@ export const AppProvider = ({ children }) => {
     try {
       const res = await apiService.adminResetPin(userId, newPin);
       if (res.success) {
-        showToast(res.message || `PIN unlocked & cleared for user ${userId}. User can set a fresh PIN.`, 'success');
+        showToast(res.message || `PIN updated for user ${userId}.`, 'success');
         await loadAdminData();
         if (userId === user.id) await refreshUserData();
+        return true;
       }
+      showToast(res.message || 'Failed to update PIN', 'error');
+      return false;
     } catch {
-      showToast('Failed to reset PIN', 'error');
+      showToast('Failed to update PIN', 'error');
+      return false;
     }
   };
 

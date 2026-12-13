@@ -42,6 +42,43 @@ export const AdminUsersPage = () => {
   const [holdReason, setHoldReason] = useState('Payment verification hold');
   const [savingHold, setSavingHold] = useState(false);
 
+  // PIN Change / Reset Modal State
+  const [pinModalUser, setPinModalUser] = useState(null);
+  const [newPinInput, setNewPinInput] = useState('');
+  const [savingPin, setSavingPin] = useState(false);
+
+  const openPinModal = (u) => {
+    setPinModalUser(u);
+    setNewPinInput('');
+  };
+
+  const handleSetCustomPin = async (e) => {
+    e.preventDefault();
+    if (!pinModalUser) return;
+    if (!/^\d{4}$/.test(newPinInput)) {
+      showToast('Enter a valid 4-digit PIN (e.g. 4829)', 'error');
+      return;
+    }
+    setSavingPin(true);
+    try {
+      const ok = await adminResetPin(pinModalUser.id, newPinInput);
+      if (ok) setPinModalUser(null);
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
+  const handleUnlockClearPin = async () => {
+    if (!pinModalUser) return;
+    setSavingPin(true);
+    try {
+      const ok = await adminResetPin(pinModalUser.id, '');
+      if (ok) setPinModalUser(null);
+    } finally {
+      setSavingPin(false);
+    }
+  };
+
   // Referral Team Modal State
   const [teamData, setTeamData] = useState(null); // { user, team: { l1, l2, l3 } }
   const [loadingTeam, setLoadingTeam] = useState(false);
@@ -403,11 +440,11 @@ export const AdminUsersPage = () => {
 
                 <button
                   type="button"
-                  onClick={() => adminResetPin(u.id, '')}
+                  onClick={() => openPinModal(u)}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-black px-3 py-1.5 rounded-xl text-[10px] flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
                 >
-                  <RefreshCw className="w-3 h-3" />
-                  <span>Reset PIN</span>
+                  <KeyRound className="w-3 h-3" />
+                  <span>Change / Reset</span>
                 </button>
               </div>
             </div>
@@ -638,12 +675,12 @@ export const AdminUsersPage = () => {
                       )}
                       <button
                         type="button"
-                        onClick={() => adminResetPin(u.id, '')}
+                        onClick={() => openPinModal(u)}
                         className="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[10px] px-2.5 py-1 rounded-lg shadow-xs transition-all inline-flex items-center gap-1 active:scale-95"
-                        title="Clear PIN & let user set a new PIN"
+                        title="Change user's 4-digit PIN or unlock & clear"
                       >
-                        <RefreshCw className="w-3 h-3" />
-                        <span>Reset</span>
+                        <KeyRound className="w-3 h-3" />
+                        <span>Change / Reset</span>
                       </button>
                     </div>
                   </td>
@@ -654,6 +691,90 @@ export const AdminUsersPage = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Modal: Change / Reset Security PIN */}
+      {pinModalUser && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div
+            className={`w-full max-w-sm rounded-3xl p-5 sm:p-6 shadow-2xl border space-y-4 my-auto transition-all ${
+              isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between border-b pb-3 border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center">
+                  <KeyRound className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black">Manage Security PIN</h3>
+                  <p className="text-[11px] text-slate-400">
+                    {pinModalUser.fullName} ({pinModalUser.uid || pinModalUser.id})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPinModalUser(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="text-xs flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/70">
+              <span className="text-slate-500 dark:text-slate-400 font-semibold">Current Status:</span>
+              <span className={`font-black ${pinModalUser.pinLocked ? 'text-rose-500' : pinModalUser.hasPin ? 'text-emerald-500' : 'text-amber-500'}`}>
+                {pinModalUser.pinLocked ? 'LOCKED (3 Wrong Attempts)' : pinModalUser.hasPin ? 'Configured' : 'Not Set'}
+              </span>
+            </div>
+
+            <form onSubmit={handleSetCustomPin} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Set New 4-Digit PIN (Give to User)
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newPinInput}
+                  onChange={(e) => setNewPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="Enter 4-digit PIN (e.g. 4829)"
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-center font-mono text-lg font-black tracking-[0.4em] outline-none ${
+                    isDark
+                      ? 'bg-slate-900 border-slate-700 text-white focus:border-blue-500'
+                      : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500'
+                  }`}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingPin || newPinInput.length !== 4}
+                className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-black text-xs transition-all active:scale-95"
+              >
+                {savingPin ? 'Saving PIN...' : 'Change & Assign New PIN'}
+              </button>
+            </form>
+
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                disabled={savingPin}
+                onClick={handleUnlockClearPin}
+                className={`w-full py-2.5 rounded-xl font-bold text-xs border transition-all active:scale-95 flex items-center justify-center gap-1.5 ${
+                  isDark
+                    ? 'border-slate-700 hover:bg-slate-800 text-slate-300'
+                    : 'border-slate-200 hover:bg-slate-100 text-slate-700'
+                }`}
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Unlock & Clear PIN (Let User Set)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal: Gift Funds & Balance Control */}
       {editingUser && (

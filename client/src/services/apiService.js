@@ -543,6 +543,18 @@ export const apiService = {
   // ==========================================
   // TOKEN / CASH OUT SELL REQUESTS
   // ==========================================
+  async getAutoSellStatus(userId) {
+    return await safeFetchJson(`${BASE_URL}/token/auto-sell?userId=${encodeURIComponent(userId)}`);
+  },
+
+  async toggleAutoSell(userId, enabled) {
+    return await safeFetchJson(`${BASE_URL}/token/auto-sell`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, enabled }),
+    });
+  },
+
   async getMySellRequests(userId) {
     return await safeFetchJson(`${BASE_URL}/token/my-sell-requests?userId=${userId}`);
   },

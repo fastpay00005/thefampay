@@ -537,16 +537,21 @@ export async function findUserById(id) {
 
 export async function createNewUser(userData) {
   const allUsersList = await getAllUsers();
-  const existingCodes = new Set(allUsersList.map(u => (u.referralCode || '').toUpperCase()));
+  const existingCodes = new Set(allUsersList.map(u => (u.referralCode || '').toUpperCase()).filter(Boolean));
+  const existingUids = new Set(allUsersList.map(u => (u.uid || '').toUpperCase()).filter(Boolean));
 
   // Generate unique permanent referral code (Format: FP + 6 Digits, e.g. FP892401)
   let ownReferralCode = '';
   do {
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
     ownReferralCode = `FP${randomSuffix}`;
-  } while (existingCodes.has(ownReferralCode));
+  } while (existingCodes.has(ownReferralCode) || existingUids.has(ownReferralCode));
 
-  const randomUid = `FP${Math.floor(10000 + Math.random() * 90000)}`;
+  // Generate collision-free unique User UID (Format: FP + 5 Digits, e.g. FP33981)
+  let randomUid = '';
+  do {
+    randomUid = `FP${Math.floor(10000 + Math.random() * 90000)}`;
+  } while (existingUids.has(randomUid) || existingCodes.has(randomUid));
 
   // Validate referredBy code (if user provided one during signup)
   let validReferredBy = null;

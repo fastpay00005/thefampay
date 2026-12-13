@@ -688,17 +688,6 @@ export const AdminLayout = ({ children }) => {
             )}
           </div>
 
-          {/* Logout button */}
-          <button
-            type="button"
-            onClick={handleAdminLogout}
-            className={`p-2 rounded-xl border transition-colors active:scale-95 ${
-              isDark ? 'bg-slate-800/80 border-slate-700 text-rose-400' : 'bg-rose-50 border-rose-200 text-rose-600'
-            }`}
-            title="Sign Out"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
         </div>
       </header>
 
@@ -966,7 +955,7 @@ export const AdminLayout = ({ children }) => {
         </header>
 
         {/* Dynamic Page Outlet Container */}
-        <main key={location.pathname} className="p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto pb-24 lg:pb-10 transition-colors duration-200 animate-fade-up">
+        <main key={location.pathname} className="p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full min-w-0 overflow-x-hidden mx-auto pb-24 lg:pb-10 transition-colors duration-200 animate-fade-up">
           {children || <Outlet />}
         </main>
 

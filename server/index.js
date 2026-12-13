@@ -224,7 +224,9 @@ function sanitizeUser(user) {
   return {
     ...safe,
     hasPin: configured,
-    pinConfigured: configured
+    pinConfigured: configured,
+    autoSellEnabled: Boolean(user.autoSellEnabled),
+    autoSellUpdatedAt: user.autoSellUpdatedAt || null
   };
 }
 
@@ -2727,7 +2729,7 @@ app.get('/api/admin/sell/users', requireFullAdmin, async (req, res) => {
 });
 
 app.post('/api/admin/sell/users/:id/disable', requireFullAdmin, async (req, res) => {
-  const updated = await updateUserRecord(req.params.id, { sellAllowed: false });
+  const updated = await updateUserRecord(req.params.id, { sellAllowed: false, autoSellEnabled: false, autoSellUpdatedAt: new Date().toISOString() });
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
   await addNotification({
     targetType: 'SPECIFIC',
@@ -3039,10 +3041,13 @@ app.put('/api/admin/users/:id/fund-lock', async (req, res) => {
   });
 });
 
-// Admin: 1-Click Reset / Unlock PIN Setup
+// Admin: Change / Set User PIN or Unlock & Clear PIN
 app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
-  const rawNewPin = req.body?.newPin;
-  const hasExplicitPin = typeof rawNewPin === 'string' && /^\d{4}$/.test(rawNewPin) && !['1234', '0000'].includes(rawNewPin);
+  const rawNewPin = req.body?.newPin !== undefined && req.body?.newPin !== null ? String(req.body.newPin).trim() : '';
+  const hasExplicitPin = rawNewPin.length > 0;
+  if (hasExplicitPin && !/^\d{4}$/.test(rawNewPin)) {
+    return res.status(400).json({ success: false, message: 'New Security PIN must be exactly 4 digits.' });
+  }
   const updated = await updateUserRecord(req.params.id, {
     transactionPin: hasExplicitPin ? rawNewPin : '',
     pinConfigured: hasExplicitPin,
@@ -3056,16 +3061,16 @@ app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
   await addNotification({
     targetType: 'SPECIFIC',
     targetUserId: updated.id,
-    title: '🔑 Security PIN Reset By Admin',
+    title: hasExplicitPin ? '🔑 Security PIN Updated By Admin' : '🔑 Security PIN Reset By Admin',
     message: hasExplicitPin
-      ? `Your transaction PIN has been reset to ${rawNewPin}. Keep it confidential.`
+      ? `Your Security PIN has been updated by Admin to ${rawNewPin}. Keep it confidential.`
       : 'Your Security PIN lock has been cleared. Tap Security PIN in the app to set up a new 4-digit PIN.'
   });
 
   return res.json({
     success: true,
     message: hasExplicitPin
-      ? `PIN reset to ${rawNewPin} and lock cleared!`
+      ? `PIN changed to ${rawNewPin} and lock cleared!`
       : 'PIN unlocked & cleared so user can set a new Security PIN!',
     user: sanitizeUser(updated)
   });
@@ -3075,7 +3080,12 @@ app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
 app.put('/api/admin/users/:id/sell-toggle', async (req, res) => {
   const { sellAllowed } = req.body;
   const isAllowed = Boolean(sellAllowed);
-  const updated = await updateUserRecord(req.params.id, { sellAllowed: isAllowed });
+  const updated = await updateUserRecord(
+    req.params.id,
+    isAllowed
+      ? { sellAllowed: true }
+      : { sellAllowed: false, autoSellEnabled: false, autoSellUpdatedAt: new Date().toISOString() }
+  );
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
 
   await addNotification({
@@ -4197,8 +4207,126 @@ app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
 });
 
 // ==========================================
-// 9. CASH OUT & SELL REQUESTS
+// 9. CASH OUT & SELL REQUESTS + AUTO SELLING
 // ==========================================
+async function evaluateAutoSellEligibility(userId) {
+  const user = await findUserById(userId);
+  if (!user) return { ok: false, status: 404, reason: 'User not found' };
+
+  const settings = await getAppSettings();
+  const userAccounts = await getUserUpiAccounts(user.id);
+  const approvedUpiAccounts = userAccounts.filter(
+    (a) => a.status === 'APPROVED' && (a.accountType === 'UPI' || a.accountType === 'UPI_BUSINESS')
+  );
+  const inrBalance = Number(user.inrBalance || 0);
+
+  let blockReason = '';
+  if (user.status === 'blocked') blockReason = 'Account blocked by system security.';
+  else if (user.accountPaused) blockReason = 'Account temporarily paused by administration.';
+  else if (user.fundLocked) blockReason = 'Fund Locked: Auto selling is not permitted.';
+  else if (user.sellAllowed === false) blockReason = 'Selling is currently paused on your account by Admin.';
+  else if (user.pinLocked) blockReason = 'Security PIN is locked. Contact Admin to reset.';
+  else if (settings?.rates?.globalSellEnabled === false) blockReason = 'Token selling is paused globally by Admin.';
+  else if (approvedUpiAccounts.length === 0) blockReason = 'Link and verify a Personal or Business UPI tool first.';
+  else if (inrBalance <= 0) blockReason = 'Available balance must be greater than ₹0 to start Auto Selling.';
+
+  return {
+    ok: !blockReason,
+    status: blockReason ? 403 : 200,
+    reason: blockReason,
+    user,
+    approvedUpiCount: approvedUpiAccounts.length,
+    inrBalance
+  };
+}
+
+app.get('/api/token/auto-sell', requireUserAuth, async (req, res) => {
+  const targetUserId = req.query.userId || req.authUser?.id;
+  if (!targetUserId) return res.status(400).json({ success: false, message: 'userId required' });
+  if (!assertSelfOrAdmin(req, res, targetUserId)) return;
+
+  const check = await evaluateAutoSellEligibility(targetUserId);
+  if (!check.user) return res.status(404).json({ success: false, message: 'User not found' });
+
+  let autoSellEnabled = Boolean(check.user.autoSellEnabled);
+  let autoSellUpdatedAt = check.user.autoSellUpdatedAt || null;
+
+  // Auto-disable if account is blocked/locked/paused or has no approved UPI tool
+  if (autoSellEnabled && !check.ok) {
+    autoSellEnabled = false;
+    autoSellUpdatedAt = new Date().toISOString();
+    await updateUserRecord(check.user.id, { autoSellEnabled: false, autoSellUpdatedAt });
+  }
+
+  return res.json({
+    success: true,
+    autoSellEnabled,
+    autoSellUpdatedAt,
+    canAutoSell: check.ok,
+    blockReason: check.reason || null,
+    approvedUpiCount: check.approvedUpiCount,
+    inrBalance: check.inrBalance
+  });
+});
+
+app.post('/api/token/auto-sell', requireUserAuth, async (req, res) => {
+  try {
+    const targetUserId = req.body?.userId || req.authUser?.id;
+    const enabled = Boolean(req.body?.enabled);
+    if (!targetUserId) return res.status(400).json({ success: false, message: 'userId required' });
+    if (!assertSelfOrAdmin(req, res, targetUserId)) return;
+
+    const check = await evaluateAutoSellEligibility(targetUserId);
+    if (!check.user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    if (enabled && !check.ok) {
+      const statusCode = check.approvedUpiCount === 0 || check.inrBalance <= 0 ? 400 : 403;
+      return res.status(statusCode).json({
+        success: false,
+        autoSellEnabled: false,
+        canAutoSell: false,
+        blockReason: check.reason,
+        message: check.reason
+      });
+    }
+
+    const nowIso = new Date().toISOString();
+    const updated = await updateUserRecord(check.user.id, {
+      autoSellEnabled: enabled,
+      autoSellUpdatedAt: nowIso
+    });
+
+    if (enabled) {
+      touchUserToolsActivity(check.user.id).catch(() => {});
+    }
+
+    try {
+      await addAdminNotification({
+        type: 'SELL_REQUEST',
+        title: enabled ? '🟢 Auto Selling Enabled' : '⏸️ Auto Selling Paused',
+        message: `${check.user.fullName || check.user.uid || check.user.id} turned ${enabled ? 'ON' : 'OFF'} Auto Selling (Balance: ₹${Number(check.inrBalance || 0).toLocaleString('en-IN')}).`,
+        userId: check.user.id,
+        userUid: check.user.uid || check.user.id,
+        userName: check.user.fullName || 'FamPay User',
+        packageAmount: Number(check.inrBalance || 0),
+        mode: enabled ? 'AUTO_SELL_ON' : 'AUTO_SELL_OFF'
+      });
+    } catch {}
+
+    return res.json({
+      success: true,
+      autoSellEnabled: enabled,
+      autoSellUpdatedAt: nowIso,
+      canAutoSell: check.ok,
+      blockReason: check.reason || null,
+      user: sanitizeUser(updated),
+      message: enabled ? 'Auto Selling is now LIVE!' : 'Auto Selling paused.'
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message || 'Failed to update Auto Selling state.' });
+  }
+});
+
 app.get('/api/token/my-sell-requests', requireUserAuth, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ success: false, message: 'userId required' });

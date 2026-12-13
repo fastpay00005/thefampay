@@ -55,7 +55,7 @@ export const AdminTabBar = ({ group, tabs = [] }) => {
 
   return (
     <div
-      className={`inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border ${
+      className={`flex flex-wrap sm:inline-flex items-center gap-1.5 p-1.5 rounded-2xl border w-full sm:w-auto ${
         isDark
           ? 'bg-white/[0.03] border-white/10'
           : 'bg-slate-100/90 border-slate-200/90'

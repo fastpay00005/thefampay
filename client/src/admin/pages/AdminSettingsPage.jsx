@@ -494,7 +494,7 @@ export const AdminSettingsPage = () => {
             <span className="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Interface</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Dark Mode Option */}
             <button
               type="button"
@@ -599,7 +599,7 @@ export const AdminSettingsPage = () => {
           {/* 3-Level Referral Commission (%) Settings */}
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
             <p className="text-xs font-black text-indigo-500">Referral Commission Rates (% on INR Deposits)</p>
-            <div className="grid grid-cols-3 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
               <div>
                 <label className="font-bold block mb-1 text-[11px]">Level 1 (%)</label>
                 <input
@@ -652,15 +652,15 @@ export const AdminSettingsPage = () => {
           </div>
 
           {/* Master Global Sell Switch */}
-          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-            <div>
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 text-xs">
+            <div className="min-w-0">
               <span className="font-bold block">Global Token Selling Switch</span>
               <span className="text-slate-400 text-[11px]">Enable or pause token selling for all platform users</span>
             </div>
             <button
               type="button"
               onClick={() => setGlobalSell(!globalSell)}
-              className={`w-12 h-6 rounded-full transition-colors relative p-1 active:scale-95 ${
+              className={`w-12 h-6 rounded-full transition-colors relative p-1 active:scale-95 shrink-0 ${
                 globalSell ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
               }`}
             >
@@ -798,7 +798,7 @@ export const AdminSettingsPage = () => {
         autoComplete="off"
         className={`p-4 sm:p-6 rounded-2xl border space-y-4 ${cardStyle}`}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-black flex items-center gap-2">
               <Shield className="w-4 h-4 text-rose-500" />
