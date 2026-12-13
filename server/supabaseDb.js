@@ -2938,7 +2938,7 @@ export async function checkDuplicateUtr(utr) {
   return txMatch;
 }
 
-export async function reserveDepositOrder({ userId, packageId, packageAmount, bonusPercent = 2, extraReward = 0, channelId, selectedTool = '' }) {
+export async function reserveDepositOrder({ userId, packageId, packageAmount, bonusPercent = 2, extraReward = 0, channelId, selectedTool = '', cryptoChain = '' }) {
   const user = await findUserById(userId);
   if (!user) throw new Error('User not found');
   if (user.depositAllowed === false) throw new Error('Deposits are currently disabled for this account.');
@@ -2983,6 +2983,47 @@ export async function reserveDepositOrder({ userId, packageId, packageAmount, bo
       packageId: pkg.id,
       extraReward: resolvedExtraReward,
       selectedTool: selectedTool || ''
+    };
+  } else if (cryptoChain) {
+    const cleanChain = String(cryptoChain).trim().toUpperCase();
+    const channels = await getAllPaymentChannels();
+    const matchedChannel =
+      channels.find(
+        (c) => c.type === 'CRYPTO' && String(c.cryptoChain || '').toUpperCase() === cleanChain && c.isActive !== false
+      ) ||
+      channels.find((c) => c.type === 'CRYPTO' && c.isActive !== false);
+
+    const matchedPkg = packages.find(
+      (p) => p.mode === 'CRYPTO' && String(p.cryptoChain || '').toUpperCase() === cleanChain && p.walletAddress
+    );
+
+    const walletAddr = matchedChannel?.walletAddress || matchedPkg?.walletAddress || '';
+    if (!walletAddr) {
+      throw new Error(`No ${cleanChain} deposit wallet is configured by Admin.`);
+    }
+
+    const appSettings = await getAppSettings().catch(() => ({}));
+    const rates = appSettings?.rates || {};
+    const usdtRate = Number(rates.usdtInrRate || rates.marketRate || 88.5);
+    const cfgBonus = Number(matchedChannel?.extraRewardPercent ?? rates.extraBonusPercent ?? bonusPercent ?? 0);
+    resolvedCommission = cfgBonus;
+    resolvedChannelId = matchedChannel?.id || matchedPkg?.id || `CH-${cleanChain}`;
+    const qrUrl =
+      matchedChannel?.qrUrl ||
+      matchedPkg?.qrUrl ||
+      `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(walletAddr)}`;
+
+    channelDetails = {
+      type: 'CRYPTO',
+      mode: 'CRYPTO',
+      label: matchedChannel?.label || `USDT (${cleanChain})`,
+      cryptoChain: cleanChain,
+      walletAddress: walletAddr,
+      qrUrl,
+      usdtRate,
+      expectedInr: Math.round(resolvedAmount * usdtRate),
+      extraReward: resolvedExtraReward,
+      selectedTool: selectedTool || cleanChain
     };
   } else {
     const channels = await getAllPaymentChannels();

@@ -39,6 +39,9 @@ export const DepositPage = () => {
   // Rail Switcher: 'INR' | 'CRYPTO'
   const [depositRail, setDepositRail] = useState('INR');
   const [usdtRate, setUsdtRate] = useState(88.5);
+  const [usdtBonusPercent, setUsdtBonusPercent] = useState(0);
+  const [selectedChain, setSelectedChain] = useState('TRC20'); // 'TRC20' | 'BEP20'
+  const [usdtAmount, setUsdtAmount] = useState('');
 
   const [packages, setPackages] = useState([]);
   const [allowedPayTools, setAllowedPayTools] = useState([]);
@@ -121,6 +124,7 @@ export const DepositPage = () => {
         const s = settingsRes.value.settings;
         const r = Number(s.rates?.usdtInrRate || s.rates?.marketRate || s.usdtInrRate || 88.5);
         setUsdtRate(r);
+        setUsdtBonusPercent(Number(s.rates?.extraBonusPercent ?? 0));
       }
       if (txRes.status === 'fulfilled' && txRes.value?.success) {
         const deposits = (txRes.value.transactions || []).filter((t) => t.type === 'DEPOSIT');
@@ -565,15 +569,26 @@ export const DepositPage = () => {
             </div>
 
             {activeOrder.status === 'SUBMITTED' ? (
-              <div className={`p-5 rounded-2xl border text-center space-y-2.5 ${subBox}`}>
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto ${themeTokens.accentIconBox}`}>
-                  <ShieldCheck className="w-6 h-6" />
+              <div className={`p-6 rounded-2xl border text-center space-y-3 ${subBox}`}>
+                <div className="relative flex items-center justify-center w-20 h-20 mx-auto">
+                  <span className="absolute inset-1 rounded-full bg-emerald-500/25 animate-warn-ring pointer-events-none" />
+                  <div className={`relative w-14 h-14 rounded-2xl flex items-center justify-center border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 animate-success-pop`}>
+                    <ShieldCheck className="w-7 h-7" />
+                  </div>
                 </div>
-                <h3 className="text-sm font-black">Payment Proof Submitted</h3>
+                <h3 className="text-base font-black">Payment Proof Under Review</h3>
                 <p className={`text-xs max-w-sm mx-auto leading-relaxed ${mutedText}`}>
-                  UTR <strong className="font-mono">{activeOrder.utr}</strong>
-                  {activeOrder.selectedTool ? ` (${activeOrder.selectedTool})` : ''} is being verified. Balance &amp; commission credit automatically upon approval.
+                  Ref <strong className="font-mono">{activeOrder.utr}</strong>
+                  {activeOrder.selectedTool ? ` (${activeOrder.selectedTool})` : ''} is being verified by Admin. Your wallet updates automatically upon approval.
                 </p>
+                {activeOrder.channelDetails?.type === 'CRYPTO' && (
+                  <div className={`inline-flex items-center gap-3 px-3.5 py-2 rounded-xl border text-xs font-bold ${cardBg}`}>
+                    <span>{activeOrder.packageAmount} USDT ({activeOrder.channelDetails.cryptoChain})</span>
+                    <span className="text-emerald-500 font-black">
+                      → ₹{Math.round(Number(activeOrder.packageAmount) * Number(activeOrder.channelDetails?.usdtRate || usdtRate)).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
               </div>
             ) : (
               <>
@@ -670,22 +685,56 @@ export const DepositPage = () => {
                 )}
 
                 {activeOrder.channelDetails?.type === 'CRYPTO' && (
-                  <div className={`p-3.5 rounded-2xl border space-y-1.5 ${subBox}`}>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-emerald-500">USDT ({activeOrder.channelDetails.cryptoChain})</span>
-                      <span className={`text-[11px] font-bold ${mutedText}`}>
-                        ≈ ₹{(Number(activeOrder.packageAmount) * usdtRate).toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 pt-1">
-                      <p className="text-xs font-mono font-bold break-all">{activeOrder.channelDetails.walletAddress}</p>
-                      <button
-                        type="button"
-                        onClick={() => copyText(activeOrder.channelDetails.walletAddress, 'Wallet Address')}
-                        className="p-2 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0"
-                      >
-                        <Copy className="w-4 h-4" />
-                      </button>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                      <div className="sm:col-span-5 flex flex-col items-center justify-center p-3 rounded-2xl bg-white border border-slate-200/90 shadow-xs">
+                        <img
+                          src={
+                            activeOrder.channelDetails.qrUrl ||
+                            `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(activeOrder.channelDetails.walletAddress || '')}`
+                          }
+                          alt="USDT Wallet QR"
+                          className="w-36 h-36 object-contain"
+                        />
+                        <span className="text-[10px] font-black text-emerald-700 mt-1 uppercase tracking-tight">
+                          USDT {activeOrder.channelDetails.cryptoChain} QR
+                        </span>
+                      </div>
+
+                      <div className="sm:col-span-7 space-y-2.5">
+                        <div className={`p-3 rounded-2xl border flex items-center justify-between ${subBox}`}>
+                          <div>
+                            <p className={`text-[10px] font-bold uppercase ${mutedText}`}>Send USDT</p>
+                            <p className="text-sm font-black font-mono text-emerald-500 mt-0.5">
+                              {activeOrder.packageAmount} USDT
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className={`text-[10px] font-bold uppercase ${mutedText}`}>You Receive (INR)</p>
+                            <p className="text-sm font-black font-mono mt-0.5">
+                              ₹{Math.round(Number(activeOrder.packageAmount) * Number(activeOrder.channelDetails?.usdtRate || usdtRate)).toLocaleString('en-IN')}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className={`p-3 rounded-2xl border flex items-center justify-between gap-2 ${subBox}`}>
+                          <div className="min-w-0">
+                            <p className={`text-[10px] font-bold uppercase ${mutedText}`}>
+                              {activeOrder.channelDetails.cryptoChain} Wallet Address
+                            </p>
+                            <p className="text-xs font-mono font-bold break-all mt-0.5">
+                              {activeOrder.channelDetails.walletAddress}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => copyText(activeOrder.channelDetails.walletAddress, 'Wallet Address')}
+                            className="p-2 rounded-xl bg-emerald-500/15 text-emerald-500 shrink-0 active:scale-95"
+                          >
+                            {copiedField === 'Wallet Address' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -793,11 +842,151 @@ export const DepositPage = () => {
                 }`}
               >
                 <Coins className="w-3.5 h-3.5" />
-                <span>USDT / Crypto ({cryptoPackages.length})</span>
+                <span>USDT / Crypto</span>
               </button>
             </div>
 
-            {loading ? (
+            {depositRail === 'CRYPTO' ? (
+              <div className="space-y-4">
+                {/* Instructions Banner */}
+                <div className={`p-3.5 rounded-2xl border text-[11.5px] space-y-1 leading-relaxed ${
+                  isDark ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200' : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                }`}>
+                  <p className="font-bold">1. Select Chain Type (TRC20 or BEP20) and enter USDT amount.</p>
+                  <p className="font-bold">2. Tap Deposit to generate live QR, wallet address &amp; timer.</p>
+                  <p className="font-bold">3. Send USDT and submit TXID before the timer expires.</p>
+                </div>
+
+                {/* TOP: Select Chain Type */}
+                <div className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                  <p className={`text-[11px] font-black uppercase tracking-wider ${mutedText}`}>
+                    Select Chain Type
+                  </p>
+                  <div className="space-y-2">
+                    {[
+                      { id: 'TRC20', title: 'TRC20', sub: 'USDT-TRON Network', badge: 'T', badgeCls: 'bg-emerald-500 text-white' },
+                      { id: 'BEP20', title: 'BSC (BEP20)', sub: 'USDT-BNB Smart Chain', badge: 'B', badgeCls: 'bg-amber-400 text-black' },
+                    ].map((chain) => {
+                      const active = selectedChain === chain.id;
+                      return (
+                        <button
+                          key={chain.id}
+                          type="button"
+                          onClick={() => setSelectedChain(chain.id)}
+                          className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] ${
+                            active
+                              ? isFamApp
+                                ? 'border-[#FFAD00] bg-[#FFAD00]/10 ring-1 ring-[#FFAD00]/30'
+                                : 'border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500/30'
+                              : subBox
+                          }`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-sm shrink-0 ${chain.badgeCls}`}>
+                              {chain.badge}
+                            </span>
+                            <div>
+                              <span className="text-xs font-black block">{chain.title}</span>
+                              <span className={`text-[10.5px] ${mutedText}`}>{chain.sub}</span>
+                            </div>
+                          </div>
+                          <span
+                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                              active
+                                ? isFamApp
+                                  ? 'border-[#FFAD00]'
+                                  : 'border-emerald-500'
+                                : 'border-slate-500/40'
+                            }`}
+                          >
+                            {active && (
+                              <span className={`w-2.5 h-2.5 rounded-full ${isFamApp ? 'bg-[#FFAD00]' : 'bg-emerald-500'}`} />
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* BELOW: Calculator */}
+                <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black">Calculator</span>
+                    <span className={`text-[11px] font-bold ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-500'}`}>
+                      Ratio: 1 USDT = ₹{usdtRate} INR
+                    </span>
+                  </div>
+
+                  <div className={`flex items-center gap-2 p-1.5 rounded-2xl border ${subBox}`}>
+                    <span className="px-3 py-2 rounded-xl bg-emerald-500 text-white text-xs font-black shrink-0">
+                      USDT
+                    </span>
+                    <input
+                      type="number"
+                      min="1"
+                      step="any"
+                      value={usdtAmount}
+                      onChange={(e) => setUsdtAmount(e.target.value)}
+                      placeholder="Please Enter Amount"
+                      className="w-full bg-transparent px-2 py-1.5 text-sm font-black font-mono outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className={`p-3 rounded-2xl border text-center ${subBox}`}>
+                      <span className={`text-[10px] font-bold block ${mutedText}`}>Estimated Bonus</span>
+                      <span className="text-xs font-black text-emerald-500 font-mono mt-0.5 block">
+                        +{((Number(usdtAmount || 0) * usdtBonusPercent) / 100).toFixed(2)} USDT
+                      </span>
+                    </div>
+                    <div className={`p-3 rounded-2xl border text-center ${subBox}`}>
+                      <span className={`text-[10px] font-bold block ${mutedText}`}>You Will Receive</span>
+                      <span className={`text-xs font-black font-mono mt-0.5 block ${isFamApp ? 'text-[#FFAD00]' : 'text-emerald-500'}`}>
+                        ₹{Math.round(Number(usdtAmount || 0) * usdtRate).toLocaleString('en-IN')} INR
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Deposit Button */}
+                <button
+                  type="button"
+                  disabled={reserving || !usdtAmount || Number(usdtAmount) <= 0}
+                  onClick={async () => {
+                    const num = Number(usdtAmount);
+                    if (!num || num <= 0 || !isFinite(num)) {
+                      showToast('Please enter a valid USDT amount.', 'error');
+                      return;
+                    }
+                    setReserving(true);
+                    try {
+                      const res = await apiService.reserveDepositOrder({
+                        userId: user.id,
+                        packageAmount: num,
+                        cryptoChain: selectedChain,
+                      });
+                      if (res?.success) {
+                        setActiveOrder(res.order);
+                        setUsdtAmount('');
+                        showToast(res.message || 'USDT order created!', 'success');
+                        loadData();
+                      } else {
+                        showToast(res?.message || 'Unable to create USDT deposit order.', 'error');
+                      }
+                    } catch {
+                      showToast('Network error creating USDT order.', 'error');
+                    } finally {
+                      setReserving(false);
+                    }
+                  }}
+                  className={`w-full py-3.5 text-sm font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] disabled:opacity-50 transition-all ${accentBtn}`}
+                >
+                  {reserving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+                  <span>{reserving ? 'Generating Address...' : 'Deposit'}</span>
+                </button>
+              </div>
+            ) : loading ? (
               <div className={`p-8 rounded-3xl border text-center text-xs animate-pulse ${cardBg} ${mutedText}`}>
                 Loading live collection orders...
               </div>

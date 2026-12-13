@@ -59,20 +59,30 @@ export const AdminOverviewPage = () => {
   const activeCount = realUsers.filter(u => u.status === 'active' && !u.accountPaused).length;
   const blockedCount = realUsers.filter(u => u.status === 'blocked' || u.accountPaused).length;
 
-  const buyOrders = transactions.filter(t => t.type === 'BUY' || t.type === 'TOKEN_BUY');
-  const sellOrders = transactions.filter(t => t.type === 'SELL' || t.type === 'TOKEN_SELL');
-  const deposits = transactions.filter(t => t.type === 'DEPOSIT');
-  const withdrawals = transactions.filter(t => t.type === 'WITHDRAWAL');
+  const buyOrders = transactions.filter(t => ['BUY', 'TOKEN_BUY'].includes(String(t.type || '').toUpperCase()));
+  const sellOrders = transactions.filter(t => ['SELL', 'TOKEN_SELL'].includes(String(t.type || '').toUpperCase()));
+  const deposits = transactions.filter(t => String(t.type || '').toUpperCase() === 'DEPOSIT');
+  const withdrawals = transactions.filter(t => ['WITHDRAWAL', 'WITHDRAW'].includes(String(t.type || '').toUpperCase()));
   const pendingDepositsCount = deposits.filter(t => t.status === 'PENDING').length;
   const pendingWithdrawalsCount = withdrawals.filter(t => t.status === 'PENDING').length;
 
+  const getTxInr = (t) => Number(t.amountInr ?? t.amount ?? 0) || 0;
+
+  const buyVolSum = buyOrders
+    .filter(t => t.status === 'COMPLETED')
+    .reduce((s, t) => s + getTxInr(t), 0);
+
+  const sellVolSum = sellOrders
+    .filter(t => t.status === 'COMPLETED')
+    .reduce((s, t) => s + getTxInr(t), 0);
+
   const totalDepositsSum = deposits
     .filter(t => t.status === 'COMPLETED')
-    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    .reduce((s, t) => s + getTxInr(t), 0);
 
   const totalWithdrawalsSum = withdrawals
     .filter(t => t.status === 'COMPLETED')
-    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    .reduce((s, t) => s + getTxInr(t), 0);
 
   const platformBalance = Math.max(0, totalDepositsSum - totalWithdrawalsSum);
 
@@ -107,6 +117,7 @@ export const AdminOverviewPage = () => {
     }
     const dayMap = new Map(days.map((d) => [d.key, d]));
     for (const tx of transactions) {
+      if (tx.status === 'REJECTED' || tx.status === 'CANCELLED') continue;
       const rawDate = tx.createdAt || tx.updatedAt;
       if (!rawDate) continue;
       const parsed = new Date(rawDate);
@@ -115,10 +126,17 @@ export const AdminOverviewPage = () => {
       const bucket = dayMap.get(key);
       if (!bucket) continue;
       const amt = Number(tx.amountInr ?? tx.amount ?? 0) || 0;
-      bucket.count += 1;
-      if (tx.type === 'DEPOSIT') bucket.deposits += amt;
-      else if (tx.type === 'WITHDRAWAL') bucket.withdrawals += amt;
-      else bucket.trades += amt;
+      const txType = String(tx.type || '').toUpperCase();
+      if (txType === 'DEPOSIT') {
+        bucket.deposits += amt;
+        bucket.count += 1;
+      } else if (txType === 'WITHDRAWAL' || txType === 'WITHDRAW') {
+        bucket.withdrawals += amt;
+        bucket.count += 1;
+      } else if (['BUY', 'TOKEN_BUY', 'SELL', 'TOKEN_SELL'].includes(txType)) {
+        bucket.trades += amt;
+        bucket.count += 1;
+      }
     }
     const maxVal = Math.max(
       1,
@@ -421,18 +439,18 @@ export const AdminOverviewPage = () => {
             </div>
 
             {/* Quick Filter Status Badges */}
-            <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-bold">
-              <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-500/10 text-blue-500">
-                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                Buy ({buyOrders.length})
-              </span>
-              <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-purple-500/10 text-purple-500">
-                <span className="w-2 h-2 rounded-full bg-purple-500"></span>
-                Sell ({sellOrders.length})
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-bold">
               <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-500">
                 <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                Deposit ({deposits.length})
+                Deposits ({deposits.length})
+              </span>
+              <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-500">
+                <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                Withdrawals ({withdrawals.length})
+              </span>
+              <span className="flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-500/10 text-blue-500">
+                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                Trades ({buyOrders.length + sellOrders.length})
               </span>
             </div>
           </div>
@@ -442,25 +460,25 @@ export const AdminOverviewPage = () => {
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
               <span className="text-[10px] font-bold text-slate-400 block">Buy Vol.</span>
               <span className="text-sm font-black text-blue-500 tabular-nums">
-                ₹{buyOrders.reduce((s, t) => s + (Number(t.amount) || 0), 0).toLocaleString('en-IN')}
+                ₹{Math.round(buyVolSum).toLocaleString('en-IN')}
               </span>
             </div>
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
               <span className="text-[10px] font-bold text-slate-400 block">Sell Vol.</span>
               <span className="text-sm font-black text-purple-500 tabular-nums">
-                ₹{sellOrders.reduce((s, t) => s + (Number(t.amount) || 0), 0).toLocaleString('en-IN')}
+                ₹{Math.round(sellVolSum).toLocaleString('en-IN')}
               </span>
             </div>
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
               <span className="text-[10px] font-bold text-slate-400 block">Settled Deposits</span>
               <span className="text-sm font-black text-emerald-500 tabular-nums">
-                ₹{totalDepositsSum.toLocaleString('en-IN')}
+                ₹{Math.round(totalDepositsSum).toLocaleString('en-IN')}
               </span>
             </div>
             <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
               <span className="text-[10px] font-bold text-slate-400 block">Paid Withdrawals</span>
               <span className="text-sm font-black text-amber-500 tabular-nums">
-                ₹{totalWithdrawalsSum.toLocaleString('en-IN')}
+                ₹{Math.round(totalWithdrawalsSum).toLocaleString('en-IN')}
               </span>
             </div>
           </div>

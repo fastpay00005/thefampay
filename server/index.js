@@ -4630,7 +4630,7 @@ app.post('/api/deposit/cancel-order', requireUserAuth, async (req, res) => {
 
 app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {
   try {
-    const { userId, packageId, packageAmount, bonusPercent, extraReward, channelId, selectedTool } = req.body;
+    const { userId, packageId, packageAmount, bonusPercent, extraReward, channelId, selectedTool, cryptoChain } = req.body;
     if (!userId || (!packageId && !packageAmount)) {
       return res.status(400).json({ success: false, message: 'userId and packageId or packageAmount required' });
     }
@@ -4647,7 +4647,8 @@ app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {
       bonusPercent,
       extraReward,
       channelId,
-      selectedTool
+      selectedTool,
+      cryptoChain
     });
     touchUserToolsActivity(userId).catch(() => {});
     return res.json({
