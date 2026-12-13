@@ -2590,6 +2590,18 @@ export async function getUserDailyCancelInfo(userId) {
   return { used, remaining: Math.max(0, 3 - used), maxDaily: 3 };
 }
 
+export async function resetUserDailyCancelLimit(userId) {
+  const settings = await getAppSettings();
+  const counts = { ...(settings?.deposit_cancel_counts || dbState.depositCancelCounts || {}) };
+  const today = new Date().toISOString().slice(0, 10);
+  const key = `${userId}:${today}`;
+  counts[key] = 0;
+  dbState.depositCancelCounts = counts;
+  await updateAppSetting('deposit_cancel_counts', counts);
+  invalidateCache('settings');
+  return { used: 0, remaining: 3, maxDaily: 3 };
+}
+
 export async function cancelDepositOrder({ orderId, userId }) {
   const info = await getUserDailyCancelInfo(userId);
   if (info.used >= 3) {

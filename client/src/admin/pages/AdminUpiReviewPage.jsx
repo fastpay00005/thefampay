@@ -287,7 +287,7 @@ export const AdminUpiReviewPage = () => {
             No payout tools match this filter.
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="space-y-4">
             {filteredAccounts.map((acc) => {
               const badge = getStatusBadge(acc.status);
               const primaryIdentifier =
@@ -314,17 +314,51 @@ export const AdminUpiReviewPage = () => {
                   ? 'Expired'
                   : 'Not requested');
               const isBusy = busyId.startsWith(`${acc.id}:`);
+              const leftAccentCls =
+                acc.status === 'APPROVED'
+                  ? 'border-l-emerald-500'
+                  : acc.status === 'UNDER_REVIEW'
+                  ? 'border-l-purple-500'
+                  : acc.status === 'CODE_REQUIRED'
+                  ? 'border-l-sky-500'
+                  : acc.status === 'REJECTED' || acc.status === 'RELINK_REQUIRED'
+                  ? 'border-l-rose-500'
+                  : 'border-l-amber-500';
+              const userInitial = String(acc.userName || acc.holderName || 'U').trim().charAt(0).toUpperCase();
 
               return (
                 <div
                   key={acc.id}
-                  className={`p-3.5 rounded-2xl border space-y-2.5 transition-all ${
+                  className={`rounded-2xl border border-l-4 shadow-sm overflow-hidden transition-all ${leftAccentCls} ${
                     isDark
-                      ? 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
-                      : 'bg-slate-50/50 border-slate-200 hover:border-slate-300'
+                      ? 'bg-[#0B1224] border-slate-800 hover:border-slate-700'
+                      : 'bg-white border-slate-200/90 hover:border-slate-300 shadow-[0_2px_10px_rgba(15,23,42,0.05)]'
                   }`}
                 >
-                  {/* Top Row: Identifier + Status + OTP Code + Action Buttons */}
+                  {/* Distinct User Banner Strip */}
+                  <div
+                    className={`px-3.5 py-2 border-b flex flex-wrap items-center justify-between gap-2 ${
+                      isDark ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-100/80 border-slate-200/80'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-500 border border-indigo-500/30 flex items-center justify-center text-[11px] font-black shrink-0">
+                        {userInitial}
+                      </span>
+                      <span className="text-xs font-black truncate">
+                        {acc.userName || acc.holderName || 'FamPay User'}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-500 font-mono text-[10px] font-black shrink-0">
+                        {userIdLabel}
+                      </span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${badge.cls}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+
+                  <div className="p-3.5 space-y-2.5">
+                  {/* Top Row: Identifier + Category + OTP Code + Action Buttons */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap min-w-0">
                       <span className="text-sm font-black font-mono tracking-tight break-all">
@@ -338,14 +372,10 @@ export const AdminUpiReviewPage = () => {
 
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
-                          isDark ? 'bg-slate-800 text-slate-200' : 'bg-white border border-slate-200 text-slate-700'
+                          isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 border border-slate-200 text-slate-700'
                         }`}
                       >
                         {acc.providerName || acc.bankName || acc.accountType}
-                      </span>
-
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${badge.cls}`}>
-                        {badge.label}
                       </span>
 
                       {displayOtp && (
@@ -470,6 +500,7 @@ export const AdminUpiReviewPage = () => {
                       </div>
                     );
                   })()}
+                  </div>
                 </div>
               );
             })}

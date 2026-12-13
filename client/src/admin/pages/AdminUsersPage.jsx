@@ -79,6 +79,25 @@ export const AdminUsersPage = () => {
     }
   };
 
+  const [resettingCancelId, setResettingCancelId] = useState('');
+  const handleResetCancelLimit = async (u) => {
+    if (!u?.id || resettingCancelId) return;
+    setResettingCancelId(u.id);
+    try {
+      const res = await apiService.adminResetCancelLimit(u.id);
+      if (res?.success) {
+        showToast(res.message || 'Deposit cancel limit reset to 0/3!', 'success');
+        await loadAdminData();
+      } else {
+        showToast(res?.message || 'Failed to reset cancel limit', 'error');
+      }
+    } catch {
+      showToast('Failed to reset cancel limit', 'error');
+    } finally {
+      setResettingCancelId('');
+    }
+  };
+
   // Referral Team Modal State
   const [teamData, setTeamData] = useState(null); // { user, team: { l1, l2, l3 } }
   const [loadingTeam, setLoadingTeam] = useState(false);
@@ -447,6 +466,25 @@ export const AdminUsersPage = () => {
                   <span>Change / Reset</span>
                 </button>
               </div>
+
+              {/* Deposit Cancel Limit Reset */}
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+                <span className="font-mono text-slate-400">
+                  Cancel Limit:{' '}
+                  <strong className={Number(u.depositCancelUsed || 0) >= 3 ? 'text-rose-500' : 'text-emerald-500'}>
+                    {Number(u.depositCancelUsed || 0)}/{Number(u.depositCancelMax || 3)}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  disabled={resettingCancelId === u.id}
+                  onClick={() => handleResetCancelLimit(u)}
+                  className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 border border-amber-500/30 font-black px-3 py-1.5 rounded-xl text-[10px] flex items-center gap-1 active:scale-95 transition-all disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${resettingCancelId === u.id ? 'animate-spin' : ''}`} />
+                  <span>Reset Cancel</span>
+                </button>
+              </div>
             </div>
           ))
         )}
@@ -681,6 +719,17 @@ export const AdminUsersPage = () => {
                       >
                         <KeyRound className="w-3 h-3" />
                         <span>Change / Reset</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={resettingCancelId === u.id}
+                        onClick={() => handleResetCancelLimit(u)}
+                        className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 border border-amber-500/30 font-extrabold text-[10px] px-2.5 py-1 rounded-lg transition-all inline-flex items-center gap-1 active:scale-95 disabled:opacity-50"
+                        title="Reset daily deposit order cancel limit (3/day)"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${resettingCancelId === u.id ? 'animate-spin' : ''}`} />
+                        <span>Cancel {Number(u.depositCancelUsed || 0)}/{Number(u.depositCancelMax || 3)}</span>
                       </button>
                     </div>
                   </td>

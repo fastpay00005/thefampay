@@ -57,6 +57,7 @@ import {
   getDepositConfig,
   updateDepositConfig,
   getUserDailyCancelInfo,
+  resetUserDailyCancelLimit,
   cancelDepositOrder,
   addPartnerTool,
   updatePartnerTool,
@@ -2590,7 +2591,16 @@ app.get('/api/admin/overview', async (req, res) => {
 // Admin: Get All Users (Sub-Admins scoped to assigned users)
 app.get('/api/admin/users', requireAdminAuth, async (req, res) => {
   const users = await getAllUsers();
-  return res.json({ success: true, users: scopeUsersForAdmin(req, users).map(sanitizeUser) });
+  const settings = await getAppSettings().catch(() => ({}));
+  const counts = settings?.deposit_cancel_counts || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const list = scopeUsersForAdmin(req, users).map((u) => {
+    const clean = sanitizeUser(u);
+    clean.depositCancelUsed = Number(counts[`${u.id}:${today}`] || 0);
+    clean.depositCancelMax = 3;
+    return clean;
+  });
+  return res.json({ success: true, users: list });
 });
 
 // Admin: Create User directly (no OTP required)
@@ -3073,6 +3083,24 @@ app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
       ? `PIN changed to ${rawNewPin} and lock cleared!`
       : 'PIN unlocked & cleared so user can set a new Security PIN!',
     user: sanitizeUser(updated)
+  });
+});
+
+// Admin: Reset Daily Deposit Order Cancel Limit (3/day)
+app.put('/api/admin/users/:id/reset-cancel-limit', requireAdminAuth, async (req, res) => {
+  const target = await findUserById(req.params.id);
+  if (!target) return res.status(404).json({ success: false, message: 'User not found' });
+  const cancelInfo = await resetUserDailyCancelLimit(target.id);
+  await addNotification({
+    targetType: 'SPECIFIC',
+    targetUserId: target.id,
+    title: '🔄 Deposit Cancel Limit Reset',
+    message: 'Your daily deposit order cancel limit (3/3) has been reset by Admin.'
+  }).catch(() => {});
+  return res.json({
+    success: true,
+    message: `Deposit cancel limit reset to 0/3 for ${target.fullName || target.uid || target.id}!`,
+    cancelInfo
   });
 });
 

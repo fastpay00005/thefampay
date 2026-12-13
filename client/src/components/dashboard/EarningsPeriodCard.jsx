@@ -6,15 +6,15 @@ export const EarningsPeriodCard = () => {
   const { portfolio, transactions = [], isDark, isFamApp, themeTokens } = useApp();
   const [period, setPeriod] = useState('ALL'); // 'TODAY', 'WEEK', 'ALL'
 
-  // Real earnings breakdown computed from completed transactions (no fake multipliers)
-  const { teamCommission, depositBonus, tradeEarnings, totalPeriodEarnings } = useMemo(() => {
+  // Real Deposit / Withdrawal / Earning breakdown computed from completed transactions
+  const { periodDeposits, periodWithdrawals, periodEarnings, totalPeriodEarnings } = useMemo(() => {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     const sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
 
-    let comm = 0;
-    let bonus = 0;
-    let trade = 0;
+    let depositsSum = 0;
+    let withdrawalsSum = 0;
+    let earningsSum = 0;
 
     for (const tx of transactions) {
       if (tx.status !== 'COMPLETED') continue;
@@ -23,22 +23,26 @@ export const EarningsPeriodCard = () => {
       if (period === 'WEEK' && ts < sevenDaysAgo) continue;
 
       const amt = Number(tx.amountInr ?? tx.amount ?? 0) || 0;
-      if (tx.type === 'REFERRAL_BONUS') comm += amt;
-      else if (tx.type === 'REWARD' || tx.type === 'SPIN_WIN' || tx.type === 'GIFT' || tx.type === 'TASK_REWARD') bonus += amt;
-      else if (tx.type === 'SELL' || tx.type === 'TOKEN_SELL') trade += amt;
+      const t = String(tx.type || '').toUpperCase();
+      if (t === 'DEPOSIT' || t === 'BUY' || t === 'TOKEN_BUY') {
+        depositsSum += amt;
+      } else if (t === 'WITHDRAWAL' || t === 'WITHDRAW' || t === 'SELL' || t === 'TOKEN_SELL') {
+        withdrawalsSum += amt;
+      } else if (t === 'REFERRAL_BONUS' || t === 'REWARD' || t === 'SPIN_WIN' || t === 'GIFT' || t === 'TASK_REWARD') {
+        earningsSum += amt;
+      }
     }
 
-    const txTotal = comm + bonus + trade;
     const basePortfolioEarnings = Number(portfolio?.totalEarnings || 0);
-    const total = period === 'ALL' && txTotal === 0 && basePortfolioEarnings > 0
+    const total = period === 'ALL' && earningsSum === 0 && basePortfolioEarnings > 0
       ? basePortfolioEarnings
-      : txTotal;
+      : earningsSum;
 
     return {
-      teamCommission: comm.toFixed(2),
-      depositBonus: bonus.toFixed(2),
-      tradeEarnings: trade.toFixed(2),
-      totalPeriodEarnings: total.toFixed(2),
+      periodDeposits: depositsSum,
+      periodWithdrawals: withdrawalsSum,
+      periodEarnings: total,
+      totalPeriodEarnings: total,
     };
   }, [transactions, period, portfolio?.totalEarnings]);
 
@@ -109,28 +113,8 @@ export const EarningsPeriodCard = () => {
 
         {/* 3 Metrics Split */}
         <div className={`grid grid-cols-3 gap-2 sm:gap-2.5 pt-3 border-t ${isFamApp ? 'border-[#303033]' : 'border-slate-100 dark:border-slate-800'}`}>
-          {/* Commission */}
-          <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all ${
-            isFamApp
-              ? 'bg-[#0C0C10] border-white/[0.08]'
-              : isDark 
-              ? 'bg-[#1E1238] border-purple-800/60' 
-              : 'bg-[#FAF5FF] border-[#E9D5FF] shadow-xs'
-          }`}>
-            <span className={`text-[10px] sm:text-[11px] font-bold block leading-tight ${
-              isFamApp ? 'text-[#A1A1AA]' : isDark ? 'text-purple-300' : 'text-purple-700'
-            }`}>
-              Commission
-            </span>
-            <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight ${
-              isFamApp ? 'text-sky-400' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
-            }`}>
-              ₹{teamCommission}
-            </span>
-          </div>
-
-          {/* Deposit Bonus */}
-          <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all ${
+          {/* Deposit */}
+          <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all min-w-0 ${
             isFamApp
               ? 'bg-[#0C0C10] border-[#02B377]/20'
               : isDark 
@@ -140,17 +124,37 @@ export const EarningsPeriodCard = () => {
             <span className={`text-[10px] sm:text-[11px] font-bold block leading-tight ${
               isFamApp ? 'text-[#A1A1AA]' : isDark ? 'text-blue-300' : 'text-blue-700'
             }`}>
-              Deposit Bonus
+              Deposit
             </span>
-            <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight ${
+            <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight truncate ${
               isFamApp ? 'text-[#4FD6A8]' : isDark ? 'text-blue-400' : 'text-[#2563EB]'
             }`}>
-              ₹{depositBonus}
+              ₹{periodDeposits.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
 
-          {/* Trade Profit */}
-          <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all ${
+          {/* Withdrawal */}
+          <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all min-w-0 ${
+            isFamApp
+              ? 'bg-[#0C0C10] border-white/[0.08]'
+              : isDark 
+              ? 'bg-[#1E1238] border-purple-800/60' 
+              : 'bg-[#FAF5FF] border-[#E9D5FF] shadow-xs'
+          }`}>
+            <span className={`text-[10px] sm:text-[11px] font-bold block leading-tight ${
+              isFamApp ? 'text-[#A1A1AA]' : isDark ? 'text-purple-300' : 'text-purple-700'
+            }`}>
+              Withdrawal
+            </span>
+            <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight truncate ${
+              isFamApp ? 'text-sky-400' : isDark ? 'text-purple-400' : 'text-[#6D28D9]'
+            }`}>
+              ₹{periodWithdrawals.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          </div>
+
+          {/* Earning */}
+          <div className={`text-center p-2 sm:p-2.5 rounded-2xl border transition-all min-w-0 ${
             isFamApp
               ? 'bg-[#0C0C10] border-[#FFAD00]/20'
               : isDark 
@@ -160,12 +164,12 @@ export const EarningsPeriodCard = () => {
             <span className={`text-[10px] sm:text-[11px] font-bold block leading-tight ${
               isFamApp ? 'text-[#A1A1AA]' : isDark ? 'text-amber-300' : 'text-amber-700'
             }`}>
-              Trade Profit
+              Earning
             </span>
-            <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight ${
+            <span className={`text-xs sm:text-sm font-black mt-1 block font-mono leading-tight truncate ${
               isFamApp ? 'text-[#FFAD00]' : isDark ? 'text-amber-400' : 'text-[#D97706]'
             }`}>
-              ₹{tradeEarnings}
+              ₹{periodEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
         </div>

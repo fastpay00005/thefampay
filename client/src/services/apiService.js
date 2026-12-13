@@ -247,6 +247,13 @@ export const apiService = {
     });
   },
 
+  async adminResetCancelLimit(userId) {
+    return await safeFetchJson(`${BASE_URL}/admin/users/${userId}/reset-cancel-limit`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+    });
+  },
+
   async adminToggleSell(userId, sellAllowed) {
     return await safeFetchJson(`${BASE_URL}/admin/users/${userId}/sell-toggle`, {
       method: 'PUT',
