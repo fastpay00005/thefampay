@@ -45,14 +45,18 @@ export const AdminChannelsPage = () => {
   const [impsLabel, setImpsLabel] = useState('');
   const [impsBulkCount, setImpsBulkCount] = useState('1');
 
-  // Crypto Package Form
+  // Crypto Package Form (isolated per chain: TRC20 vs BEP20)
   const [cryptoChain, setCryptoChain] = useState('TRC20');
-  const [walletAddress, setWalletAddress] = useState('');
-  const [cryptoAmount, setCryptoAmount] = useState('');
-  const [cryptoCommission, setCryptoCommission] = useState('3');
-  const [cryptoExtraReward, setCryptoExtraReward] = useState('');
-  const [cryptoLabel, setCryptoLabel] = useState('');
-  const [cryptoBulkCount, setCryptoBulkCount] = useState('1');
+  const [cryptoForms, setCryptoForms] = useState({
+    TRC20: { walletAddress: '', amount: '', commission: '3', extraReward: '', label: '', bulkCount: '1' },
+    BEP20: { walletAddress: '', amount: '', commission: '3', extraReward: '', label: '', bulkCount: '1' },
+  });
+  const activeCryptoForm = cryptoForms[cryptoChain] || cryptoForms.TRC20;
+  const updateCryptoForm = (patch) =>
+    setCryptoForms((prev) => ({
+      ...prev,
+      [cryptoChain]: { ...(prev[cryptoChain] || prev.TRC20), ...patch },
+    }));
 
   // Partner Tools & Timers Config
   const [timerMinutes, setTimerMinutes] = useState(15);
@@ -281,29 +285,28 @@ export const AdminChannelsPage = () => {
 
   const handlePublishCrypto = async (e) => {
     e.preventDefault();
-    if (!walletAddress.trim() || Number(cryptoAmount) <= 0) {
-      showToast('Please enter Wallet Address and valid USDT Amount', 'error');
+    const cur = cryptoForms[cryptoChain] || cryptoForms.TRC20;
+    if (!cur.walletAddress.trim() || Number(cur.amount) <= 0) {
+      showToast(`Please enter ${cryptoChain} Wallet Address and valid USDT Amount`, 'error');
       return;
     }
     setSavingPkg(true);
     try {
       const res = await apiService.adminCreateDepositPackage({
         mode: 'CRYPTO',
-        label: cryptoLabel.trim() || `USDT (${cryptoChain}) $${cryptoAmount}`,
+        label: cur.label.trim() || `USDT (${cryptoChain}) $${cur.amount}`,
         cryptoChain,
-        walletAddress: walletAddress.trim(),
-        amount: Number(cryptoAmount),
-        commissionPercent: Number(cryptoCommission || 0),
-        extraReward: Number(cryptoExtraReward || 0),
-        bulkCount: Number(cryptoBulkCount || 1),
+        walletAddress: cur.walletAddress.trim(),
+        amount: Number(cur.amount),
+        commissionPercent: Number(cur.commission || 0),
+        extraReward: Number(cur.extraReward || 0),
+        bulkCount: Number(cur.bulkCount || 1),
         isPublished: true
       });
       if (res?.success) {
-        showToast('Crypto package published to User Panel!', 'success');
-        setCryptoAmount('');
-        setCryptoExtraReward('');
-        setCryptoLabel('');
-        setCryptoBulkCount('1');
+        showToast(`${cryptoChain} package published to User Panel!`, 'success');
+        updateCryptoForm({ amount: '', extraReward: '', label: '', bulkCount: '1' });
+        setPkgFilter(cryptoChain);
         loadData();
       } else {
         showToast(res?.message || 'Failed to publish crypto package', 'error');
@@ -376,6 +379,9 @@ export const AdminChannelsPage = () => {
   const filteredPackages = packages.filter(p => {
     if (pkgFilter === 'ALL') return true;
     if (pkgFilter === 'UPI' || pkgFilter === 'IMPS' || pkgFilter === 'CRYPTO') return p.mode === pkgFilter;
+    if (pkgFilter === 'TRC20' || pkgFilter === 'BEP20') {
+      return p.mode === 'CRYPTO' && String(p.cryptoChain || 'TRC20').toUpperCase() === pkgFilter;
+    }
     if (pkgFilter === 'AVAILABLE') return p.status === 'AVAILABLE';
     if (pkgFilter === 'PENDING') return p.status === 'RESERVED' || p.status === 'SUBMITTED';
     if (pkgFilter === 'COMPLETED') return p.status === 'COMPLETED';
@@ -423,7 +429,10 @@ export const AdminChannelsPage = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <button
           type="button"
-          onClick={() => setCollectionMode('INR')}
+          onClick={() => {
+            setCollectionMode('INR');
+            setPkgFilter(inrSubMode);
+          }}
           className={`p-5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-4 active:scale-[0.99] ${
             collectionMode === 'INR'
               ? 'bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white border-transparent shadow-xl shadow-blue-600/20'
@@ -455,7 +464,10 @@ export const AdminChannelsPage = () => {
 
         <button
           type="button"
-          onClick={() => setCollectionMode('CRYPTO')}
+          onClick={() => {
+            setCollectionMode('CRYPTO');
+            setPkgFilter(cryptoChain);
+          }}
           className={`p-5 rounded-2xl border text-left transition-all duration-200 flex items-center justify-between gap-4 active:scale-[0.99] ${
             collectionMode === 'CRYPTO'
               ? 'bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-600 text-white border-transparent shadow-xl shadow-emerald-600/20'
@@ -498,7 +510,10 @@ export const AdminChannelsPage = () => {
               }`}>
                 <button
                   type="button"
-                  onClick={() => setInrSubMode('UPI')}
+                  onClick={() => {
+                    setInrSubMode('UPI');
+                    setPkgFilter('UPI');
+                  }}
                   className={`py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all ${
                     inrSubMode === 'UPI'
                       ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
@@ -510,7 +525,10 @@ export const AdminChannelsPage = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setInrSubMode('IMPS')}
+                  onClick={() => {
+                    setInrSubMode('IMPS');
+                    setPkgFilter('IMPS');
+                  }}
                   className={`py-2.5 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all ${
                     inrSubMode === 'IMPS'
                       ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md'
@@ -759,7 +777,10 @@ export const AdminChannelsPage = () => {
                     <button
                       key={c}
                       type="button"
-                      onClick={() => setCryptoChain(c)}
+                      onClick={() => {
+                        setCryptoChain(c);
+                        setPkgFilter(c);
+                      }}
                       className={`px-3 py-1 rounded-lg text-xs font-black transition-all ${
                         cryptoChain === c
                           ? 'bg-emerald-600 text-white'
@@ -776,8 +797,8 @@ export const AdminChannelsPage = () => {
                 <label className="text-[11px] font-bold text-slate-400 uppercase mb-1 block">USDT {cryptoChain} Wallet Address *</label>
                 <input
                   type="text"
-                  value={walletAddress}
-                  onChange={(e) => setWalletAddress(e.target.value)}
+                  value={activeCryptoForm.walletAddress}
+                  onChange={(e) => updateCryptoForm({ walletAddress: e.target.value })}
                   placeholder={cryptoChain === 'TRC20' ? 'TR7NHqje...' : '0x55d398...'}
                   className={inputStyle}
                 />
@@ -788,8 +809,8 @@ export const AdminChannelsPage = () => {
                   <label className="text-[11px] font-bold text-slate-400 uppercase mb-1 block">Amount (USDT) *</label>
                   <input
                     type="number"
-                    value={cryptoAmount}
-                    onChange={(e) => setCryptoAmount(e.target.value)}
+                    value={activeCryptoForm.amount}
+                    onChange={(e) => updateCryptoForm({ amount: e.target.value })}
                     placeholder="100"
                     className={inputStyle}
                   />
@@ -799,8 +820,8 @@ export const AdminChannelsPage = () => {
                   <input
                     type="number"
                     step="0.1"
-                    value={cryptoCommission}
-                    onChange={(e) => setCryptoCommission(e.target.value)}
+                    value={activeCryptoForm.commission}
+                    onChange={(e) => updateCryptoForm({ commission: e.target.value })}
                     placeholder="3"
                     className={inputStyle}
                   />
@@ -809,8 +830,8 @@ export const AdminChannelsPage = () => {
                   <label className="text-[11px] font-bold text-slate-400 uppercase mb-1 block">Extra Reward (Opt)</label>
                   <input
                     type="number"
-                    value={cryptoExtraReward}
-                    onChange={(e) => setCryptoExtraReward(e.target.value)}
+                    value={activeCryptoForm.extraReward}
+                    onChange={(e) => updateCryptoForm({ extraReward: e.target.value })}
                     placeholder="0"
                     className={inputStyle}
                   />
@@ -821,8 +842,8 @@ export const AdminChannelsPage = () => {
                     type="number"
                     min="1"
                     max="50"
-                    value={cryptoBulkCount}
-                    onChange={(e) => setCryptoBulkCount(e.target.value)}
+                    value={activeCryptoForm.bulkCount}
+                    onChange={(e) => updateCryptoForm({ bulkCount: e.target.value })}
                     className={inputStyle}
                   />
                 </div>
@@ -830,9 +851,9 @@ export const AdminChannelsPage = () => {
 
               <input
                 type="text"
-                value={cryptoLabel}
-                onChange={(e) => setCryptoLabel(e.target.value)}
-                placeholder="Crypto Package Title (Optional)"
+                value={activeCryptoForm.label}
+                onChange={(e) => updateCryptoForm({ label: e.target.value })}
+                placeholder={`${cryptoChain} Package Title (Optional)`}
                 className={inputStyle}
               />
 
@@ -1040,7 +1061,7 @@ export const AdminChannelsPage = () => {
           <div className={`p-1 rounded-xl border flex items-center sm:flex-wrap gap-1 text-[11px] font-bold overflow-x-auto no-scrollbar max-w-full shrink-0 ${
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-100 border-slate-200'
           }`}>
-            {['ALL', 'UPI', 'IMPS', 'CRYPTO', 'AVAILABLE', 'PENDING', 'COMPLETED'].map(f => (
+            {['ALL', 'UPI', 'IMPS', 'CRYPTO', 'TRC20', 'BEP20', 'AVAILABLE', 'PENDING', 'COMPLETED'].map(f => (
               <button
                 key={f}
                 type="button"
@@ -1080,7 +1101,7 @@ export const AdminChannelsPage = () => {
                           ? 'bg-indigo-500/15 text-indigo-400'
                           : 'bg-emerald-500/15 text-emerald-500'
                       }`}>
-                        {pkg.mode}
+                        {pkg.mode === 'CRYPTO' ? `USDT ${pkg.cryptoChain || 'TRC20'}` : pkg.mode}
                       </span>
                       <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                         pkg.status === 'AVAILABLE'
