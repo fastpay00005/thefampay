@@ -406,7 +406,7 @@ export const TokenCashOutPage = () => {
                     <span className={`text-xs font-bold truncate ${
                       isFamApp ? 'text-[#4FD6A8]' : isDark ? 'text-emerald-400' : 'text-emerald-700'
                     }`}>
-                      code: <span className="font-mono">{item.code}</span>
+                      Order Code: <span className="font-mono">{item.code}</span>
                     </span>
                     <button
                       type="button"

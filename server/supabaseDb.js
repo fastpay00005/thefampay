@@ -2548,6 +2548,8 @@ export const DEFAULT_DEPOSIT_CONFIG = {
   timerMinutes: 15,
   reviewTimerMinutes: 10,
   minSellLimit: 500,
+  minDepositInr: 100,
+  minDepositUsdt: 10,
   defaultCommissionPercent: 5,
   partnerTools: DEFAULT_PARTNER_TOOLS
 };
@@ -2573,6 +2575,8 @@ export async function getDepositConfig() {
     timerMinutes: Number(saved.timerMinutes || DEFAULT_DEPOSIT_CONFIG.timerMinutes),
     reviewTimerMinutes: Number(saved.reviewTimerMinutes || DEFAULT_DEPOSIT_CONFIG.reviewTimerMinutes),
     minSellLimit: Number(saved.minSellLimit ?? DEFAULT_DEPOSIT_CONFIG.minSellLimit),
+    minDepositInr: Number(saved.minDepositInr ?? DEFAULT_DEPOSIT_CONFIG.minDepositInr),
+    minDepositUsdt: Number(saved.minDepositUsdt ?? DEFAULT_DEPOSIT_CONFIG.minDepositUsdt),
     defaultCommissionPercent: Number(saved.defaultCommissionPercent ?? DEFAULT_DEPOSIT_CONFIG.defaultCommissionPercent),
     partnerTools: Array.isArray(saved.partnerTools)
       ? saved.partnerTools
@@ -2586,6 +2590,8 @@ export async function updateDepositConfig(updates = {}) {
     timerMinutes: Math.max(1, Math.min(120, Number(updates.timerMinutes ?? current.timerMinutes))),
     reviewTimerMinutes: Math.max(1, Math.min(120, Number(updates.reviewTimerMinutes ?? current.reviewTimerMinutes))),
     minSellLimit: Math.max(0, Number(updates.minSellLimit ?? current.minSellLimit)),
+    minDepositInr: Math.max(0, Number(updates.minDepositInr ?? current.minDepositInr ?? 100)),
+    minDepositUsdt: Math.max(0, Number(updates.minDepositUsdt ?? current.minDepositUsdt ?? 10)),
     defaultCommissionPercent: Math.max(0, Math.min(100, Number(updates.defaultCommissionPercent ?? current.defaultCommissionPercent))),
     partnerTools: Array.isArray(updates.partnerTools) ? updates.partnerTools : current.partnerTools
   };
@@ -2986,6 +2992,10 @@ export async function reserveDepositOrder({ userId, packageId, packageAmount, bo
     };
   } else if (cryptoChain) {
     const cleanChain = String(cryptoChain).trim().toUpperCase();
+    const minUsdt = Number(config.minDepositUsdt ?? 0);
+    if (minUsdt > 0 && resolvedAmount < minUsdt) {
+      throw new Error(`Minimum USDT deposit is $${minUsdt} USDT.`);
+    }
     const channels = await getAllPaymentChannels();
     const matchedChannel =
       channels.find(
@@ -3028,6 +3038,10 @@ export async function reserveDepositOrder({ userId, packageId, packageAmount, bo
   } else {
     const channels = await getAllPaymentChannels();
     const channel = channels.find(c => c.id === channelId) || channels[0];
+    const minInr = Number(config.minDepositInr ?? 0);
+    if (minInr > 0 && resolvedAmount < minInr) {
+      throw new Error(`Minimum deposit is ₹${minInr.toLocaleString('en-IN')}.`);
+    }
     resolvedChannelId = channel?.id || 'CH-01';
     channelDetails = channel ? {
       type: channel.type,

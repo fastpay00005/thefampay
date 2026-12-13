@@ -49,17 +49,18 @@ export const HistoryPage = ({ mode }) => {
   };
 
   const getStatusChip = (status) => {
-    if (status === 'COMPLETED') {
+    const s = String(status || '').toUpperCase();
+    if (s === 'COMPLETED' || s === 'APPROVED' || s === 'SUCCESS') {
       return (
         <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400'}`}>
-          <CheckCircle2 className="w-3 h-3" /> Completed
+          <CheckCircle2 className="w-3 h-3" /> Success
         </span>
       );
     }
-    if (status === 'REJECTED') {
+    if (s === 'REJECTED' || s === 'FAILED' || s === 'CANCELLED') {
       return (
         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-500">
-          <XCircle className="w-3 h-3" /> Rejected
+          <XCircle className="w-3 h-3" /> Failure
         </span>
       );
     }
@@ -98,6 +99,17 @@ export const HistoryPage = ({ mode }) => {
           ) : (
             filtered.map((tx) => {
               const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT'].includes(tx.type);
+              const rawLabel = String(tx.channelLabel || tx.title || tx.type || '').trim();
+              const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(tx.method || '').toUpperCase() === 'HOLD';
+              const cleanTitle = isHoldLabel
+                ? (tx.type === 'DEPOSIT' ? 'Deposit Order' : 'Sell Order')
+                : rawLabel;
+              const rawOrderCode = tx.orderId || tx.refNumber || tx.id || '';
+              const cleanOrderCode = String(rawOrderCode).replace(/^HOLD-/i, 'ORD-');
+              const dateTimeStr = tx.createdAt
+                ? new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                : '';
+
               return (
                 <div key={tx.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -106,12 +118,18 @@ export const HistoryPage = ({ mode }) => {
                     </div>
                     <div className="min-w-0">
                       <h4 className="text-xs font-bold truncate">
-                        {tx.channelLabel || tx.title || tx.type}
+                        {cleanTitle}
                       </h4>
-                      <span className={`text-[11px] block truncate mt-0.5 ${themeTokens.mutedText}`}>
-                        {tx.createdAt ? new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
-                        {tx.refNumber ? ` • ${tx.refNumber}` : ''}
-                      </span>
+                      {cleanOrderCode && (
+                        <span className={`text-[10.5px] font-mono block truncate mt-0.5 ${themeTokens.mutedText}`}>
+                          Order Code: {cleanOrderCode}
+                        </span>
+                      )}
+                      {dateTimeStr && (
+                        <span className={`text-[10.5px] block truncate mt-0.5 ${themeTokens.mutedText}`}>
+                          Date &amp; Time: {dateTimeStr}
+                        </span>
+                      )}
                     </div>
                   </div>
 

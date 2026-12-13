@@ -4492,6 +4492,8 @@ app.get('/api/deposit/packages', async (req, res) => {
         timerMinutes: config.timerMinutes,
         reviewTimerMinutes: config.reviewTimerMinutes,
         minSellLimit: config.minSellLimit,
+        minDepositInr: config.minDepositInr ?? 100,
+        minDepositUsdt: config.minDepositUsdt ?? 10,
         defaultCommissionPercent: config.defaultCommissionPercent ?? 5,
         allowedPayTools,
         partnerTools: config.partnerTools || []

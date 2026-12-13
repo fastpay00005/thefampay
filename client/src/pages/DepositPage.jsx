@@ -52,6 +52,8 @@ export const DepositPage = () => {
     timerMinutes: 15,
     reviewTimerMinutes: 10,
     minSellLimit: 500,
+    minDepositInr: 100,
+    minDepositUsdt: 10,
     defaultCommissionPercent: 5
   });
   const [cancelInfo, setCancelInfo] = useState({ used: 0, remaining: 3, maxDaily: 3 });
@@ -1033,7 +1035,7 @@ export const DepositPage = () => {
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-black">Manual Deposit &amp; Calculator</span>
                           <span className={`text-[11px] font-bold ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-500'}`}>
-                            1 USDT = ₹{usdtRate}
+                            1 USDT = ₹{usdtRate}{Number(depositConfig.minDepositUsdt || 0) > 0 ? ` • Min $${depositConfig.minDepositUsdt}` : ''}
                           </span>
                         </div>
 
@@ -1080,6 +1082,11 @@ export const DepositPage = () => {
                             const num = Number(usdtAmount);
                             if (!num || num <= 0 || !isFinite(num)) {
                               showToast('Please enter a valid USDT amount.', 'error');
+                              return;
+                            }
+                            const minUsdt = Number(depositConfig.minDepositUsdt || 0);
+                            if (minUsdt > 0 && num < minUsdt) {
+                              showToast(`Minimum USDT deposit is $${minUsdt} USDT.`, 'error');
                               return;
                             }
                             setReserving(true);

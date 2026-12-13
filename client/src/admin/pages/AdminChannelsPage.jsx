@@ -62,6 +62,8 @@ export const AdminChannelsPage = () => {
   const [timerMinutes, setTimerMinutes] = useState(15);
   const [reviewTimerMinutes, setReviewTimerMinutes] = useState(10);
   const [minSellLimit, setMinSellLimit] = useState(500);
+  const [minDepositInr, setMinDepositInr] = useState(100);
+  const [minDepositUsdt, setMinDepositUsdt] = useState(10);
   const [defaultCommissionPercent, setDefaultCommissionPercent] = useState(5);
   const [partnerTools, setPartnerTools] = useState([]);
 
@@ -187,11 +189,12 @@ export const AdminChannelsPage = () => {
           setTimerMinutes(Number(res.config.timerMinutes || 15));
           setReviewTimerMinutes(Number(res.config.reviewTimerMinutes || 10));
           setMinSellLimit(Number(res.config.minSellLimit ?? 500));
+          setMinDepositInr(Number(res.config.minDepositInr ?? 100));
+          setMinDepositUsdt(Number(res.config.minDepositUsdt ?? 10));
           const defComm = Number(res.config.defaultCommissionPercent ?? 5);
           setDefaultCommissionPercent(defComm);
           setUpiCommission(String(defComm));
           setImpsCommission(String(defComm));
-          setCryptoCommission(String(defComm));
           setPartnerTools(res.config.partnerTools || []);
         }
       }
@@ -329,6 +332,8 @@ export const AdminChannelsPage = () => {
         timerMinutes: Number(timerMinutes),
         reviewTimerMinutes: Number(reviewTimerMinutes),
         minSellLimit: Number(minSellLimit),
+        minDepositInr: Number(minDepositInr),
+        minDepositUsdt: Number(minDepositUsdt),
         defaultCommissionPercent: Number(defaultCommissionPercent),
         partnerTools
       });
@@ -950,6 +955,27 @@ export const AdminChannelsPage = () => {
                   type="number"
                   value={minSellLimit}
                   onChange={(e) => setMinSellLimit(Number(e.target.value))}
+                  className={inputStyle}
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Min Deposit (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={minDepositInr}
+                  onChange={(e) => setMinDepositInr(Number(e.target.value))}
+                  className={inputStyle}
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold text-slate-400 uppercase mb-1 block">Min Deposit (USDT)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={minDepositUsdt}
+                  onChange={(e) => setMinDepositUsdt(Number(e.target.value))}
                   className={inputStyle}
                 />
               </div>

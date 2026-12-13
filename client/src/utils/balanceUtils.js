@@ -40,9 +40,11 @@ export function buildSellOrderItems({ sellRequests = [], transactions = [] } = {
     if (byRef.has(refKey)) continue;
 
     const isHold = String(tx.method || '').toUpperCase() === 'HOLD';
+    const rawCode = refKey || String(tx.id || '');
+    const displayCode = rawCode.replace(/^HOLD-/i, 'ORD-');
     byRef.set(refKey || String(tx.id), {
       id: String(tx.id || refKey),
-      code: refKey || String(tx.id || ''),
+      code: displayCode,
       amount: Number(tx.amountInr ?? tx.amount ?? 0),
       status: String(tx.status || 'PENDING').toUpperCase(),
       bucket: mapOrderBucket(tx.status),
@@ -51,7 +53,7 @@ export function buildSellOrderItems({ sellRequests = [], transactions = [] } = {
       payoutLabel: tx.channelLabel || '',
       adminNotes: tx.adminNotes || '',
       isHold,
-      tag: txType === 'WITHDRAWAL' ? (isHold ? 'Hold' : 'Sell') : 'Sell',
+      tag: txType === 'DEPOSIT' ? 'Deposit' : 'Sell',
     });
   }
 
