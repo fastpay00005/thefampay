@@ -847,25 +847,59 @@ export const DepositPage = () => {
             </div>
 
             {depositRail === 'CRYPTO' ? (
-              <div className="space-y-4">
-                {/* Instructions Banner */}
-                <div className={`p-3.5 rounded-2xl border text-[11.5px] space-y-1 leading-relaxed ${
+              <div className="space-y-3">
+                {/* Compact Instructions Banner */}
+                <div className={`px-3 py-2 rounded-2xl border text-[10.5px] space-y-0.5 leading-snug ${
                   isDark ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-200' : 'bg-emerald-50 border-emerald-200 text-emerald-900'
                 }`}>
-                  <p className="font-bold">1. Select Chain Type (TRC20 or BEP20) and enter USDT amount.</p>
-                  <p className="font-bold">2. Tap Deposit to generate live QR, wallet address &amp; timer.</p>
-                  <p className="font-bold">3. Send USDT and submit TXID before the timer expires.</p>
+                  <p className="font-bold">1. Select Chain (TRC20 / BEP20) &amp; pick package or enter USDT.</p>
+                  <p className="font-bold">2. Tap Deposit for live QR, wallet address &amp; timer, then submit TXID.</p>
                 </div>
 
-                {/* TOP: Select Chain Type */}
-                <div className={`p-4 rounded-3xl border space-y-2.5 ${cardBg}`}>
+                {/* TOP: Select Chain Type with Real Crypto SVG Logos */}
+                <div className={`p-3.5 rounded-3xl border space-y-2 ${cardBg}`}>
                   <p className={`text-[11px] font-black uppercase tracking-wider ${mutedText}`}>
                     Select Chain Type
                   </p>
                   <div className="space-y-2">
                     {[
-                      { id: 'TRC20', title: 'TRC20', sub: 'USDT-TRON Network', badge: 'T', badgeCls: 'bg-emerald-500 text-white' },
-                      { id: 'BEP20', title: 'BSC (BEP20)', sub: 'USDT-BNB Smart Chain', badge: 'B', badgeCls: 'bg-amber-400 text-black' },
+                      {
+                        id: 'TRC20',
+                        title: 'TRC20',
+                        sub: 'USDT-TRON Network',
+                        icon: (
+                          <div className="relative w-10 h-10 shrink-0">
+                            <svg viewBox="0 0 32 32" className="w-10 h-10">
+                              <circle cx="16" cy="16" r="16" fill="#26A17B" />
+                              <path
+                                d="M17.92 17.05v-.01c-.11.01-.68.04-1.95.04-1.01 0-1.72-.03-1.97-.04v.01c-3.9-.17-6.81-.85-6.81-1.66 0-.81 2.91-1.49 6.81-1.66v2.65c.26.02.98.06 1.99.06 1.21 0 1.82-.05 1.93-.06v-2.65c3.89.17 6.8.85 6.8 1.66 0 .81-2.91 1.49-6.8 1.66zm0-3.59v-2.37h5.45V7.47H8.55v3.62h5.45v2.37c-4.41.2-7.73 1.08-7.73 2.13 0 1.05 3.32 1.93 7.73 2.13v7.63h3.92v-7.63c4.4-.2 7.72-1.08 7.72-2.13 0-1.05-3.32-1.93-7.72-2.13z"
+                                fill="#fff"
+                              />
+                            </svg>
+                            <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#EB0029] border-2 border-[#0B0B0F] flex items-center justify-center">
+                              <svg viewBox="0 0 16 16" className="w-2.5 h-2.5">
+                                <polygon points="3,3 13,5 7,13" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
+                              </svg>
+                            </span>
+                          </div>
+                        ),
+                      },
+                      {
+                        id: 'BEP20',
+                        title: 'BSC (BEP20)',
+                        sub: 'USDT-BNB Smart Chain',
+                        icon: (
+                          <div className="relative w-10 h-10 shrink-0">
+                            <svg viewBox="0 0 32 32" className="w-10 h-10">
+                              <circle cx="16" cy="16" r="16" fill="#F3BA2F" />
+                              <path
+                                d="M12.12 14.4L16 10.52l3.88 3.88 2.26-2.26L16 6l-6.14 6.14 2.26 2.26zm-6.12 1.6l2.26-2.26 2.26 2.26-2.26 2.26L6 16zm6.12 1.6L16 21.48l3.88-3.88 2.26 2.26L16 26l-6.14-6.14 2.26-2.26zm9.36-1.6l2.26-2.26L26 16l-2.26 2.26L21.48 16zM18.29 16L16 13.71 13.71 16 16 18.29 18.29 16z"
+                                fill="#fff"
+                              />
+                            </svg>
+                          </div>
+                        ),
+                      },
                     ].map((chain) => {
                       const active = selectedChain === chain.id;
                       return (
@@ -882,9 +916,7 @@ export const DepositPage = () => {
                           }`}
                         >
                           <div className="flex items-center gap-3">
-                            <span className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-sm shrink-0 ${chain.badgeCls}`}>
-                              {chain.badge}
-                            </span>
+                            {chain.icon}
                             <div>
                               <span className="text-xs font-black block">{chain.title}</span>
                               <span className={`text-[10.5px] ${mutedText}`}>{chain.sub}</span>
@@ -909,18 +941,90 @@ export const DepositPage = () => {
                   </div>
                 </div>
 
-                {/* BELOW: Calculator */}
+                {/* SELECTED CHAIN PACKAGES (If Admin published any for this chain) */}
+                {(() => {
+                  const chainPackages = cryptoPackages.filter(
+                    (p) => String(p.cryptoChain || 'TRC20').toUpperCase() === selectedChain
+                  );
+                  if (chainPackages.length === 0) return null;
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between px-1">
+                        <span className={`text-[11px] font-black uppercase tracking-wider ${mutedText}`}>
+                          {selectedChain} Buy Packages ({chainPackages.length})
+                        </span>
+                        <span className="text-[10px] font-bold text-emerald-500">1-Tap Reserve</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {chainPackages.map((pkg) => {
+                          const commAmt = Number(((pkg.amount * pkg.commissionPercent) / 100).toFixed(2));
+                          return (
+                            <div
+                              key={pkg.id}
+                              className={`p-4 rounded-3xl border flex flex-col justify-between gap-3 transition-all ${cardBg}`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
+                                    USDT {pkg.cryptoChain}
+                                  </span>
+                                  <h3 className="text-2xl font-black mt-1.5 tabular-nums">${pkg.amount}</h3>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 text-[10.5px] font-black inline-block">
+                                    +{pkg.commissionPercent}% Comm
+                                  </span>
+                                  {Number(pkg.extraReward || 0) > 0 && (
+                                    <span className={`mt-1 block px-2 py-0.5 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
+                                      +₹{pkg.extraReward} Extra
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className={`p-2.5 rounded-2xl border text-[11px] flex items-center justify-between ${subBox}`}>
+                                <span className={mutedText}>Receive (INR)</span>
+                                <span className={`font-black font-mono ${themeTokens.positiveText}`}>
+                                  ₹{Math.round((Number(pkg.amount) + commAmt) * usdtRate + Number(pkg.extraReward || 0)).toLocaleString('en-IN')}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={reserving}
+                                onClick={() => handleClickPackage(pkg)}
+                                className={`w-full py-2.5 text-xs font-black tracking-wide flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 ${accentBtn}`}
+                              >
+                                <Zap className="w-3.5 h-3.5" />
+                                <span>BUY</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* BELOW: Manual Amount & Live Calculator */}
                 <div className={`p-4 rounded-3xl border space-y-3 ${cardBg}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-black">Calculator</span>
+                    <span className="text-xs font-black">Manual Deposit &amp; Calculator</span>
                     <span className={`text-[11px] font-bold ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-500'}`}>
                       Ratio: 1 USDT = ₹{usdtRate} INR
                     </span>
                   </div>
 
                   <div className={`flex items-center gap-2 p-1.5 rounded-2xl border ${subBox}`}>
-                    <span className="px-3 py-2 rounded-xl bg-emerald-500 text-white text-xs font-black shrink-0">
-                      USDT
+                    <span className="px-2.5 py-2 rounded-xl bg-[#26A17B] text-white text-xs font-black shrink-0 inline-flex items-center gap-1.5">
+                      <svg viewBox="0 0 32 32" className="w-4 h-4">
+                        <path
+                          d="M17.92 17.05v-.01c-.11.01-.68.04-1.95.04-1.01 0-1.72-.03-1.97-.04v.01c-3.9-.17-6.81-.85-6.81-1.66 0-.81 2.91-1.49 6.81-1.66v2.65c.26.02.98.06 1.99.06 1.21 0 1.82-.05 1.93-.06v-2.65c3.89.17 6.8.85 6.8 1.66 0 .81-2.91 1.49-6.8 1.66zm0-3.59v-2.37h5.45V7.47H8.55v3.62h5.45v2.37c-4.41.2-7.73 1.08-7.73 2.13 0 1.05 3.32 1.93 7.73 2.13v7.63h3.92v-7.63c4.4-.2 7.72-1.08 7.72-2.13 0-1.05-3.32-1.93-7.72-2.13z"
+                          fill="#fff"
+                        />
+                      </svg>
+                      <span>USDT</span>
                     </span>
                     <input
                       type="number"
@@ -928,7 +1032,7 @@ export const DepositPage = () => {
                       step="any"
                       value={usdtAmount}
                       onChange={(e) => setUsdtAmount(e.target.value)}
-                      placeholder="Please Enter Amount"
+                      placeholder="Enter USDT amount (e.g. 103)"
                       className="w-full bg-transparent px-2 py-1.5 text-sm font-black font-mono outline-none"
                     />
                   </div>
@@ -949,7 +1053,7 @@ export const DepositPage = () => {
                   </div>
                 </div>
 
-                {/* Deposit Button */}
+                {/* Manual Deposit Button */}
                 <button
                   type="button"
                   disabled={reserving || !usdtAmount || Number(usdtAmount) <= 0}
@@ -983,7 +1087,7 @@ export const DepositPage = () => {
                   className={`w-full py-3.5 text-sm font-black flex items-center justify-center gap-2 shadow-lg active:scale-[0.98] disabled:opacity-50 transition-all ${accentBtn}`}
                 >
                   {reserving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                  <span>{reserving ? 'Generating Address...' : 'Deposit'}</span>
+                  <span>{reserving ? 'Generating Address...' : `Deposit ${selectedChain}`}</span>
                 </button>
               </div>
             ) : loading ? (
@@ -1301,70 +1405,69 @@ export const DepositPage = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-5 space-y-4 shadow-2xl animate-modal-pop relative ${themeTokens.modalBg}`}
+              className={`w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto my-auto rounded-3xl border p-4 space-y-2.5 shadow-2xl animate-modal-pop relative ${themeTokens.modalBg}`}
             >
               <button
                 type="button"
                 onClick={() => !cancelling && setShowCancelModal(false)}
-                className={`absolute top-4 right-4 p-1.5 rounded-xl border ${subBox}`}
+                className={`absolute top-3 right-3 p-1.5 rounded-xl border ${subBox}`}
                 aria-label="Close"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
 
-              {/* Hero Animated Warning Emblem */}
-              <div className="pt-1 flex flex-col items-center text-center space-y-2.5">
-                <div className="relative flex items-center justify-center w-20 h-20">
-                  <span className="absolute inset-1 rounded-full bg-rose-500/25 animate-warn-ring pointer-events-none" />
-                  <span className="absolute inset-0 rounded-full bg-amber-500/15 blur-md pointer-events-none" />
-                  <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/25 via-rose-500/15 to-amber-500/20 border border-rose-500/45 shadow-[0_0_24px_rgba(244,63,94,0.3)] flex items-center justify-center text-rose-400">
-                    <AlertTriangle className="w-9 h-9 stroke-[2.25] animate-warn-bob" />
+              {/* Compact Hero Animated Warning Emblem */}
+              <div className="flex flex-col items-center text-center space-y-1.5">
+                <div className="relative flex items-center justify-center w-14 h-14">
+                  <span className="absolute inset-0.5 rounded-full bg-rose-500/25 animate-warn-ring pointer-events-none" />
+                  <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500/25 via-rose-500/15 to-amber-500/20 border border-rose-500/45 shadow-[0_0_20px_rgba(244,63,94,0.28)] flex items-center justify-center text-rose-400">
+                    <AlertTriangle className="w-7 h-7 stroke-[2.25] animate-warn-bob" />
                   </div>
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-rose-500 tracking-tight">
+                  <h3 className="text-base font-black text-rose-500 tracking-tight leading-tight">
                     Order Cancel Warning!
                   </h3>
-                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-black bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                    Daily limit: {cancelInfo.remaining}/3 cancellations left
+                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                    Daily limit: {cancelInfo.remaining}/3 left
                   </span>
                 </div>
               </div>
 
               <div
-                className={`p-3.5 rounded-2xl border text-xs space-y-2.5 leading-relaxed ${
+                className={`p-2.5 rounded-2xl border text-[11px] space-y-1.5 leading-snug ${
                   isDark ? 'bg-rose-500/10 border-rose-500/25 text-slate-200' : 'bg-rose-50 border-rose-200 text-slate-800'
                 }`}
               >
                 <p className="font-bold">
-                  If you have already paid, DO NOT cancel this order! Maximum 3 cancellations per day are allowed.
+                  If already paid, DO NOT cancel! Max 3 cancellations/day allowed.
                 </p>
-                <p className="font-bold border-t border-rose-500/20 pt-2">
-                  यदि आपने पेमेंट कर दिया है तो ऑर्डर कैंसल न करें! दिन में केवल 3 बार ही ऑर्डर कैंसल किए जा सकते हैं।
+                <p className="font-semibold border-t border-rose-500/20 pt-1.5 opacity-95">
+                  पेमेंट कर दिया है तो कैंसल न करें! दिन में अधिकतम 3 बार कैंसल मान्य है।
                 </p>
               </div>
 
               <div
-                className={`p-3.5 rounded-2xl border text-[11.5px] leading-snug flex items-start gap-3 ${
+                className={`p-2.5 rounded-2xl border text-[11px] leading-snug flex items-start gap-2.5 ${
                   isDark
                     ? 'bg-amber-500/12 border-amber-500/35 text-amber-200'
                     : 'bg-amber-50 border-amber-300 text-amber-900'
                 }`}
               >
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/35 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-                  <AlertTriangle className="w-4 h-4 animate-warn-bob" />
+                <div className="w-7 h-7 rounded-lg bg-amber-500/20 border border-amber-500/35 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <AlertTriangle className="w-3.5 h-3.5 animate-warn-bob" />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <p className="font-black">
-                    If you cancel multiple orders without any reason, your account may be blocked soon.
+                    Cancelling multiple orders without reason may block your account soon.
                   </p>
-                  <p className="font-semibold opacity-90 text-[11px]">
-                    बिना किसी कारण बार-बार ऑर्डर कैंसल करने पर आपका अकाउंट ब्लॉक हो सकता है।
+                  <p className="font-semibold opacity-90 text-[10.5px]">
+                    बिना कारण बार-बार ऑर्डर कैंसल करने पर अकाउंट ब्लॉक हो सकता है।
                   </p>
                 </div>
               </div>
 
-              <div className="flex gap-2.5 pt-1">
+              <div className="flex gap-2.5 pt-0.5">
                 <button
                   type="button"
                   disabled={cancelling}

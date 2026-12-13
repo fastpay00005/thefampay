@@ -2994,10 +2994,10 @@ export async function reserveDepositOrder({ userId, packageId, packageAmount, bo
       channels.find((c) => c.type === 'CRYPTO' && c.isActive !== false);
 
     const matchedPkg = packages.find(
-      (p) => p.mode === 'CRYPTO' && String(p.cryptoChain || '').toUpperCase() === cleanChain && p.walletAddress
+      (p) => p.mode === 'CRYPTO' && p.isPublished !== false && String(p.cryptoChain || '').toUpperCase() === cleanChain && p.walletAddress
     );
 
-    const walletAddr = matchedChannel?.walletAddress || matchedPkg?.walletAddress || '';
+    const walletAddr = matchedPkg?.walletAddress || matchedChannel?.walletAddress || '';
     if (!walletAddr) {
       throw new Error(`No ${cleanChain} deposit wallet is configured by Admin.`);
     }
