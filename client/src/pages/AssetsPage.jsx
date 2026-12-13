@@ -13,7 +13,9 @@ import {
   CircleDollarSign,
   Coins,
   KeyRound,
-  X
+  X,
+  Settings,
+  User
 } from 'lucide-react';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { GoldenBannerWatermark, TelegramLogo } from '../components/common/BrandIcons';
@@ -248,6 +250,40 @@ export const AssetsPage = () => {
           <div className={`rounded-3xl border overflow-hidden divide-y ${
             isFamApp ? 'bg-[#111116] border-white/[0.08] divide-white/[0.07]' : isDark ? 'bg-slate-900/60 border-slate-800 divide-slate-800' : 'bg-white border-slate-200 divide-slate-100 shadow-sm'
           }`}>
+            <div 
+              onClick={() => navigate('/settings')}
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 active:bg-white/[0.03] transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                  isFamApp ? 'bg-[#FFAD00]/15 text-[#FFAD00] border border-[#FFAD00]/25' : 'bg-indigo-500/15 text-indigo-500 dark:text-indigo-400'
+                }`}>
+                  <Settings className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>App Settings</h4>
+                  <p className="text-[10px] text-slate-400">Theme, active devices, security &amp; support</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </div>
+
+            <div 
+              onClick={() => navigate('/profile')}
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 active:bg-white/[0.03] transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-500 dark:text-sky-400 flex items-center justify-center">
+                  <User className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>My Profile</h4>
+                  <p className="text-[10px] text-slate-400">Edit name, mobile, payout UPI &amp; password</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </div>
+
             <div 
               onClick={() => navigate('/history/deposits')}
               className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
