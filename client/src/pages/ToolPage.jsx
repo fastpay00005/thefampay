@@ -3,13 +3,14 @@ import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { ModalPortal } from '../components/common/ModalPortal';
 import { PartnerAppIcon } from '../components/common/PartnerAppIcons';
+import { SecurityPinModal } from '../components/common/SecurityPinModal';
+import { PinSlotInput } from '../components/common/PinSlotInput';
 import { apiService } from '../services/apiService';
 import { playFamPayChime } from '../utils/soundEffects';
 import {
   Plus,
   CheckCircle2,
   Clock,
-  XCircle,
   Smartphone,
   KeyRound,
   Star,
@@ -18,24 +19,45 @@ import {
   Copy,
   Check,
   X,
-  ExternalLink,
   Trash2,
   RefreshCw,
-  Zap,
-  Lock
+  Lock,
+  Loader2,
+  ShieldCheck,
 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+
+const FIVE_MINUTES_MS = 5 * 60 * 1000;
+
+function formatMmSs(totalSeconds) {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
 
 export const ToolPage = () => {
-  const { user, isDark, isFamApp, themeTokens, showToast } = useApp();
+  const { user, refreshUserData, isDark, isFamApp, themeTokens, showToast } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const isAddPage = searchParams.get('add') === '1';
 
+  // Bank Account Rule: Only for USDT Sellers (configurable by Admin)
+  const [bankOnlyForUsdtSellers, setBankOnlyForUsdtSellers] = useState(true);
+  const [hasUsdtDeposit, setHasUsdtDeposit] = useState(false);
+  const [showUsdOnlyModal, setShowUsdOnlyModal] = useState(false);
+
+  // PIN Gate before adding / re-linking a Tool
+  const [pinVerifiedForTool, setPinVerifiedForTool] = useState(false);
+  const [showPinSetupModal, setShowPinSetupModal] = useState(false);
+  const [showPinVerifyModal, setShowPinVerifyModal] = useState(false);
+  const [toolPinInput, setToolPinInput] = useState('');
+  const [verifyingToolPin, setVerifyingToolPin] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
+
   const [accounts, setAccounts] = useState([]);
   const [partnerTools, setPartnerTools] = useState([]);
-  const [latestAuthSession, setLatestAuthSession] = useState(null);
-  const [appAuthMode, setAppAuthMode] = useState('SANDBOX');
   const [filterTab, setFilterTab] = useState('ALL'); // 'ALL' | 'UPI' | 'UPI_BUSINESS' | 'BANK'
   const [loading, setLoading] = useState(true);
 
@@ -43,44 +65,65 @@ export const ToolPage = () => {
   const [selectedToolDetail, setSelectedToolDetail] = useState(null);
   const [copiedField, setCopiedField] = useState('');
 
-  // Full-Page Add / Re-Authenticate State
-  const [linkMethod, setLinkMethod] = useState('APP_AUTH'); // 'APP_AUTH' | 'MANUAL'
+  // 2-Step Add Flow: step 'SELECT' (Provider picker + top Continue) -> step 'DETAILS' (Image 1 & 2 form)
+  const [addStep, setAddStep] = useState('SELECT');
   const [accountType, setAccountType] = useState('UPI'); // 'UPI' | 'UPI_BUSINESS' | 'BANK'
   const [selectedProviderId, setSelectedProviderId] = useState('');
-  const [relinkTargetAccount, setRelinkTargetAccount] = useState(null);
 
-  // Manual Form Fields
-  const [holderName, setHolderName] = useState(user?.fullName || '');
+  // Details Form Fields (Image 1 & 2)
   const [upiId, setUpiId] = useState('');
   const [mobile, setMobile] = useState(() => String(user?.mobile || '').replace(/\D/g, '').slice(-10));
+  const [holderName, setHolderName] = useState(user?.fullName || '');
   const [merchantName, setMerchantName] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [ifscCode, setIfscCode] = useState('');
   const [bankName, setBankName] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Manual 60s Poll + OTP/Code Challenge Modal
-  const [selectedAccountForCode, setSelectedAccountForCode] = useState(null);
-  const [verificationCodeInput, setVerificationCodeInput] = useState('');
-  const [verifyingCode, setVerifyingCode] = useState(false);
+  // Verification Pipeline Modals:
+  // 1) 60s Countdown Popup ('Wallet verification' - Image 3)
   const [waitingVerifyAcc, setWaitingVerifyAcc] = useState(null);
   const [waitCountdown, setWaitCountdown] = useState(60);
 
-  // Authenticate by App Live Session State
-  const [initiatingAppAuth, setInitiatingAppAuth] = useState(false);
-  const [activeAuthSession, setActiveAuthSession] = useState(null);
-  const [sandboxUpiInput, setSandboxUpiInput] = useState('');
-  const [sandboxMobileInput, setSandboxMobileInput] = useState(() =>
-    String(user?.mobile || '').replace(/\D/g, '').slice(-10)
-  );
-  const [completingSandbox, setCompletingSandbox] = useState(false);
+  // 2) OTP / Code Input Modal (no digit watermark, strict 4-6 digits)
+  const [selectedAccountForCode, setSelectedAccountForCode] = useState(null);
+  const [verificationCodeInput, setVerificationCodeInput] = useState('');
+  const [verifyingCode, setVerifyingCode] = useState(false);
+  const [codeNowTick, setCodeNowTick] = useState(Date.now());
 
-  const openAddPage = useCallback(
-    (type = 'UPI', providerId = '', method = null, relinkAcc = null) => {
-      const cleanType = type === 'ALL' ? 'UPI' : type || 'UPI';
+  // 3) Under Review Popup ('Wait for few minutes' after OTP submitted)
+  const [underReviewAcc, setUnderReviewAcc] = useState(null);
+
+  // 4) Animated Green Approved Success Popup (Image 5)
+  const [approvedSuccessAcc, setApprovedSuccessAcc] = useState(null);
+
+  // Relink busy state
+  const [relinkingId, setRelinkingId] = useState('');
+
+  const modalProviders = useMemo(() => {
+    const exact = partnerTools.filter((t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === accountType);
+    if (exact.length > 0) return exact;
+    if (accountType !== 'BANK') {
+      return partnerTools.filter((t) => t.allowForPayout !== false && (t.accountForm || 'UPI') !== 'BANK');
+    }
+    return [];
+  }, [partnerTools, accountType]);
+
+  const selectedProvider =
+    modalProviders.find((t) => t.id === selectedProviderId) ||
+    partnerTools.find((t) => t.id === selectedProviderId) ||
+    modalProviders[0] ||
+    null;
+
+  const openAddPageImmediate = useCallback(
+    (type = 'UPI', providerId = '') => {
+      let cleanType = type === 'ALL' ? 'UPI' : type || 'UPI';
+      if (cleanType === 'BANK' && bankOnlyForUsdtSellers && !hasUsdtDeposit) {
+        cleanType = 'UPI';
+        setShowUsdOnlyModal(true);
+      }
       setAccountType(cleanType);
-      setRelinkTargetAccount(relinkAcc);
-      setLinkMethod(cleanType === 'BANK' ? 'MANUAL' : method || 'APP_AUTH');
+      setAddStep('SELECT');
 
       if (providerId) {
         setSelectedProviderId(providerId);
@@ -91,23 +134,39 @@ export const ToolPage = () => {
         if (firstProvider) setSelectedProviderId(firstProvider.id);
       }
 
-      if (relinkAcc) {
-        setMerchantName(relinkAcc.merchantName || '');
-        if (relinkAcc.mobile) setMobile(String(relinkAcc.mobile).replace(/\D/g, '').slice(-10));
-      } else {
-        setMerchantName('');
-      }
-
       setSelectedToolDetail(null);
       const next = new URLSearchParams(searchParams);
       next.set('add', '1');
       setSearchParams(next);
     },
-    [partnerTools, searchParams, setSearchParams]
+    [partnerTools, searchParams, setSearchParams, bankOnlyForUsdtSellers, hasUsdtDeposit]
+  );
+
+  const openAddPage = useCallback(
+    (type = 'UPI', providerId = '') => {
+      if (user?.pinLocked) {
+        showToast('Your Security PIN is locked. Contact Admin / Support to reset it.', 'error');
+        return;
+      }
+      if (pinVerifiedForTool) {
+        openAddPageImmediate(type, providerId);
+        return;
+      }
+      setPendingAction({ kind: 'ADD', type, providerId });
+      if (!user?.hasPin) {
+        showToast('Set up your 4-digit Security PIN first to add a tool.', 'info');
+        setShowPinSetupModal(true);
+      } else {
+        setToolPinInput('');
+        setShowPinVerifyModal(true);
+      }
+    },
+    [user?.pinLocked, user?.hasPin, pinVerifiedForTool, openAddPageImmediate, showToast]
   );
 
   const closeAddPage = useCallback(() => {
-    setRelinkTargetAccount(null);
+    setAddStep('SELECT');
+    setPinVerifiedForTool(false);
     if (searchParams.has('add')) {
       const next = new URLSearchParams(searchParams);
       next.delete('add');
@@ -125,11 +184,15 @@ export const ToolPage = () => {
       if (res?.success) {
         const freshList = res.accounts || [];
         setAccounts(freshList);
+        if (res.bankOnlyForUsdtSellers !== undefined) {
+          setBankOnlyForUsdtSellers(Boolean(res.bankOnlyForUsdtSellers));
+        }
+        if (res.hasUsdtDeposit !== undefined) {
+          setHasUsdtDeposit(Boolean(res.hasUsdtDeposit));
+        }
         setSelectedToolDetail((prev) =>
           prev ? freshList.find((a) => a.id === prev.id) || null : null
         );
-        setLatestAuthSession(res.latestAuthSession || null);
-        if (res.appAuthMode) setAppAuthMode(res.appAuthMode);
       }
       if (toolsRes?.success) {
         const list = toolsRes.tools || [];
@@ -150,81 +213,98 @@ export const ToolPage = () => {
     fetchAccounts();
   }, [fetchAccounts]);
 
-  // Resume status check if redirected back from a UPI app with ?authSession=...
+  // Guard direct navigation to /tool?add=1 without PIN verification
   useEffect(() => {
-    const authSessionParam = searchParams.get('authSession');
-    if (!authSessionParam || !user?.id) return;
-    apiService
-      .getToolAppAuthStatus(authSessionParam)
-      .then((res) => {
-        if (res?.success && res.session) {
-          setActiveAuthSession(res.session);
-          fetchAccounts();
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        const next = new URLSearchParams(searchParams);
-        next.delete('authSession');
-        setSearchParams(next, { replace: true });
-      });
-  }, [searchParams, setSearchParams, user?.id, fetchAccounts]);
+    if (isAddPage && !pinVerifiedForTool) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('add');
+      setSearchParams(next, { replace: true });
+      if (user?.pinLocked) {
+        showToast('Your Security PIN is locked. Contact Admin / Support to reset it.', 'error');
+      } else if (!user?.hasPin) {
+        setPendingAction({ kind: 'ADD', type: 'UPI', providerId: '' });
+        setShowPinSetupModal(true);
+      } else {
+        setPendingAction({ kind: 'ADD', type: 'UPI', providerId: '' });
+        setToolPinInput('');
+        setShowPinVerifyModal(true);
+      }
+    }
+  }, [isAddPage, pinVerifiedForTool, user?.pinLocked, user?.hasPin, searchParams, setSearchParams, showToast]);
 
-  // Manual 60-Second Verification Countdown
+  // Keep 5-minute timeout timer ticking while Code Entry modal is open or accounts have CODE_REQUIRED
   useEffect(() => {
-    if (!waitingVerifyAcc || !user?.id || waitCountdown <= 0) return;
+    const hasCodeReq = Boolean(selectedAccountForCode) || accounts.some((a) => a.status === 'CODE_REQUIRED');
+    if (!hasCodeReq) return undefined;
+    const timer = setInterval(() => setCodeNowTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [selectedAccountForCode, accounts]);
+
+  // Auto-expire Code Entry modal if 5 minutes pass after Admin Ask Code
+  useEffect(() => {
+    if (!selectedAccountForCode?.codeRequestedAt) return;
+    const elapsed = codeNowTick - new Date(selectedAccountForCode.codeRequestedAt).getTime();
+    if (elapsed >= FIVE_MINUTES_MS) {
+      setSelectedAccountForCode(null);
+      setVerificationCodeInput('');
+      showToast('5-minute verification window expired. Click Re-link to try again.', 'error');
+      fetchAccounts();
+    }
+  }, [codeNowTick, selectedAccountForCode, showToast, fetchAccounts]);
+
+  // 1-Minute (60s) Countdown Effect: auto-opens Code Entry modal when timer hits 0
+  useEffect(() => {
+    if (!waitingVerifyAcc) return undefined;
+    if (waitCountdown <= 0) {
+      const targetAcc = waitingVerifyAcc;
+      setWaitingVerifyAcc(null);
+      setSelectedAccountForCode(targetAcc);
+      setVerificationCodeInput('');
+      return undefined;
+    }
     const tick = setTimeout(() => setWaitCountdown((c) => Math.max(0, c - 1)), 1000);
     return () => clearTimeout(tick);
-  }, [waitingVerifyAcc, waitCountdown, user?.id]);
+  }, [waitingVerifyAcc, waitCountdown]);
 
-  // Manual Live Poll for Admin Ask-Code / Approve
+  // Live Status Polling for waitingVerifyAcc (60s window) & underReviewAcc (Wait for few minutes)
   useEffect(() => {
-    if (!waitingVerifyAcc || !user?.id) return;
+    const watched = waitingVerifyAcc || underReviewAcc;
+    if (!watched || !user?.id) return undefined;
+
     const poller = setInterval(async () => {
       try {
         const res = await apiService.getToolAccounts(user.id);
-        if (res?.success && Array.isArray(res.accounts)) {
-          setAccounts(res.accounts);
-          const fresh = res.accounts.find((a) => a.id === waitingVerifyAcc.id);
-          if (fresh?.status === 'APPROVED') {
-            playFamPayChime();
-            showToast('Tool verified & online!', 'success');
-            setWaitingVerifyAcc(null);
-          } else if (fresh?.status === 'CODE_REQUIRED' || fresh?.status === 'RELINK_REQUIRED') {
-            setWaitingVerifyAcc(null);
-            setSelectedAccountForCode(fresh);
-            setVerificationCodeInput('');
-          } else if (fresh?.status === 'REJECTED') {
-            showToast('Tool verification failed. Please check details.', 'error');
-            setWaitingVerifyAcc(null);
-          }
+        if (!res?.success || !Array.isArray(res.accounts)) return;
+        setAccounts(res.accounts);
+        const fresh = res.accounts.find((a) => a.id === watched.id);
+        if (!fresh) return;
+
+        if (fresh.status === 'APPROVED') {
+          playFamPayChime();
+          setWaitingVerifyAcc(null);
+          setUnderReviewAcc(null);
+          setSelectedAccountForCode(null);
+          setApprovedSuccessAcc(fresh);
+          return;
         }
-      } catch {
-        // retry on next tick
-      }
-    }, 2500);
 
-    return () => clearInterval(poller);
-  }, [waitingVerifyAcc, user?.id, showToast]);
+        if (fresh.status === 'REJECTED' || fresh.status === 'RELINK_REQUIRED') {
+          setWaitingVerifyAcc(null);
+          setUnderReviewAcc(null);
+          setSelectedAccountForCode(null);
+          showToast(
+            fresh.status === 'RELINK_REQUIRED'
+              ? 'Verification expired. Please click Re-link.'
+              : 'Tool verification was rejected. Click Re-link to retry.',
+            'error'
+          );
+          return;
+        }
 
-  // App-Auth Session Poller (polls backend verification until VERIFIED or FAILED)
-  useEffect(() => {
-    if (!activeAuthSession?.sessionId || activeAuthSession.status !== 'PENDING_AUTH') return;
-
-    const poller = setInterval(async () => {
-      try {
-        const res = await apiService.getToolAppAuthStatus(activeAuthSession.sessionId);
-        if (res?.success && res.session) {
-          if (res.session.status === 'VERIFIED') {
-            setActiveAuthSession((prev) => ({ ...prev, ...res.session }));
-            playFamPayChime();
-            showToast(`${res.session.providerName || 'UPI App'} verified & Online!`, 'success');
-            await fetchAccounts();
-          } else if (res.session.status === 'FAILED') {
-            setActiveAuthSession((prev) => ({ ...prev, ...res.session }));
-            showToast(res.session.failureReason || 'UPI App verification failed', 'error');
-            await fetchAccounts();
-          }
+        if (waitingVerifyAcc && fresh.status === 'CODE_REQUIRED') {
+          setWaitingVerifyAcc(null);
+          setSelectedAccountForCode(fresh);
+          setVerificationCodeInput('');
         }
       } catch {
         // retry on next tick
@@ -232,143 +312,119 @@ export const ToolPage = () => {
     }, 2000);
 
     return () => clearInterval(poller);
-  }, [activeAuthSession?.sessionId, activeAuthSession?.status, fetchAccounts, showToast]);
+  }, [waitingVerifyAcc, underReviewAcc, user?.id, showToast]);
 
-  const copyText = (text, label) => {
-    if (!text) return;
-    navigator.clipboard.writeText(text);
-    setCopiedField(label);
-    showToast(`${label} copied!`, 'success');
-    setTimeout(() => setCopiedField(''), 1800);
-  };
+  // Background lightweight poll when user has any active pending / under-review / code-required tools
+  useEffect(() => {
+    if (!user?.id || waitingVerifyAcc || underReviewAcc) return undefined;
+    const hasPending = accounts.some((a) =>
+      ['PENDING_REVIEW', 'CODE_REQUIRED', 'UNDER_REVIEW'].includes(a.status)
+    );
+    if (!hasPending) return undefined;
+    const bg = setInterval(() => {
+      fetchAccounts();
+    }, 5000);
+    return () => clearInterval(bg);
+  }, [user?.id, accounts, waitingVerifyAcc, underReviewAcc, fetchAccounts]);
 
-  const handleInitiateAppAuth = async (e) => {
-    e.preventDefault();
-    const cleanMobile = String(mobile || user?.mobile || '').replace(/\D/g, '').slice(-10);
-    if (cleanMobile && cleanMobile.length !== 10) {
-      showToast('Registered mobile number must be 10 digits', 'error');
-      return;
-    }
-    if (accountType === 'UPI_BUSINESS' && !merchantName.trim()) {
-      showToast('Please enter Merchant / Business Name', 'error');
-      return;
-    }
+  const executeRelink = useCallback(
+    async (acc) => {
+      if (!acc?.id || !user?.id) return;
+      setRelinkingId(acc.id);
+      try {
+        const res = await apiService.relinkToolAccount(acc.id, user.id);
+        if (res?.success && res.account) {
+          setSelectedToolDetail(null);
+          setAccounts((prev) => prev.map((a) => (a.id === acc.id ? res.account : a)));
+          setWaitingVerifyAcc(res.account);
+          setWaitCountdown(60);
+          showToast('Re-link initiated! Wait for verification code.', 'info');
+        } else {
+          showToast(res?.message || 'Failed to initiate re-link', 'error');
+        }
+      } catch {
+        showToast('Network error initiating re-link', 'error');
+      } finally {
+        setRelinkingId('');
+      }
+    },
+    [user?.id, showToast]
+  );
 
-    const chosenProvider =
-      partnerTools.find((t) => t.id === selectedProviderId) ||
-      partnerTools.find((t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === accountType);
-
-    if (!chosenProvider) {
-      showToast('Please select a UPI App first', 'error');
-      return;
-    }
-
-    setInitiatingAppAuth(true);
-    try {
-      const returnUrl = typeof window !== 'undefined' ? `${window.location.origin}/tool` : '';
-      const res = await apiService.initiateToolAppAuth({
-        userId: user.id,
-        providerId: chosenProvider.id,
-        providerName: chosenProvider.name,
-        accountType,
-        relinkAccountId: relinkTargetAccount?.id || null,
-        mobile: cleanMobile,
-        merchantName: accountType === 'UPI_BUSINESS' ? merchantName.trim() : '',
-        returnUrl
-      });
-
-      if (!res?.success || !res.session) {
-        showToast(res?.message || 'Could not start UPI app authentication', 'error');
+  const handleRelinkClick = useCallback(
+    (e, acc) => {
+      if (e) e.stopPropagation();
+      if (user?.pinLocked) {
+        showToast('Your Security PIN is locked. Contact Admin / Support to reset it.', 'error');
         return;
       }
-
-      const session = res.session;
-      setActiveAuthSession(session);
-      setSandboxMobileInput(cleanMobile || String(user?.mobile || '').replace(/\D/g, '').slice(-10));
-
-      const domainHint =
-        chosenProvider.id === 'paytm'
-          ? 'paytm'
-          : chosenProvider.id === 'gpay'
-          ? 'okaxis'
-          : chosenProvider.id === 'phonepe'
-          ? 'ybl'
-          : chosenProvider.id === 'fampay'
-          ? 'fam'
-          : 'upi';
-      const defaultMobile = cleanMobile || String(user?.mobile || '').replace(/\D/g, '').slice(-10) || '9876543210';
-      setSandboxUpiInput(relinkTargetAccount?.upiId || `${defaultMobile}@${domainHint}`);
-
-      if (session.mode === 'LIVE' && session.intentUrl && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
-        try {
-          window.location.href = session.intentUrl;
-        } catch {
-          // fallback button remains visible in modal
-        }
+      if (pinVerifiedForTool) {
+        executeRelink(acc);
+        return;
       }
-    } catch {
-      showToast('Network error starting app authentication', 'error');
-    } finally {
-      setInitiatingAppAuth(false);
-    }
-  };
+      setPendingAction({ kind: 'RELINK', account: acc });
+      if (!user?.hasPin) {
+        showToast('Set up your 4-digit Security PIN first to re-link a tool.', 'info');
+        setShowPinSetupModal(true);
+      } else {
+        setToolPinInput('');
+        setShowPinVerifyModal(true);
+      }
+    },
+    [user?.pinLocked, user?.hasPin, pinVerifiedForTool, executeRelink, showToast]
+  );
 
-  const handleSandboxOutcome = async (outcome) => {
-    if (!activeAuthSession) return;
-    if (outcome === 'VERIFIED' && !/^[\w.-]+@[\w.-]{2,}$/.test(sandboxUpiInput.trim())) {
-      showToast('Enter a valid UPI ID (e.g. 9876543210@paytm)', 'error');
+  const handleVerifyToolPin = async (e) => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(toolPinInput)) {
+      showToast('Please enter your 4-digit Security PIN!', 'error');
       return;
     }
-
-    setCompletingSandbox(true);
+    setVerifyingToolPin(true);
     try {
-      const res = await apiService.completeSandboxToolAppAuth({
-        sessionId: activeAuthSession.sessionId,
-        sessionToken: activeAuthSession.sessionToken,
-        outcome,
-        upiId: sandboxUpiInput.trim(),
-        holderName: user?.fullName || 'FamPay Member',
-        mobile: sandboxMobileInput.replace(/\D/g, '').slice(-10),
-        failureReason:
-          outcome === 'FAILED' ? `Authorization declined in ${activeAuthSession.providerName || 'UPI App'}` : ''
-      });
-      if (res?.success && res.session) {
-        setActiveAuthSession((prev) => ({ ...prev, ...res.session }));
-        if (res.session.status === 'VERIFIED') {
-          playFamPayChime();
-          showToast(`${res.session.providerName || 'UPI App'} verified & Online!`, 'success');
-          setFilterTab('ALL');
+      const res = await apiService.verifyPin(user.id, toolPinInput);
+      if (res?.success) {
+        setShowPinVerifyModal(false);
+        setToolPinInput('');
+        setPinVerifiedForTool(true);
+        const action = pendingAction;
+        setPendingAction(null);
+        if (action?.kind === 'RELINK' && action.account) {
+          executeRelink(action.account);
         } else {
-          showToast(res.session.failureReason || 'Verification marked Failed', 'error');
+          openAddPageImmediate(action?.type || 'UPI', action?.providerId || '');
         }
-        await fetchAccounts();
+      } else if (res?.needsPinSetup) {
+        setShowPinVerifyModal(false);
+        setShowPinSetupModal(true);
       } else {
-        showToast(res?.message || 'Verification callback error', 'error');
+        showToast(res?.message || 'Incorrect Security PIN!', 'error');
+        setToolPinInput('');
+        if (res?.pinLocked) {
+          setShowPinVerifyModal(false);
+          if (refreshUserData) refreshUserData(user.id).catch(() => {});
+        }
       }
     } catch {
-      showToast('Network error verifying callback', 'error');
+      showToast('Network error verifying PIN. Try again.', 'error');
     } finally {
-      setCompletingSandbox(false);
+      setVerifyingToolPin(false);
     }
   };
 
   const handleAddAccount = async (e) => {
     e.preventDefault();
     if (!holderName.trim()) {
-      showToast('Please enter account holder name', 'error');
+      showToast('Please enter Account Holder Name', 'error');
       return;
     }
     if (accountType !== 'BANK') {
       if (!/^[\w.-]+@[\w.-]{2,}$/.test(upiId.trim())) {
-        showToast('Enter a valid UPI ID with @ (e.g. name@okaxis)', 'error');
+        showToast('Enter a valid UPI ID (e.g. name@bank)', 'error');
         return;
       }
-      if (mobile.trim() && !/^\d{10}$/.test(mobile.trim())) {
-        showToast('Registered mobile number must be exactly 10 digits', 'error');
-        return;
-      }
-      if (accountType === 'UPI_BUSINESS' && !/^\d{10}$/.test(mobile.trim())) {
-        showToast('Registered 10-digit mobile number is required for Business Tool', 'error');
+      if (!/^\d{10}$/.test(mobile.trim())) {
+        showToast('Enter a valid 10-digit UPI number', 'error');
         return;
       }
     }
@@ -381,7 +437,6 @@ export const ToolPage = () => {
       return;
     }
 
-    const chosenProvider = partnerTools.find((t) => t.id === selectedProviderId);
     setSubmitting(true);
     try {
       const res = await apiService.addToolAccount({
@@ -395,13 +450,12 @@ export const ToolPage = () => {
         ifscCode: accountType === 'BANK' ? ifscCode.trim().toUpperCase() : null,
         holderName: holderName.trim(),
         bankName: accountType === 'BANK' ? bankName.trim() : null,
-        providerId: chosenProvider?.id || '',
-        providerName: chosenProvider?.name || '',
-        providerLogoUrl: chosenProvider?.logoUrl || ''
+        providerId: selectedProvider?.id || '',
+        providerName: selectedProvider?.name || (accountType === 'BANK' ? bankName.trim() || 'Bank' : 'UPI App'),
+        providerLogoUrl: selectedProvider?.logoUrl || ''
       });
 
-      if (res.success) {
-        showToast('Submitted! Starting 60s verification check...', 'success');
+      if (res?.success) {
         setUpiId('');
         setMerchantName('');
         setAccountNumber('');
@@ -414,8 +468,10 @@ export const ToolPage = () => {
           setWaitingVerifyAcc(res.account);
           setWaitCountdown(60);
         }
+      } else if (res?.bankRestricted) {
+        setShowUsdOnlyModal(true);
       } else {
-        showToast(res.message || 'Failed to add account', 'error');
+        showToast(res?.message || 'Failed to add account', 'error');
       }
     } catch {
       showToast('Failed to add account. Check network.', 'error');
@@ -426,20 +482,30 @@ export const ToolPage = () => {
 
   const handleVerifyCode = async (e) => {
     e.preventDefault();
-    if (!verificationCodeInput.trim() || !selectedAccountForCode) return;
+    if (!selectedAccountForCode) return;
+    const cleanCode = verificationCodeInput.replace(/\D/g, '');
+    if (cleanCode.length < 4 || cleanCode.length > 6) {
+      showToast('Please enter a valid 4 to 6-digit code', 'error');
+      return;
+    }
 
     setVerifyingCode(true);
     try {
-      const res = await apiService.verifyToolCode(selectedAccountForCode.id, verificationCodeInput.trim(), user.id);
-      if (res.success) {
-        playFamPayChime();
-        showToast('Verification confirmed! Your tool is now Online.', 'success');
+      const res = await apiService.verifyToolCode(selectedAccountForCode.id, cleanCode, user.id);
+      if (res?.success) {
+        const updatedAcc = res.account || { ...selectedAccountForCode, status: 'UNDER_REVIEW' };
         setSelectedAccountForCode(null);
         setVerificationCodeInput('');
+        setUnderReviewAcc(updatedAcc);
         setFilterTab('ALL');
         await fetchAccounts();
       } else {
-        showToast(res.message || 'Incorrect verification code', 'error');
+        showToast(res?.message || 'Could not submit verification code', 'error');
+        if (res?.expired) {
+          setSelectedAccountForCode(null);
+          setVerificationCodeInput('');
+          await fetchAccounts();
+        }
       }
     } catch {
       showToast('Verification error. Please retry.', 'error');
@@ -476,24 +542,20 @@ export const ToolPage = () => {
     }
   };
 
-  const modalProviders = useMemo(
-    () => partnerTools.filter((t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === accountType),
-    [partnerTools, accountType]
-  );
+  const copyText = (text, label) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedField(label);
+    showToast(`${label} copied!`, 'success');
+    setTimeout(() => setCopiedField(''), 1800);
+  };
 
-  const selectedProvider =
-    modalProviders.find((t) => t.id === selectedProviderId) ||
-    partnerTools.find((t) => t.id === selectedProviderId) ||
-    modalProviders[0] ||
-    null;
-
-  // Sort Online/Active & Primary tools at top
   const sortedAccounts = useMemo(() => {
     const rank = (acc) => {
       if (acc.status === 'APPROVED' && acc.isPrimary) return 0;
       if (acc.status === 'APPROVED') return 1;
-      if (acc.status === 'CODE_REQUIRED' || acc.status === 'RELINK_REQUIRED') return 2;
-      if (acc.status === 'PENDING_REVIEW') return 3;
+      if (acc.status === 'CODE_REQUIRED') return 2;
+      if (acc.status === 'UNDER_REVIEW' || acc.status === 'PENDING_REVIEW') return 3;
       return 4;
     };
     return [...accounts]
@@ -510,8 +572,19 @@ export const ToolPage = () => {
     if (status === 'APPROVED') {
       return (
         <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 inline-flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-85" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+          </span>
           Online
+        </span>
+      );
+    }
+    if (status === 'UNDER_REVIEW') {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-purple-500/15 text-purple-400 border border-purple-500/30 inline-flex items-center gap-1">
+          <Clock className="w-3 h-3 animate-spin" />
+          Under Review
         </span>
       );
     }
@@ -519,58 +592,66 @@ export const ToolPage = () => {
       return (
         <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-amber-500/15 text-amber-500 border border-amber-500/30 inline-flex items-center gap-1 animate-pulse">
           <KeyRound className="w-3 h-3" />
-          Code Req
-        </span>
-      );
-    }
-    if (status === 'RELINK_REQUIRED') {
-      return (
-        <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-orange-500/15 text-orange-400 border border-orange-500/30 inline-flex items-center gap-1">
-          <RefreshCw className="w-3 h-3" />
-          Offline
+          Enter Code
         </span>
       );
     }
     if (status === 'PENDING_REVIEW') {
       return (
-        <span className={`px-2.5 py-1 rounded-full text-[10.5px] font-black inline-flex items-center gap-1 ${themeTokens.accentBadge}`}>
+        <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-blue-500/15 text-blue-400 border border-blue-500/30 inline-flex items-center gap-1">
           <Clock className="w-3 h-3" />
-          Pending
+          Verifying
         </span>
       );
     }
     return (
-      <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-rose-500/15 text-rose-500 border border-rose-500/30 inline-flex items-center gap-1">
-        <XCircle className="w-3 h-3" />
-        Failed
+      <span className="px-2.5 py-1 rounded-full text-[10.5px] font-black bg-rose-500/15 text-rose-500 border border-rose-500/30 inline-flex items-center gap-1.5">
+        <span className="w-2 h-2 rounded-full bg-rose-500" />
+        Offline
       </span>
     );
   };
 
+  const remainingCodeSeconds = useMemo(() => {
+    if (!selectedAccountForCode?.codeRequestedAt) return null;
+    const elapsed = codeNowTick - new Date(selectedAccountForCode.codeRequestedAt).getTime();
+    return Math.max(0, Math.ceil((FIVE_MINUTES_MS - elapsed) / 1000));
+  }, [selectedAccountForCode, codeNowTick]);
+
   return (
-    <AppShell title={isAddPage ? 'Add Tool' : 'Tools'}>
-      {isAddPage ? (
-        /* ======================================================== */
-        /* FULL-PAGE ADD TOOL SCREEN (Opens from bottom + button)   */
-        /* ======================================================== */
+    <AppShell title={isAddPage && pinVerifiedForTool ? (addStep === 'DETAILS' ? (selectedProvider?.name || 'Add Account') : 'Select Tool') : 'Tools'}>
+      {isAddPage && pinVerifiedForTool ? (
         <div className="px-4 py-4 pb-28 space-y-4 animate-fade-up">
+          {/* Top Navigation Bar with Continue at Top (Step 1) or Back + Title (Step 2) */}
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={closeAddPage}
+              onClick={() => (addStep === 'DETAILS' ? setAddStep('SELECT') : closeAddPage())}
               className={`px-3 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all ${subBox}`}
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
-            <span className={`px-2.5 py-1 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
-              {relinkTargetAccount ? 'Re-Authenticate' : 'Add Tool'}
-            </span>
+
+            {addStep === 'SELECT' ? (
+              <button
+                type="button"
+                onClick={() => setAddStep('DETAILS')}
+                className={`px-4 py-2 text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all ${primaryBtn}`}
+              >
+                <span>Continue</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <span className={`px-2.5 py-1 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
+                {accountType === 'BANK' ? 'Bank Account' : accountType === 'UPI_BUSINESS' ? 'Business UPI' : 'Personal UPI'}
+              </span>
+            )}
           </div>
 
-          <div className={`p-4 sm:p-5 rounded-3xl border space-y-4 ${cardStyle}`}>
-            {/* Category Switcher */}
-            {!relinkTargetAccount && (
+          {addStep === 'SELECT' ? (
+            /* STEP 1: SELECT TOOL CATEGORY & APP (NO PAYIN/PAYOUT NUMBERS, TOP CONTINUE) */
+            <div className={`p-4 sm:p-5 rounded-3xl border space-y-4 ${cardStyle}`}>
               <div>
                 <p className={`text-[10px] font-black uppercase tracking-wider mb-1.5 ${mutedText}`}>
                   Tool Category
@@ -585,10 +666,11 @@ export const ToolPage = () => {
                       key={opt.id}
                       type="button"
                       onClick={() => {
-                        setAccountType(opt.id);
-                        if (opt.id === 'BANK') {
-                          setLinkMethod('MANUAL');
+                        if (opt.id === 'BANK' && bankOnlyForUsdtSellers && !hasUsdtDeposit) {
+                          setShowUsdOnlyModal(true);
+                          return;
                         }
+                        setAccountType(opt.id);
                         const firstForCat = partnerTools.find(
                           (t) => t.allowForPayout !== false && (t.accountForm || 'UPI') === opt.id
                         );
@@ -603,51 +685,13 @@ export const ToolPage = () => {
                   ))}
                 </div>
               </div>
-            )}
 
-            {/* Method Toggle (App Auth vs Manual/OTP) */}
-            {accountType !== 'BANK' && (
-              <div>
-                <p className={`text-[10px] font-black uppercase tracking-wider mb-1.5 ${mutedText}`}>
-                  Connection Method
-                </p>
-                <div className={`grid grid-cols-2 gap-1.5 p-1 rounded-2xl border ${themeTokens.tabTrack}`}>
-                  <button
-                    type="button"
-                    onClick={() => setLinkMethod('APP_AUTH')}
-                    className={`py-2.5 px-3 rounded-xl text-[11px] font-black flex items-center justify-center gap-1.5 transition-all ${
-                      linkMethod === 'APP_AUTH'
-                        ? isFamApp
-                          ? 'bg-[#02B377] text-black shadow-sm'
-                          : 'bg-emerald-500 text-slate-950 shadow-sm'
-                        : themeTokens.tabInactive
-                    }`}
-                  >
-                    <Zap className="w-3.5 h-3.5" />
-                    <span>Authenticate by App</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLinkMethod('MANUAL')}
-                    className={`py-2.5 px-3 rounded-xl text-[11px] font-black flex items-center justify-center gap-1.5 transition-all ${
-                      linkMethod === 'MANUAL' ? themeTokens.tabActive : themeTokens.tabInactive
-                    }`}
-                  >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>Manual / OTP</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* MODE A: AUTHENTICATE BY APP */}
-            {accountType !== 'BANK' && linkMethod === 'APP_AUTH' ? (
-              <form onSubmit={handleInitiateAppAuth} className="space-y-4">
+              {modalProviders.length > 0 && (
                 <div>
-                  <label className={`text-[11px] font-bold block mb-2 ${mutedText}`}>
-                    Select UPI App
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <p className={`text-[10px] font-black uppercase tracking-wider mb-2 ${mutedText}`}>
+                    Select {accountType === 'BANK' ? 'Bank' : 'UPI App'}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
                     {modalProviders.map((tool) => {
                       const active = (selectedProvider?.id || '') === tool.id;
                       return (
@@ -659,7 +703,7 @@ export const ToolPage = () => {
                             active
                               ? isFamApp
                                 ? 'border-[#FFAD00] bg-[#FFAD00]/12 ring-2 ring-[#FFAD00]/25'
-                                : 'border-emerald-500 bg-emerald-500/15 ring-2 ring-emerald-500/25'
+                                : 'border-purple-500 bg-purple-500/12 ring-2 ring-purple-500/25'
                               : subBox
                           }`}
                         >
@@ -678,173 +722,129 @@ export const ToolPage = () => {
                     })}
                   </div>
                 </div>
-
-                {accountType === 'UPI_BUSINESS' && (
-                  <div>
-                    <label className={`text-[11px] font-bold block mb-1.5 ${mutedText}`}>
-                      Merchant Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Sharma Traders"
-                      value={merchantName}
-                      onChange={(e) => setMerchantName(e.target.value)}
-                      className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border ${themeTokens.input}`}
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label className={`text-[11px] font-bold block mb-1.5 ${mutedText}`}>
-                    Registered Mobile Number
-                  </label>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    placeholder="10-digit mobile number"
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                    className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold font-mono outline-none border ${themeTokens.input}`}
-                  />
-                </div>
-
-                <div className={`p-3 rounded-2xl border flex items-start gap-2 text-[11px] ${subBox}`}>
-                  <Lock className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <p className={`leading-relaxed ${mutedText}`}>
-                    Selected app will connect and appear directly in your active Tools list.
+              )}
+            </div>
+          ) : (
+            /* STEP 2: IMAGE 1 & 2 STYLE CLEAN DETAILS FORM */
+            <div className={`p-4 sm:p-5 rounded-3xl border space-y-4 ${cardStyle}`}>
+              {/* Clean Provider Card (NO payin/payout range numbers) */}
+              <div className={`p-3.5 rounded-2xl border flex items-center gap-3 ${subBox}`}>
+                <PartnerAppIcon
+                  id={selectedProvider?.id}
+                  name={selectedProvider?.name || (accountType === 'BANK' ? 'Bank' : 'UPI App')}
+                  logoUrl={selectedProvider?.logoUrl}
+                  shortCode={selectedProvider?.shortCode}
+                  accent={selectedProvider?.accent}
+                  accountType={selectedProvider?.accountForm || accountType}
+                  className="w-11 h-11"
+                />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-black truncate">
+                    {selectedProvider?.name || (accountType === 'BANK' ? 'Bank Account' : 'UPI Wallet')}
+                  </h3>
+                  <p className={`text-[11px] truncate ${mutedText}`}>
+                    {accountType === 'BANK' ? 'USDT Bank Payout Tool' : 'Instant Payin / Payout Tool'}
                   </p>
                 </div>
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={initiatingAppAuth || !selectedProvider}
-                  className={`w-full py-3.5 text-sm font-black flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50 ${primaryBtn}`}
-                >
-                  <Zap className="w-4 h-4" />
-                  <span>
-                    {initiatingAppAuth
-                      ? 'Connecting...'
-                      : `Allow & Connect ${selectedProvider?.name || 'UPI App'}`}
-                  </span>
-                </button>
-              </form>
-            ) : (
-              /* MODE B: MANUAL / OTP OR BANK ACCOUNT FORM */
+              <p className={`text-xs leading-snug ${mutedText}`}>
+                Enter your {selectedProvider?.name || (accountType === 'BANK' ? 'bank' : 'UPI')} details — these are used for your payin / payout.
+              </p>
+
               <form onSubmit={handleAddAccount} className="space-y-3.5">
-                {modalProviders.length > 0 && (
-                  <div>
-                    <label className={`text-[11px] font-bold block mb-1.5 ${mutedText}`}>
-                      Select {accountType === 'BANK' ? 'Bank' : 'App'}
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {modalProviders.map((tool) => {
-                        const active = (selectedProvider?.id || '') === tool.id;
-                        return (
-                          <button
-                            key={tool.id}
-                            type="button"
-                            onClick={() => setSelectedProviderId(tool.id)}
-                            className={`p-2.5 rounded-xl border flex items-center gap-2 text-left transition-all ${
-                              active ? themeTokens.accentBadge : subBox
-                            }`}
-                          >
-                            <PartnerAppIcon
-                              id={tool.id}
-                              name={tool.name}
-                              logoUrl={tool.logoUrl}
-                              shortCode={tool.shortCode}
-                              accent={tool.accent}
-                              accountType={tool.accountForm || accountType}
-                              className="w-7 h-7"
-                            />
-                            <span className="text-[11px] font-black truncate">{tool.name}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
-                    Account Holder Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="As per bank / UPI record"
-                    value={holderName}
-                    onChange={(e) => setHolderName(e.target.value)}
-                    className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border ${themeTokens.input}`}
-                  />
-                </div>
-
-                {accountType === 'UPI_BUSINESS' && (
-                  <div>
-                    <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
-                      Merchant Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Sharma Traders"
-                      value={merchantName}
-                      onChange={(e) => setMerchantName(e.target.value)}
-                      className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border ${themeTokens.input}`}
-                    />
-                  </div>
-                )}
-
                 {accountType !== 'BANK' ? (
                   <>
                     <div>
                       <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
-                        {accountType === 'UPI_BUSINESS' ? 'Merchant UPI ID *' : 'UPI ID *'}
+                        UPI ID
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="e.g. mobile@paytm or name@okaxis"
+                        placeholder="name@bank"
                         value={upiId}
                         onChange={(e) => setUpiId(e.target.value)}
                         className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold font-mono outline-none border ${themeTokens.input}`}
                       />
                     </div>
+
                     <div>
                       <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
-                        {accountType === 'UPI_BUSINESS' ? 'Registered Number (10 Digits) *' : 'Registered Mobile Number (10 Digits)'}
+                        UPI Number
                       </label>
                       <input
                         type="tel"
                         inputMode="numeric"
                         maxLength={10}
-                        required={accountType === 'UPI_BUSINESS'}
-                        placeholder="10-digit mobile number"
+                        required
+                        placeholder="10-digit UPI number"
                         value={mobile}
                         onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold font-mono outline-none border ${themeTokens.input}`}
                       />
                     </div>
+
+                    <div>
+                      <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
+                        Account Holder Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="As registered on the account"
+                        value={holderName}
+                        onChange={(e) => setHolderName(e.target.value)}
+                        className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border ${themeTokens.input}`}
+                      />
+                    </div>
+
+                    {accountType === 'UPI_BUSINESS' && (
+                      <div>
+                        <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
+                          Merchant / Business Name
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="e.g. Sharma Traders"
+                          value={merchantName}
+                          onChange={(e) => setMerchantName(e.target.value)}
+                          className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border ${themeTokens.input}`}
+                        />
+                      </div>
+                    )}
                   </>
                 ) : (
                   <>
                     <div>
                       <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
-                        Bank Name (Optional)
+                        Account Holder Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="As registered on the account"
+                        value={holderName}
+                        onChange={(e) => setHolderName(e.target.value)}
+                        className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border ${themeTokens.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
+                        Bank Name
                       </label>
                       <input
                         type="text"
                         placeholder="e.g. State Bank of India / HDFC"
                         value={bankName}
                         onChange={(e) => setBankName(e.target.value)}
-                        className={`w-full px-4 py-2.5 rounded-2xl text-xs font-semibold outline-none border ${themeTokens.input}`}
+                        className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold outline-none border ${themeTokens.input}`}
                       />
                     </div>
                     <div>
                       <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
-                        Bank Account Number *
+                        Bank Account Number
                       </label>
                       <input
                         type="text"
@@ -852,12 +852,12 @@ export const ToolPage = () => {
                         placeholder="Enter Account Number"
                         value={accountNumber}
                         onChange={(e) => setAccountNumber(e.target.value)}
-                        className={`w-full px-4 py-2.5 rounded-2xl text-xs font-semibold font-mono outline-none border ${themeTokens.input}`}
+                        className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold font-mono outline-none border ${themeTokens.input}`}
                       />
                     </div>
                     <div>
                       <label className={`text-[11px] font-bold block mb-1 ${mutedText}`}>
-                        IFSC Code *
+                        IFSC Code
                       </label>
                       <input
                         type="text"
@@ -865,7 +865,7 @@ export const ToolPage = () => {
                         placeholder="e.g. SBIN0001234"
                         value={ifscCode}
                         onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
-                        className={`w-full px-4 py-2.5 rounded-2xl text-xs font-semibold font-mono uppercase outline-none border ${themeTokens.input}`}
+                        className={`w-full px-4 py-3 rounded-2xl text-xs font-semibold font-mono uppercase outline-none border ${themeTokens.input}`}
                       />
                     </div>
                   </>
@@ -874,21 +874,19 @@ export const ToolPage = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className={`w-full py-3.5 text-sm font-black active:scale-95 disabled:opacity-50 mt-2 ${primaryBtn}`}
+                  className={`w-full py-3.5 text-sm font-black active:scale-95 disabled:opacity-60 flex items-center justify-center gap-2 mt-2 ${primaryBtn}`}
                 >
-                  {submitting ? 'Saving...' : 'Save & Submit Tool'}
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{submitting ? 'Adding...' : 'Add account'}</span>
                 </button>
               </form>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       ) : (
-        /* ======================================================== */
-        /* SIMPLE OUTER TOOLS LIST + BOTTOM '+' FLOATING BUTTON     */
-        /* ======================================================== */
+        /* TOOLS LIST + FLOATING '+' BUTTON */
         <>
           <div className="px-4 py-3.5 pb-32 space-y-3 animate-fade-up">
-            {/* Simple Category Filter Strip (only when tools exist) */}
             {accounts.length > 0 && (
               <div className={`grid grid-cols-4 gap-1 p-1 rounded-2xl border ${themeTokens.tabTrack}`}>
                 {[
@@ -911,26 +909,6 @@ export const ToolPage = () => {
               </div>
             )}
 
-            {/* Failed Auth Quick Retry (only if no active tool exists) */}
-            {latestAuthSession?.status === 'FAILED' && accounts.every((a) => a.status !== 'APPROVED') && (
-              <div className="p-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                  <p className="text-xs font-bold text-rose-300 truncate">
-                    {latestAuthSession.providerName || 'UPI App'} verification failed
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => openAddPage('UPI', latestAuthSession.providerId || '', 'APP_AUTH')}
-                  className="px-2.5 py-1 rounded-xl bg-rose-500 text-white text-[11px] font-black shrink-0 active:scale-95"
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-
-            {/* Simple Active/Connected Tool Cards (Click any to open details modal) */}
             {loading ? (
               <div className={`p-8 rounded-3xl border text-center text-xs animate-pulse ${cardStyle} ${mutedText}`}>
                 Loading tools...
@@ -941,8 +919,8 @@ export const ToolPage = () => {
                   <Smartphone className="w-6 h-6" />
                 </div>
                 <h3 className="font-black text-sm">No Connected Tools</h3>
-                <p className={`text-xs max-w-[230px] mx-auto ${mutedText}`}>
-                  Tap the <strong className={themeTokens.accentText}>+</strong> button below to add your UPI or Bank tool.
+                <p className={`text-xs max-w-[240px] mx-auto ${mutedText}`}>
+                  Tap the <strong className={themeTokens.accentText}>+ Add Tools</strong> button below to add your UPI or Bank tool.
                 </p>
               </div>
             ) : (
@@ -952,13 +930,20 @@ export const ToolPage = () => {
                     acc.accountType === 'BANK'
                       ? `${acc.bankName || 'Bank'} ••${acc.accountNumber?.slice(-4)}`
                       : acc.upiId;
+                  const isOffline = acc.status === 'REJECTED' || acc.status === 'RELINK_REQUIRED';
 
                   return (
-                    <button
+                    <div
                       key={acc.id}
-                      type="button"
-                      onClick={() => setSelectedToolDetail(acc)}
-                      className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.985] ${cardStyle} ${
+                      onClick={() => {
+                        if (acc.status === 'CODE_REQUIRED') {
+                          setSelectedAccountForCode(acc);
+                          setVerificationCodeInput('');
+                        } else {
+                          setSelectedToolDetail(acc);
+                        }
+                      }}
+                      className={`w-full p-3.5 rounded-2xl border flex items-center justify-between gap-2.5 cursor-pointer transition-all active:scale-[0.985] ${cardStyle} ${
                         acc.isPrimary
                           ? isFamApp
                             ? 'border-[#FFAD00]/45'
@@ -966,13 +951,26 @@ export const ToolPage = () => {
                           : ''
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {/* Left-side Re-link button when tool is Offline (Rejected / 5-min expired) */}
+                        {isOffline && (
+                          <button
+                            type="button"
+                            disabled={relinkingId === acc.id}
+                            onClick={(e) => handleRelinkClick(e, acc)}
+                            className="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-400 text-[10.5px] font-black inline-flex items-center gap-1 shrink-0 active:scale-95 disabled:opacity-50"
+                          >
+                            <RefreshCw className={`w-3 h-3 ${relinkingId === acc.id ? 'animate-spin' : ''}`} />
+                            <span>Re-link</span>
+                          </button>
+                        )}
+
                         <PartnerAppIcon
                           id={acc.providerId}
                           name={acc.providerName || acc.bankName}
                           logoUrl={acc.providerLogoUrl}
                           accountType={acc.accountType}
-                          className="w-10 h-10"
+                          className="w-10 h-10 shrink-0"
                         />
 
                         <div className="min-w-0">
@@ -990,28 +988,27 @@ export const ToolPage = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         {renderStatusPill(acc.status)}
                         <ChevronRight className={`w-4 h-4 opacity-50 ${mutedText}`} />
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
             )}
           </div>
 
-          {/* Bottom Floating '+' Button */}
-          <div className="fixed inset-x-0 bottom-24 z-30 pointer-events-none flex justify-center">
-            <div className="w-full max-w-[430px] px-5 flex justify-end">
+          {/* Full-Width Bottom 'Add Tools' Action Tab */}
+          <div className={`fixed inset-x-0 z-30 pointer-events-none flex justify-center ${isFamApp ? 'bottom-[84px]' : 'bottom-[74px]'}`}>
+            <div className="w-full max-w-[430px] px-4">
               <button
                 type="button"
                 onClick={() => openAddPage(filterTab === 'ALL' ? 'UPI' : filterTab)}
-                aria-label="Add Tool"
-                title="Add Tool"
-                className={`pointer-events-auto w-14 h-14 rounded-full flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.45)] active:scale-90 transition-all ${themeTokens.primaryBtn}`}
+                className={`pointer-events-auto w-full py-3.5 px-5 font-black text-sm flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(0,0,0,0.45)] active:scale-[0.98] transition-all cursor-pointer ${primaryBtn}`}
               >
-                <Plus className="w-6 h-6 stroke-[2.75]" />
+                <Plus className="w-5 h-5 stroke-[2.75]" />
+                <span>Add Tools</span>
               </button>
             </div>
           </div>
@@ -1019,7 +1016,7 @@ export const ToolPage = () => {
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 0: SELECTED TOOL DETAILS POPUP (Full Data Behind)  */}
+      {/* MODAL 0: SELECTED TOOL DETAILS POPUP                     */}
       {/* ======================================================== */}
       {selectedToolDetail && (
         <ModalPortal>
@@ -1040,7 +1037,6 @@ export const ToolPage = () => {
                 <X className="w-4 h-4" />
               </button>
 
-              {/* Provider Header */}
               <div className="flex items-center gap-3 pr-8">
                 <PartnerAppIcon
                   id={selectedToolDetail.providerId}
@@ -1064,7 +1060,6 @@ export const ToolPage = () => {
                 </div>
               </div>
 
-              {/* Full Account Details */}
               <div className={`p-3.5 rounded-2xl border space-y-2.5 text-xs ${subBox}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className={mutedText}>Type</span>
@@ -1089,49 +1084,39 @@ export const ToolPage = () => {
                   </div>
                 )}
 
-                {selectedToolDetail.accountType !== 'BANK' ? (
-                  <>
-                    <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
-                      <span className={mutedText}>UPI ID</span>
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-mono font-black truncate">{selectedToolDetail.upiId}</span>
-                        <button
-                          type="button"
-                          onClick={() => copyText(selectedToolDetail.upiId, 'UPI ID')}
-                          className={`p-1 rounded-lg shrink-0 ${themeTokens.accentText}`}
-                        >
-                          {copiedField === 'UPI ID' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
-                    </div>
+                {selectedToolDetail.upiId && (
+                  <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                    <span className={mutedText}>UPI ID</span>
+                    <button
+                      type="button"
+                      onClick={() => copyText(selectedToolDetail.upiId, 'UPI ID')}
+                      className="font-mono font-black inline-flex items-center gap-1.5 text-right"
+                    >
+                      <span>{selectedToolDetail.upiId}</span>
+                      {copiedField === 'UPI ID' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 opacity-60" />}
+                    </button>
+                  </div>
+                )}
 
-                    {selectedToolDetail.mobile && (
-                      <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
-                        <span className={mutedText}>Mobile</span>
-                        <span className="font-mono font-bold">{selectedToolDetail.mobile}</span>
-                      </div>
-                    )}
-                  </>
-                ) : (
+                {selectedToolDetail.mobile && (
+                  <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
+                    <span className={mutedText}>UPI Number</span>
+                    <span className="font-mono font-bold">{selectedToolDetail.mobile}</span>
+                  </div>
+                )}
+
+                {selectedToolDetail.accountNumber && (
                   <>
-                    {selectedToolDetail.bankName && (
-                      <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
-                        <span className={mutedText}>Bank</span>
-                        <span className="font-bold">{selectedToolDetail.bankName}</span>
-                      </div>
-                    )}
                     <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
                       <span className={mutedText}>Account No.</span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-black">{selectedToolDetail.accountNumber}</span>
-                        <button
-                          type="button"
-                          onClick={() => copyText(selectedToolDetail.accountNumber, 'Account No.')}
-                          className={`p-1 rounded-lg ${themeTokens.accentText}`}
-                        >
-                          {copiedField === 'Account No.' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copyText(selectedToolDetail.accountNumber, 'Account No.')}
+                        className="font-mono font-black inline-flex items-center gap-1.5"
+                      >
+                        <span>{selectedToolDetail.accountNumber}</span>
+                        {copiedField === 'Account No.' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 opacity-60" />}
+                      </button>
                     </div>
                     <div className={`flex items-center justify-between gap-2 pt-2 border-t ${themeTokens.divider}`}>
                       <span className={mutedText}>IFSC</span>
@@ -1141,37 +1126,14 @@ export const ToolPage = () => {
                 )}
 
                 {selectedToolDetail.adminNotes && (
-                  <div className={`pt-2 border-t text-[11px] ${themeTokens.divider} ${
-                    selectedToolDetail.status === 'REJECTED' ? 'text-rose-400' : mutedText
-                  }`}>
+                  <div className={`pt-2 border-t text-[11px] ${themeTokens.divider} ${mutedText}`}>
                     {selectedToolDetail.adminNotes}
                   </div>
                 )}
               </div>
 
-              {/* Action Buttons Inside Detail Popup */}
               <div className="space-y-2">
-                {selectedToolDetail.accountType !== 'BANK' &&
-                  (selectedToolDetail.status === 'RELINK_REQUIRED' || selectedToolDetail.status === 'REJECTED') && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openAddPage(
-                          selectedToolDetail.accountType || 'UPI',
-                          selectedToolDetail.providerId || '',
-                          'APP_AUTH',
-                          selectedToolDetail
-                        )
-                      }
-                      className={`w-full py-3 font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 ${primaryBtn}`}
-                    >
-                      <Zap className="w-4 h-4" />
-                      <span>Re-Authenticate via App</span>
-                    </button>
-                  )}
-
-                {(selectedToolDetail.status === 'CODE_REQUIRED' ||
-                  selectedToolDetail.status === 'RELINK_REQUIRED') && (
+                {selectedToolDetail.status === 'CODE_REQUIRED' && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1184,6 +1146,17 @@ export const ToolPage = () => {
                   >
                     <KeyRound className="w-4 h-4" />
                     <span>Enter Verification Code</span>
+                  </button>
+                )}
+
+                {(selectedToolDetail.status === 'REJECTED' || selectedToolDetail.status === 'RELINK_REQUIRED') && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleRelinkClick(e, selectedToolDetail)}
+                    className={`w-full py-3 text-xs font-black flex items-center justify-center gap-1.5 active:scale-95 ${primaryBtn}`}
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    <span>Re-link Tool</span>
                   </button>
                 )}
 
@@ -1224,7 +1197,60 @@ export const ToolPage = () => {
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 1: ENTER VERIFICATION CHALLENGE CODE               */}
+      {/* MODAL 1: IMAGE 3 STYLE 1-MINUTE WALLET VERIFICATION POPUP */}
+      {/* ======================================================== */}
+      {waitingVerifyAcc && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto">
+            <div
+              className={`w-full max-w-sm rounded-3xl border shadow-2xl overflow-hidden animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className={`px-5 py-3.5 border-b flex items-center justify-between ${themeTokens.divider}`}>
+                <span className="text-sm font-black">Wallet verification</span>
+                <button
+                  type="button"
+                  onClick={() => setWaitingVerifyAcc(null)}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center ${subBox}`}
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-6 text-center space-y-4">
+                <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
+                  <span className="absolute inset-0 rounded-full bg-blue-500/20 animate-ping" />
+                  <div className="relative w-14 h-14 rounded-full bg-blue-600/15 border border-blue-500/35 text-blue-500 flex items-center justify-center">
+                    <Loader2 className="w-7 h-7 animate-spin" />
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-sm font-black">Wait For Verification Code</h3>
+                  <p className={`text-[11px] ${mutedText}`}>
+                    Verifying your detail...
+                  </p>
+                </div>
+
+                <div className="text-4xl font-black font-mono tracking-tight text-blue-500 tabular-nums animate-pulse">
+                  {formatMmSs(waitCountdown)}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setWaitingVerifyAcc(null)}
+                  className={`px-6 py-2 text-xs font-bold border ${isFamApp ? 'rounded-full' : 'rounded-xl'} ${themeTokens.secondaryBtn}`}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL 2: CLEAN OTP / CODE ENTRY (NO WATERMARK, 4-6 DIGIT) */}
       {/* ======================================================== */}
       {selectedAccountForCode && (
         <ModalPortal>
@@ -1242,18 +1268,28 @@ export const ToolPage = () => {
 
               <h3 className="text-center font-black text-base">Enter Verification Code</h3>
               <p className={`text-center text-xs mt-1 ${mutedText}`}>
-                Enter the verification code for {selectedAccountForCode.upiId || selectedAccountForCode.accountNumber}.
+                {selectedAccountForCode.upiId || selectedAccountForCode.accountNumber}
               </p>
 
-              <form onSubmit={handleVerifyCode} className="space-y-4 mt-5">
+              {remainingCodeSeconds !== null && (
+                <div className="mt-2.5 flex justify-center">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                    Expires in {formatMmSs(remainingCodeSeconds)}
+                  </span>
+                </div>
+              )}
+
+              <form onSubmit={handleVerifyCode} className="space-y-4 mt-5" autoComplete="off">
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
                   required
-                  maxLength={8}
-                  placeholder="Enter 4 or 6-digit code"
+                  minLength={4}
+                  maxLength={6}
+                  autoFocus
                   value={verificationCodeInput}
-                  onChange={(e) => setVerificationCodeInput(e.target.value)}
-                  className={`w-full text-center tracking-widest text-lg font-black py-3 rounded-2xl border outline-none ${themeTokens.input}`}
+                  onChange={(e) => setVerificationCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className={`w-full text-center tracking-[0.35em] text-xl font-mono font-black py-3.5 rounded-2xl border outline-none ${themeTokens.input}`}
                 />
 
                 <div className="flex gap-2">
@@ -1266,10 +1302,10 @@ export const ToolPage = () => {
                   </button>
                   <button
                     type="submit"
-                    disabled={verifyingCode}
+                    disabled={verifyingCode || verificationCodeInput.length < 4 || verificationCodeInput.length > 6}
                     className={`flex-1 py-3 text-xs font-black active:scale-95 disabled:opacity-50 ${primaryBtn}`}
                   >
-                    {verifyingCode ? 'Verifying...' : 'Confirm'}
+                    {verifyingCode ? 'Submitting...' : 'Submit'}
                   </button>
                 </div>
               </form>
@@ -1279,302 +1315,220 @@ export const ToolPage = () => {
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 2: MANUAL 60-SECOND LIVE VERIFICATION COUNTDOWN    */}
+      {/* MODAL 3: UNDER REVIEW POPUP (WAIT FOR FEW MINUTES)       */}
       {/* ======================================================== */}
-      {waitingVerifyAcc && (
+      {underReviewAcc && (
         <ModalPortal>
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto">
             <div
-              className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
+              className={`w-full max-w-sm rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
             >
-              <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto relative ${themeTokens.accentIconBox}`}>
-                <Clock className="w-8 h-8 animate-spin" />
-                <span className={`absolute -bottom-2 px-2 py-0.5 rounded-full text-[10px] font-black font-mono ${
-                  isFamApp ? 'bg-[#FFAD00] text-black' : 'bg-purple-600 text-white'
-                }`}>
-                  {waitCountdown}s
-                </span>
+              <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
+                <span className="absolute inset-0 rounded-full bg-purple-500/20 animate-ping" />
+                <div className="relative w-14 h-14 rounded-2xl bg-purple-600/15 border border-purple-500/35 text-purple-400 flex items-center justify-center">
+                  <Clock className="w-7 h-7 animate-spin" />
+                </div>
               </div>
 
               <div>
-                <h3 className="text-base font-black">Verifying Tool...</h3>
-                <p className={`text-xs mt-1 ${mutedText}`}>
-                  {waitCountdown > 2
-                    ? 'Checking your tool status. It will go Online automatically once approved.'
-                    : 'Verification window complete! Enter the verification code if requested.'}
+                <h3 className="text-base font-black">Under Review</h3>
+                <p className={`text-xs mt-1 leading-relaxed ${mutedText}`}>
+                  Wait for a few minutes. Admin is reviewing your verification code for{' '}
+                  <strong className="font-mono">{underReviewAcc.upiId || underReviewAcc.accountNumber}</strong>.
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2 pt-1">
-                {waitCountdown <= 2 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const acc = waitingVerifyAcc;
-                      setWaitingVerifyAcc(null);
-                      setSelectedAccountForCode(acc);
-                      setVerificationCodeInput('');
-                    }}
-                    className={`w-full py-3 font-black text-xs active:scale-95 ${primaryBtn}`}
-                  >
-                    Enter Verification Code
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setWaitingVerifyAcc(null)}
-                  className={`w-full py-2.5 text-xs font-bold ${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.secondaryBtn}`}
-                >
-                  Continue in Background
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setUnderReviewAcc(null)}
+                className={`w-full py-3 text-xs font-black ${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.secondaryBtn}`}
+              >
+                OK, Check Status in Tools
+              </button>
             </div>
           </div>
         </ModalPortal>
       )}
 
       {/* ======================================================== */}
-      {/* MODAL 3: AUTHENTICATE BY APP (7-Step Flow Tracker)       */}
+      {/* MODAL 4: IMAGE 5 STYLE ANIMATED GREEN APPROVED POPUP     */}
       {/* ======================================================== */}
-      {activeAuthSession &&
-        (() => {
-          const isVerified = activeAuthSession.status === 'VERIFIED';
-          const isFailed = activeAuthSession.status === 'FAILED';
-          const isLive = activeAuthSession.mode === 'LIVE';
-          const flowSteps = [
-            { label: 'Select UPI App', state: 'done' },
-            { label: 'Authentication Request', state: 'done' },
-            {
-              label: isLive ? 'UPI App Opens' : 'UPI App Opens (Preview Fallback)',
-              state: isVerified || isFailed ? 'done' : isLive ? 'active' : 'done'
-            },
-            {
-              label: 'User Authorization',
-              state: isVerified ? 'done' : isFailed ? 'failed' : 'active'
-            },
-            {
-              label: 'Authorized Provider Response',
-              state: isVerified ? 'done' : isFailed ? 'failed' : 'pending'
-            },
-            {
-              label: 'Backend Verification',
-              state: isVerified ? 'done' : isFailed ? 'failed' : 'pending'
-            },
-            {
-              label: `Dashboard Status: ${isVerified ? 'Verified' : isFailed ? 'Failed' : 'Verified / Failed'}`,
-              state: isVerified ? 'done' : isFailed ? 'failed' : 'pending'
-            }
-          ];
-
-          return (
-            <ModalPortal>
-              <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto">
-                <div
-                  className={`w-full max-w-sm rounded-3xl p-5 border shadow-2xl space-y-4 max-h-[90dvh] overflow-y-auto my-auto animate-modal-pop ${themeTokens.modalBg}`}
-                >
-                  <div className={`p-3 rounded-2xl border space-y-1.5 ${subBox}`}>
-                    <div className={`flex items-center justify-between text-[10px] font-black uppercase tracking-wider mb-1 ${mutedText}`}>
-                      <span>{activeAuthSession.providerName || 'UPI App'} Auth Flow</span>
-                      <span className="font-mono">{activeAuthSession.mode || appAuthMode}</span>
-                    </div>
-                    {flowSteps.map((st, idx) => (
-                      <div key={st.label} className="flex items-center justify-between gap-2 text-[11px]">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`w-4 h-4 rounded-full text-[9px] font-black flex items-center justify-center shrink-0 ${
-                              st.state === 'done'
-                                ? 'bg-emerald-500 text-slate-950'
-                                : st.state === 'failed'
-                                ? 'bg-rose-500 text-white'
-                                : st.state === 'active'
-                                ? 'bg-amber-400 text-slate-950 animate-pulse'
-                                : isDark
-                                ? 'bg-slate-800 text-slate-400'
-                                : 'bg-slate-200 text-slate-500'
-                            }`}
-                          >
-                            {st.state === 'done' ? '✓' : st.state === 'failed' ? '✕' : idx + 1}
-                          </span>
-                          <span
-                            className={`truncate ${
-                              st.state === 'done'
-                                ? 'font-bold text-emerald-400'
-                                : st.state === 'failed'
-                                ? 'font-bold text-rose-400'
-                                : st.state === 'active'
-                                ? 'font-black'
-                                : 'opacity-55'
-                            }`}
-                          >
-                            {st.label}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {isVerified ? (
-                    <div className="text-center space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-                        <CheckCircle2 className="w-7 h-7" />
-                      </div>
-                      <h3 className="text-base font-black text-emerald-400">
-                        {activeAuthSession.providerName || 'UPI App'} Verified &amp; Online
-                      </h3>
-                      <div className={`p-3.5 rounded-2xl border text-xs text-left space-y-1.5 ${subBox}`}>
-                        <div className="flex justify-between gap-2">
-                          <span className={mutedText}>UPI ID:</span>
-                          <span className="font-mono font-black text-emerald-400">{activeAuthSession.upiId}</span>
-                        </div>
-                        {activeAuthSession.mobile && (
-                          <div className="flex justify-between gap-2">
-                            <span className={mutedText}>Mobile:</span>
-                            <span className="font-mono font-bold">{activeAuthSession.mobile}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between gap-2">
-                          <span className={mutedText}>Status:</span>
-                          <span className="font-black text-emerald-400">Verified • Online</span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveAuthSession(null);
-                          setFilterTab('ALL');
-                          closeAddPage();
-                        }}
-                        className={`w-full py-3 font-black text-xs active:scale-95 ${primaryBtn}`}
-                      >
-                        Done — View Tool
-                      </button>
-                    </div>
-                  ) : isFailed ? (
-                    <div className="text-center space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
-                        <XCircle className="w-7 h-7" />
-                      </div>
-                      <h3 className="text-base font-black text-rose-400">Dashboard Status: Failed</h3>
-                      <p className={`text-xs ${mutedText}`}>
-                        {activeAuthSession.failureReason || 'Authorization could not be verified.'}
-                      </p>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveAuthSession(null);
-                            closeAddPage();
-                          }}
-                          className={`flex-1 py-3 text-xs font-bold ${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.secondaryBtn}`}
-                        >
-                          Close
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const pid = activeAuthSession.providerId || '';
-                            setActiveAuthSession(null);
-                            openAddPage('UPI', pid, 'APP_AUTH');
-                          }}
-                          className={`flex-1 py-3 bg-rose-600 text-white font-black text-xs active:scale-95 ${isFamApp ? 'rounded-full' : 'rounded-2xl'}`}
-                        >
-                          Retry
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="text-center space-y-1.5">
-                        <h3 className="text-sm font-black">
-                          {isLive
-                            ? `Authorize in ${activeAuthSession.providerName || 'UPI App'}`
-                            : `Complete ${activeAuthSession.providerName || 'UPI App'} Authorization`}
-                        </h3>
-                        <p className={`text-[11px] leading-relaxed ${mutedText}`}>
-                          {isLive
-                            ? `Approve inside ${activeAuthSession.providerName || 'your UPI app'}.`
-                            : `Live UPI gateway keys are not active on server; authorize in preview below to verify & display Online.`}
-                        </p>
-                      </div>
-
-                      {isLive && activeAuthSession.intentUrl && (
-                        <div className="space-y-2">
-                          <a
-                            href={activeAuthSession.intentUrl}
-                            className={`w-full py-3 font-black text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 ${primaryBtn}`}
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                            <span>Open {activeAuthSession.providerName || 'UPI App'}</span>
-                          </a>
-                          {activeAuthSession.appLinks?.universal && (
-                            <a
-                              href={activeAuthSession.appLinks.universal}
-                              className={`w-full py-2.5 text-xs font-bold flex items-center justify-center gap-2 ${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.secondaryBtn}`}
-                            >
-                              <span>Launch Any UPI App</span>
-                            </a>
-                          )}
-                        </div>
-                      )}
-
-                      {activeAuthSession.mode === 'SANDBOX' && (
-                        <div className="p-3.5 rounded-2xl border space-y-2.5 bg-amber-500/10 border-amber-500/30">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
-                              Preview Authorization
-                            </span>
-                            <span className="text-[9px] font-mono text-slate-400">{activeAuthSession.sessionId}</span>
-                          </div>
-                          <input
-                            type="text"
-                            placeholder="Enter UPI ID (e.g. 9876543210@paytm)"
-                            value={sandboxUpiInput}
-                            onChange={(e) => setSandboxUpiInput(e.target.value)}
-                            className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold outline-none ${themeTokens.input}`}
-                          />
-                          <input
-                            type="tel"
-                            maxLength={10}
-                            placeholder="10-digit mobile"
-                            value={sandboxMobileInput}
-                            onChange={(e) => setSandboxMobileInput(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                            className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold outline-none ${themeTokens.input}`}
-                          />
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              disabled={completingSandbox}
-                              onClick={() => handleSandboxOutcome('VERIFIED')}
-                              className="py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] active:scale-95 disabled:opacity-50"
-                            >
-                              Authorize &amp; Verify
-                            </button>
-                            <button
-                              type="button"
-                              disabled={completingSandbox}
-                              onClick={() => handleSandboxOutcome('FAILED')}
-                              className="py-2.5 rounded-xl bg-rose-600 text-white font-black text-[11px] active:scale-95 disabled:opacity-50"
-                            >
-                              Decline / Fail
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => setActiveAuthSession(null)}
-                        className={`w-full py-2.5 text-xs font-bold ${isFamApp ? 'rounded-full' : 'rounded-2xl'} ${themeTokens.secondaryBtn}`}
-                      >
-                        Close &amp; Wait in Background
-                      </button>
-                    </>
-                  )}
+      {approvedSuccessAcc && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto">
+            <div
+              className={`w-full max-w-sm rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
+                <span className="absolute inset-0 rounded-full bg-emerald-500/25 animate-ping" />
+                <div className="relative w-16 h-16 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-[0_0_30px_rgba(16,185,129,0.55)]">
+                  <Check className="w-9 h-9 stroke-[3]" />
                 </div>
               </div>
-            </ModalPortal>
-          );
-        })()}
+
+              <div>
+                <h3 className="text-lg font-black text-emerald-500">Tool Verified &amp; Online!</h3>
+                <p className={`text-xs mt-1 leading-relaxed ${mutedText}`}>
+                  Your payout tool has been approved and is now active for instant payouts.
+                </p>
+              </div>
+
+              <div className={`p-3.5 rounded-2xl border text-xs text-left space-y-1.5 ${subBox}`}>
+                <div className="flex justify-between gap-2">
+                  <span className={mutedText}>Tool</span>
+                  <span className="font-black">
+                    {approvedSuccessAcc.providerName || approvedSuccessAcc.bankName || approvedSuccessAcc.accountType}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className={mutedText}>ID / Account</span>
+                  <span className="font-mono font-black text-emerald-500">
+                    {approvedSuccessAcc.upiId || approvedSuccessAcc.accountNumber}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className={mutedText}>Status</span>
+                  <span className="font-black text-emerald-500 inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Online
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setApprovedSuccessAcc(null);
+                  setFilterTab('ALL');
+                  fetchAccounts();
+                }}
+                className={`w-full py-3.5 text-xs font-black bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/25 active:scale-95 transition-all ${
+                  isFamApp ? 'rounded-full' : 'rounded-2xl'
+                }`}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* PIN Verification Modal for Adding / Re-linking Tool */}
+      {showPinVerifyModal && (
+        <ModalPortal>
+          <div
+            onClick={() => setShowPinVerifyModal(false)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 ${themeTokens.accentIconBox}`}>
+                <Lock className="w-6 h-6" />
+              </div>
+
+              <h3 className="text-center font-black text-base">Enter Security PIN</h3>
+              <p className={`text-center text-xs mt-1 ${mutedText}`}>
+                Verify your 4-digit Security PIN to continue.
+              </p>
+
+              <form onSubmit={handleVerifyToolPin} className="space-y-4 mt-5" autoComplete="off">
+                <PinSlotInput
+                  label="4-Digit Security PIN"
+                  value={toolPinInput}
+                  onChange={setToolPinInput}
+                  enterKeyHint="done"
+                  autoFocus
+                  isFamApp={isFamApp}
+                  isDark={isDark}
+                  mutedText={mutedText}
+                />
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPinVerifyModal(false)}
+                    className={`flex-1 py-3 rounded-2xl font-bold text-xs ${themeTokens.secondaryBtn}`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={verifyingToolPin}
+                    className={`flex-1 py-3 rounded-2xl font-black text-xs active:scale-95 transition-all disabled:opacity-50 ${themeTokens.primaryBtn}`}
+                  >
+                    {verifyingToolPin ? 'Verifying...' : 'Continue'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* One-Time Security PIN Setup Modal (when user has no PIN yet) */}
+      <SecurityPinModal
+        isOpen={showPinSetupModal}
+        onClose={() => setShowPinSetupModal(false)}
+        onSuccess={() => {
+          setShowPinSetupModal(false);
+          setPinVerifiedForTool(true);
+          const action = pendingAction;
+          setPendingAction(null);
+          if (action?.kind === 'RELINK' && action.account) {
+            executeRelink(action.account);
+          } else {
+            openAddPageImmediate(action?.type || 'UPI', action?.providerId || '');
+          }
+        }}
+      />
+      {/* Bank Account Restriction Modal (Only for USD / USDT Sellers) */}
+      {showUsdOnlyModal && (
+        <ModalPortal>
+          <div
+            onClick={() => setShowUsdOnlyModal(false)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-xs rounded-3xl p-6 border shadow-2xl text-center space-y-4 animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center mx-auto">
+                <Lock className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-base font-black">Only for USD / USDT Sellers</h3>
+                <p className={`text-xs mt-1.5 leading-relaxed ${mutedText}`}>
+                  Bank account linking is only available for users who have deposited USDT. Without a USDT deposit, you can add <strong>Personal UPI</strong> or <strong>Business UPI</strong> only.
+                </p>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUsdOnlyModal(false);
+                    if (accountType === 'BANK') setAccountType('UPI');
+                  }}
+                  className={`flex-1 py-2.5 text-xs font-bold ${isFamApp ? 'rounded-full' : 'rounded-xl'} ${themeTokens.secondaryBtn}`}
+                >
+                  Use UPI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowUsdOnlyModal(false);
+                    navigate('/deposit');
+                  }}
+                  className={`flex-1 py-2.5 text-xs font-black active:scale-95 ${primaryBtn}`}
+                >
+                  Deposit USDT
+                </button>
+              </div>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
     </AppShell>
   );
 };

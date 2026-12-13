@@ -484,6 +484,14 @@ export const apiService = {
     });
   },
 
+  async relinkToolAccount(accountId, userId) {
+    return await safeFetchJson(`${BASE_URL}/tool/relink`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountId, userId }),
+    });
+  },
+
   async setPrimaryToolAccount(accountId, userId) {
     return await safeFetchJson(`${BASE_URL}/tool/set-primary`, {
       method: 'POST',

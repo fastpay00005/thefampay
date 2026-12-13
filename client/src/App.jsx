@@ -52,7 +52,6 @@ import { AdminSubAdminsPage } from './admin/pages/AdminSubAdminsPage';
 
 import { ToastNotification } from './components/common/ToastNotification';
 import { MaintenanceBarrier } from './components/common/MaintenanceBarrier';
-import { ProfileCompletionModal } from './components/common/ProfileCompletionModal';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { SplashScreen } from './components/common/SplashScreen';
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
@@ -99,7 +98,6 @@ export default function App() {
         <ThemeSync />
         <ScrollToTop />
         <ToastNotification />
-        <ProfileCompletionModal />
         <PwaInstallBanner />
         <MaintenanceBarrier>
           <Routes>

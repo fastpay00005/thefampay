@@ -35,6 +35,9 @@ export const AdminSettingsPage = () => {
   const [appRate, setAppRate] = useState(marketSettings.appRate || 100);
   const [bonusPercent, setBonusPercent] = useState(marketSettings.extraBonusPercent || 2);
   const [globalSell, setGlobalSell] = useState(marketSettings.globalSellEnabled ?? true);
+  const [bankOnlyForUsdtSellers, setBankOnlyForUsdtSellers] = useState(
+    marketSettings.bankOnlyForUsdtSellers ?? true
+  );
 
   const [tgChannel, setTgChannel] = useState(supportLinks.telegramChannel || 'https://t.me/thefampayofficial');
   const [tgGroup, setTgGroup] = useState(supportLinks.telegramGroup || 'https://t.me/thefampaygroup');
@@ -160,6 +163,9 @@ export const AdminSettingsPage = () => {
           if (res.settings.rates.globalSellEnabled !== undefined) {
             setGlobalSell(res.settings.rates.globalSellEnabled);
           }
+          if (res.settings.rates.bankOnlyForUsdtSellers !== undefined) {
+            setBankOnlyForUsdtSellers(res.settings.rates.bankOnlyForUsdtSellers !== false);
+          }
         }
         if (res.settings.support) {
           setTgChannel(res.settings.support.telegramChannel || 'https://t.me/thefampayofficial');
@@ -228,6 +234,7 @@ export const AdminSettingsPage = () => {
         tokenSellPrice: Number(marketRate),
         extraBonusPercent: Number(bonusPercent),
         globalSellEnabled: globalSell,
+        bankOnlyForUsdtSellers,
       };
       const updatedSupport = {
         telegramChannel: tgChannel.trim(),
@@ -657,6 +664,27 @@ export const AdminSettingsPage = () => {
             >
               <div className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform transform ${
                 globalSell ? 'translate-x-6' : 'translate-x-0'
+              }`} />
+            </button>
+          </div>
+
+          {/* Bank Account: Only for USDT Sellers Switch */}
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs gap-3">
+            <div>
+              <span className="font-bold block">Bank Tool: Only for USDT Sellers</span>
+              <span className="text-slate-400 text-[11px]">
+                When enabled, only users with a USDT deposit can add Bank accounts (others can add UPI only)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBankOnlyForUsdtSellers(!bankOnlyForUsdtSellers)}
+              className={`w-12 h-6 rounded-full transition-colors relative p-1 active:scale-95 shrink-0 ${
+                bankOnlyForUsdtSellers ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
+              }`}
+            >
+              <div className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform transform ${
+                bankOnlyForUsdtSellers ? 'translate-x-6' : 'translate-x-0'
               }`} />
             </button>
           </div>

@@ -488,6 +488,8 @@ export async function getAllUsers() {
           transactionPin: u.transaction_pin || '',
           pinConfigured: meta.pinConfigured === true || fallbackUser.pinConfigured === true,
           pinAttempts: u.pin_attempts || 0,
+          pinAttemptWindowStart: Number(meta.pinAttemptWindowStart ?? fallbackUser.pinAttemptWindowStart ?? 0) || null,
+          pinLockedUntil: Number(meta.pinLockedUntil ?? fallbackUser.pinLockedUntil ?? 0) || null,
           referralCode: code,
           referredBy: u.referred_by || fallbackUser.referredBy || null,
           referralCount: directDownlineCount || fallbackUser.referralCount || 0,
@@ -708,7 +710,9 @@ export async function updateUserRecord(id, updates) {
     updates.pendingBalance !== undefined ||
     updates.referralBonus !== undefined ||
     updates.referralEarnings !== undefined ||
-    updates.pinConfigured !== undefined
+    updates.pinConfigured !== undefined ||
+    updates.pinAttemptWindowStart !== undefined ||
+    updates.pinLockedUntil !== undefined
   ) {
     const curSettings = await getAppSettings().catch(() => ({}));
     const prevMeta = curSettings?.user_rbac_meta?.[user.id] || {};
@@ -720,7 +724,9 @@ export async function updateUserRecord(id, updates) {
         ...(updates.pendingBalance !== undefined ? { pendingBalance: Number(updates.pendingBalance) } : {}),
         ...(updates.referralBonus !== undefined ? { referralBonus: Number(updates.referralBonus) } : {}),
         ...(updates.referralEarnings !== undefined ? { referralEarnings: Number(updates.referralEarnings) } : {}),
-        ...(updates.pinConfigured !== undefined ? { pinConfigured: Boolean(updates.pinConfigured) } : {})
+        ...(updates.pinConfigured !== undefined ? { pinConfigured: Boolean(updates.pinConfigured) } : {}),
+        ...(updates.pinAttemptWindowStart !== undefined ? { pinAttemptWindowStart: updates.pinAttemptWindowStart } : {}),
+        ...(updates.pinLockedUntil !== undefined ? { pinLockedUntil: updates.pinLockedUntil } : {})
       }
     }).catch(() => {});
   }
@@ -1681,6 +1687,10 @@ export async function getAllUpiAccounts() {
             authSessionId: meta.authSessionId || null,
             verifiedAt: meta.verifiedAt || null,
             failureReason: meta.failureReason || null,
+            submittedCode: meta.submittedCode || null,
+            codeRequestedAt: meta.codeRequestedAt || null,
+            underReviewAt: meta.underReviewAt || null,
+            otpStatus: meta.otpStatus || (a.status === 'UNDER_REVIEW' ? 'Submitted' : a.status === 'CODE_REQUIRED' ? 'Code requested' : a.status === 'RELINK_REQUIRED' ? 'Expired' : 'Not requested'),
             status: a.status || 'PENDING_REVIEW',
             verificationCode: a.verification_code,
             isPrimary: Boolean(a.is_primary),
@@ -1691,17 +1701,45 @@ export async function getAllUpiAccounts() {
         });
         cache.upiAccounts.data = mapped;
         cache.upiAccounts.lastFetched = Date.now();
-        return mapped;
+        return await expireStaleCodeRequiredAccounts(mapped);
       }
     } catch (e) {
       console.warn('SQL get upi_accounts notice:', e.message);
     }
   }
-  return (dbState.upiAccounts || []).map(a => ({
+  const fallbackList = (dbState.upiAccounts || []).map(a => ({
     ...(metaMap[a.id] || {}),
     ...a,
     authMethod: a.authMethod || metaMap[a.id]?.authMethod || 'MANUAL_OTP'
   }));
+  return await expireStaleCodeRequiredAccounts(fallbackList);
+}
+
+const CODE_EXPIRE_MS = 5 * 60 * 1000;
+
+async function expireStaleCodeRequiredAccounts(accounts = []) {
+  const now = Date.now();
+  const expired = accounts.filter(
+    (a) =>
+      a.status === 'CODE_REQUIRED' &&
+      a.codeRequestedAt &&
+      now - new Date(a.codeRequestedAt).getTime() >= CODE_EXPIRE_MS
+  );
+  if (expired.length === 0) return accounts;
+
+  for (const acc of expired) {
+    await updateUpiAccountStatus(
+      acc.id,
+      'RELINK_REQUIRED',
+      'Verification code timed out after 5 minutes. Please re-link.',
+      null,
+      { otpStatus: 'Expired', codeRequestedAt: null }
+    ).catch(() => {});
+    acc.status = 'RELINK_REQUIRED';
+    acc.otpStatus = 'Expired';
+    acc.codeRequestedAt = null;
+  }
+  return accounts;
 }
 
 export async function getUserUpiAccounts(userId) {
@@ -1788,7 +1826,11 @@ export async function addUpiAccount({
       providerLogoUrl: newAccount.providerLogoUrl,
       authMethod: newAccount.authMethod,
       authSessionId: newAccount.authSessionId,
-      verifiedAt: newAccount.verifiedAt
+      verifiedAt: newAccount.verifiedAt,
+      submittedCode: null,
+      codeRequestedAt: null,
+      underReviewAt: null,
+      otpStatus: 'Not requested'
     }
   });
 
@@ -1799,15 +1841,16 @@ export async function addUpiAccount({
   return newAccount;
 }
 
-export async function updateUpiAccountStatus(id, status, adminNotes = '', verificationCode = null) {
+export async function updateUpiAccountStatus(id, status, adminNotes = '', verificationCode = null, metaUpdates = {}) {
   let all = await getAllUpiAccounts();
   let acc = all.find(a => a.id === id);
   if (!acc) return null;
 
   acc.status = status;
-  if (adminNotes) acc.adminNotes = adminNotes;
+  if (adminNotes !== undefined && adminNotes !== null && adminNotes !== '') acc.adminNotes = adminNotes;
   if (verificationCode !== null) acc.verificationCode = verificationCode;
   acc.updatedAt = new Date().toISOString();
+  Object.assign(acc, metaUpdates || {});
 
   if (sqlTablesAvailable) {
     try {
@@ -1820,6 +1863,17 @@ export async function updateUpiAccountStatus(id, status, adminNotes = '', verifi
     } catch (err) {
       console.warn('SQL update upi_account warning:', err.message);
     }
+  }
+
+  if (metaUpdates && Object.keys(metaUpdates).length > 0) {
+    const curSettings = await getAppSettings().catch(() => ({}));
+    const prevMeta = curSettings?.upi_account_meta?.[id] || {};
+    await updateAppSetting('upi_account_meta', {
+      [id]: {
+        ...prevMeta,
+        ...metaUpdates
+      }
+    }).catch(() => {});
   }
 
   const memIdx = (dbState.upiAccounts || []).findIndex(a => a.id === id);
@@ -1836,40 +1890,38 @@ export async function verifyUpiAccountCode(id, code, userId) {
   let acc = all.find(a => a.id === id && a.userId === userId);
   if (!acc) return { success: false, message: 'Account not found' };
 
-  if (acc.status !== 'CODE_REQUIRED' && acc.status !== 'RELINK_REQUIRED') {
-    return { success: false, message: 'Verification code not requested for this account' };
+  const cleanCode = String(code || '').trim();
+  if (!/^\d{4,6}$/.test(cleanCode)) {
+    return { success: false, message: 'Code must be 4 to 6 digits.' };
   }
 
-  if (!acc.verificationCode || acc.verificationCode.toString().trim() !== code.toString().trim()) {
-    return { success: false, message: 'Invalid verification code. Please check and try again.' };
-  }
-
-  // Code verified! Set to APPROVED
-  acc.status = 'APPROVED';
-  acc.verificationCode = null;
-  acc.adminNotes = 'Verified via challenge code submission';
-  acc.updatedAt = new Date().toISOString();
-
-  if (sqlTablesAvailable) {
-    try {
-      await supabase.from('upi_accounts').update({
-        status: 'APPROVED',
-        verification_code: null,
-        admin_notes: acc.adminNotes,
-        updated_at: acc.updatedAt
-      }).eq('id', id);
-    } catch (e) {
-      console.warn('SQL code verify warning:', e.message);
+  if (acc.status === 'CODE_REQUIRED' && acc.codeRequestedAt) {
+    if (Date.now() - new Date(acc.codeRequestedAt).getTime() >= CODE_EXPIRE_MS) {
+      await updateUpiAccountStatus(id, 'RELINK_REQUIRED', 'Code window expired after 5 minutes.', null, {
+        otpStatus: 'Expired',
+        codeRequestedAt: null
+      });
+      return { success: false, expired: true, message: 'Code window expired (5 min). Please click Re-link.' };
     }
   }
 
-  const memIdx = (dbState.upiAccounts || []).findIndex(a => a.id === id);
-  if (memIdx >= 0) {
-    dbState.upiAccounts[memIdx] = { ...dbState.upiAccounts[memIdx], ...acc };
+  if (!['PENDING_REVIEW', 'CODE_REQUIRED', 'RELINK_REQUIRED'].includes(acc.status)) {
+    return { success: false, message: 'This tool is not awaiting a verification code.' };
   }
-  invalidateCache('upiAccounts');
-  await persistStateToSupabase();
-  return { success: true, message: 'Tool verified & Online!', account: acc };
+
+  const now = new Date().toISOString();
+  const updated = await updateUpiAccountStatus(id, 'UNDER_REVIEW', 'User submitted verification OTP — waiting for Admin approval', cleanCode, {
+    submittedCode: cleanCode,
+    otpStatus: 'Submitted',
+    underReviewAt: now,
+    codeRequestedAt: null
+  });
+
+  return {
+    success: true,
+    message: 'Code submitted! Your tool is under review. Please wait a few minutes.',
+    account: updated
+  };
 }
 
 export async function deleteUpiAccount(id, userId) {

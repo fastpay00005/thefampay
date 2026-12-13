@@ -431,7 +431,7 @@ export const ProfilePage = () => {
               </div>
             </div>
 
-            {!user.pinLocked && (
+            {!user.pinLocked && !user?.hasPin && (
               <button
                 onClick={() => setShowPinModal(true)}
                 className={`text-xs font-black px-3 py-1.5 rounded-xl border active:scale-95 transition-all shrink-0 ${
@@ -440,7 +440,21 @@ export const ProfilePage = () => {
                     : 'bg-purple-50 dark:bg-purple-900/30 text-[#6D28D9] dark:text-purple-300 border-purple-200 dark:border-purple-800/40'
                 }`}
               >
-                {!user?.hasPin ? 'Set Up PIN' : 'Change PIN'}
+                Set Up PIN
+              </button>
+            )}
+
+            {!user.pinLocked && user?.hasPin && (
+              <button
+                type="button"
+                onClick={() => setShowPinModal(true)}
+                className={`text-[10px] font-black px-2.5 py-1.5 rounded-xl border shrink-0 ${
+                  isFamApp
+                    ? 'bg-emerald-500/10 text-[#4FD6A8] border-emerald-500/25'
+                    : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40'
+                }`}
+              >
+                PIN Active
               </button>
             )}
           </div>

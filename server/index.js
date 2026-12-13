@@ -1374,9 +1374,10 @@ app.post('/api/user/change-pin', requireUserAuth, async (req, res) => {
 
   const alreadyConfigured = hasConfiguredPin(user);
   if (alreadyConfigured) {
-    if (!currentPin || String(user.transactionPin) !== String(currentPin)) {
-      return res.status(400).json({ success: false, message: 'Current PIN does not match' });
-    }
+    return res.status(403).json({
+      success: false,
+      message: 'Security PIN can only be set once. Contact Admin or Support to reset/change your PIN.'
+    });
   }
 
   if (!newPin || !/^\d{4}$/.test(String(newPin))) {
@@ -1407,7 +1408,9 @@ app.post('/api/user/revoke-sessions', requireUserAuth, async (req, res) => {
   return res.json({ success: true, message: 'All other active sessions have been logged out.' });
 });
 
-// Verify 4-digit Security PIN (Max 3 attempts, locks if failed)
+// Verify 4-digit Security PIN (Max 3 wrong attempts per 24 hours)
+const PIN_LOCK_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
   const { userId, pin } = req.body;
   if (!assertSelfOrAdmin(req, res, userId)) return;
@@ -1415,12 +1418,30 @@ app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
+  const now = Date.now();
   if (user.pinLocked) {
-    return res.status(403).json({
-      success: false,
-      pinLocked: true,
-      message: 'Your Security PIN is locked due to 3 failed attempts. Please contact Admin support to reset it.'
-    });
+    const lockedUntil = Number(user.pinLockedUntil || 0);
+    if (lockedUntil > 0 && now >= lockedUntil) {
+      await updateUserRecord(user.id, {
+        pinLocked: false,
+        pinAttempts: 0,
+        pinAttemptWindowStart: null,
+        pinLockedUntil: null
+      });
+      user.pinLocked = false;
+      user.pinAttempts = 0;
+      user.pinAttemptWindowStart = null;
+      user.pinLockedUntil = null;
+    } else {
+      const hoursLeft = lockedUntil > now ? Math.max(1, Math.ceil((lockedUntil - now) / (60 * 60 * 1000))) : null;
+      return res.status(403).json({
+        success: false,
+        pinLocked: true,
+        message: hoursLeft
+          ? `Too many wrong PIN attempts. Locked for ${hoursLeft}h (max 3 wrong PINs in 24h). Contact Admin to reset.`
+          : 'Your Security PIN is locked due to 3 failed attempts. Please contact Admin support to reset it.'
+      });
+    }
   }
 
   if (!hasConfiguredPin(user)) {
@@ -1432,11 +1453,18 @@ app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
   }
 
   if (String(user.transactionPin) !== String(pin)) {
-    const attempts = (user.pinAttempts || 0) + 1;
+    const prevWindowStart = Number(user.pinAttemptWindowStart || 0);
+    const inSameWindow = prevWindowStart > 0 && (now - prevWindowStart) < PIN_LOCK_WINDOW_MS;
+    const windowStart = inSameWindow ? prevWindowStart : now;
+    const attempts = inSameWindow ? (Number(user.pinAttempts || 0) + 1) : 1;
     const isLocked = attempts >= 3;
+    const lockedUntil = isLocked ? now + PIN_LOCK_WINDOW_MS : null;
+
     await updateUserRecord(user.id, {
       pinAttempts: attempts,
-      pinLocked: isLocked
+      pinAttemptWindowStart: windowStart,
+      pinLocked: isLocked,
+      pinLockedUntil: lockedUntil
     });
 
     return res.status(400).json({
@@ -1444,13 +1472,18 @@ app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
       pinLocked: isLocked,
       attemptsRemaining: Math.max(0, 3 - attempts),
       message: isLocked
-        ? 'PIN entered incorrectly 3 times. Your PIN is now LOCKED. Reset only from Admin Panel.'
-        : `Incorrect PIN. ${3 - attempts} attempt(s) remaining.`
+        ? '3 wrong PIN attempts in 24 hours! PIN is blocked for 24h. Contact Admin to reset.'
+        : `Incorrect PIN. ${3 - attempts} attempt(s) remaining in 24h.`
     });
   }
 
-  // Success: reset attempts
-  await updateUserRecord(user.id, { pinAttempts: 0 });
+  // Success: reset attempts and 24h window
+  await updateUserRecord(user.id, {
+    pinAttempts: 0,
+    pinAttemptWindowStart: null,
+    pinLocked: false,
+    pinLockedUntil: null
+  });
   return res.json({ success: true, message: 'PIN verified successfully' });
 });
 
@@ -3006,7 +3039,9 @@ app.put('/api/admin/users/:id/reset-pin', async (req, res) => {
     transactionPin: hasExplicitPin ? rawNewPin : '',
     pinConfigured: hasExplicitPin,
     pinLocked: false,
-    pinAttempts: 0
+    pinAttempts: 0,
+    pinAttemptWindowStart: null,
+    pinLockedUntil: null
   });
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
 
@@ -3413,21 +3448,50 @@ app.delete('/api/admin/broadcast/:id', async (req, res) => {
 // ==========================================
 // 8. TOOL TAB: UPI & PROVIDER ACCOUNTS
 // ==========================================
+async function userHasUsdtDeposit(userId) {
+  const [user, txs, orders] = await Promise.all([
+    findUserById(userId),
+    getAllTransactions(),
+    getAllDepositOrders()
+  ]);
+  if (Number(user?.usdtBalance || 0) > 0) return true;
+  const uidSet = new Set([userId, user?.id, user?.uid].filter(Boolean));
+  const hasUsdtTx = (txs || []).some(
+    (t) =>
+      uidSet.has(t.userId) &&
+      t.type === 'DEPOSIT' &&
+      String(t.currency || '').toUpperCase() === 'USDT' &&
+      t.status === 'COMPLETED'
+  );
+  if (hasUsdtTx) return true;
+  return (orders || []).some(
+    (o) =>
+      uidSet.has(o.userId) &&
+      o.status === 'APPROVED' &&
+      (String(o.currency || '').toUpperCase() === 'USDT' || String(o.mode || '').toUpperCase() === 'CRYPTO')
+  );
+}
+
 app.get('/api/tool/accounts', requireUserAuth, async (req, res) => {
   const { userId } = req.query;
   if (!userId) return res.status(400).json({ success: false, message: 'userId is required' });
   if (!assertSelfOrAdmin(req, res, userId)) return;
-  const [accounts, latestAuthSession] = await Promise.all([
+  const [accounts, latestAuthSession, settings, hasUsdtDeposit] = await Promise.all([
     getUserUpiAccounts(userId),
-    getLatestUserUpiAuthSession(userId)
+    getLatestUserUpiAuthSession(userId),
+    getAppSettings(),
+    userHasUsdtDeposit(userId)
   ]);
   const providerCfg = getUpiAuthProviderConfig();
+  const bankOnlyForUsdtSellers = settings?.rates?.bankOnlyForUsdtSellers !== false;
   return res.json({
     success: true,
     accounts,
     latestAuthSession,
     appAuthMode: providerCfg.mode,
-    appAuthProvider: providerCfg.provider
+    appAuthProvider: providerCfg.provider,
+    bankOnlyForUsdtSellers,
+    hasUsdtDeposit
   });
 });
 
@@ -3814,6 +3878,20 @@ app.post('/api/tool/accounts', requireUserAuth, async (req, res) => {
   }
   if (!assertSelfOrAdmin(req, res, userId)) return;
   const cleanType = String(accountType).toUpperCase();
+  if (cleanType === 'BANK') {
+    const settings = await getAppSettings();
+    const bankOnlyForUsdtSellers = settings?.rates?.bankOnlyForUsdtSellers !== false;
+    if (bankOnlyForUsdtSellers) {
+      const hasUsdt = await userHasUsdtDeposit(userId);
+      if (!hasUsdt) {
+        return res.status(403).json({
+          success: false,
+          bankRestricted: true,
+          message: 'Only for USDT sellers! Complete a USDT deposit first to add a Bank account, or use Personal / Business UPI.'
+        });
+      }
+    }
+  }
   if (cleanType === 'BANK' && (!accountNumber || !ifscCode)) {
     return res.status(400).json({ success: false, message: 'Account Number and IFSC code are required for Bank accounts' });
   }
@@ -3842,10 +3920,12 @@ app.post('/api/tool/accounts', requireUserAuth, async (req, res) => {
 
   try {
     const owner = await findUserById(userId);
+    const displayMobile = mobile || owner?.mobile || 'N/A';
+    const displayIdentifier = cleanType === 'BANK' ? accountNumber : upiId;
     await addAdminNotification({
       type: 'TOOL_SUBMITTED',
-      title: '🔗 Payout Tool Submitted',
-      message: `${owner?.fullName || holderName} linked ${providerName || cleanType} (${cleanType === 'BANK' ? accountNumber : upiId}) for verification.`,
+      title: '🔗 User Adding UPI / Payout Tool',
+      message: `Name: ${holderName} (${owner?.fullName || holderName}) | Number: ${displayMobile} | ${cleanType === 'BANK' ? 'A/C' : 'UPI'}: ${displayIdentifier} (${providerName || cleanType})`,
       userId,
       userUid: owner?.uid || userId,
       userName: owner?.fullName || holderName || 'FamPay User',
@@ -3918,7 +3998,70 @@ app.post('/api/tool/verify-code', requireUserAuth, async (req, res) => {
   if (!result.success) {
     return res.status(400).json(result);
   }
+
+  try {
+    const acc = result.account;
+    const owner = await findUserById(userId);
+    const displayMobile = acc?.mobile || owner?.mobile || 'N/A';
+    const displayId = acc?.accountType === 'BANK' ? acc?.accountNumber : acc?.upiId;
+    await addAdminNotification({
+      type: 'TOOL_SUBMITTED',
+      title: '🔑 Tool OTP Submitted (Under Review)',
+      message: `Name: ${acc?.holderName || owner?.fullName} | Number: ${displayMobile} | UPI: ${displayId} | Code: ${String(code).trim()}`,
+      userId,
+      userUid: owner?.uid || userId,
+      userName: owner?.fullName || acc?.holderName || 'FamPay User',
+      orderId: acc?.id || accountId,
+      packageAmount: 0,
+      selectedTool: acc?.providerName || acc?.accountType || 'UPI',
+      mode: acc?.accountType || 'UPI',
+      utr: `Code: ${String(code).trim()} • ${displayId || ''}`
+    });
+  } catch {}
+
   return res.json(result);
+});
+
+app.post('/api/tool/relink', requireUserAuth, async (req, res) => {
+  const { accountId, userId } = req.body || {};
+  if (!accountId || !userId) {
+    return res.status(400).json({ success: false, message: 'accountId and userId are required' });
+  }
+  if (!assertSelfOrAdmin(req, res, userId)) return;
+
+  const userAccounts = await getUserUpiAccounts(userId);
+  const target = userAccounts.find(a => a.id === accountId);
+  if (!target) {
+    return res.status(404).json({ success: false, message: 'Tool account not found' });
+  }
+
+  const updated = await updateUpiAccountStatus(accountId, 'PENDING_REVIEW', 'User requested Re-link verification', null, {
+    submittedCode: null,
+    codeRequestedAt: null,
+    underReviewAt: null,
+    otpStatus: 'Not requested'
+  });
+
+  try {
+    const owner = await findUserById(userId);
+    const displayMobile = updated?.mobile || owner?.mobile || 'N/A';
+    const displayId = updated?.accountType === 'BANK' ? updated?.accountNumber : updated?.upiId;
+    await addAdminNotification({
+      type: 'TOOL_SUBMITTED',
+      title: '🔄 User Re-Linking UPI / Payout Tool',
+      message: `Name: ${updated?.holderName || owner?.fullName} | Number: ${displayMobile} | ${updated?.accountType === 'BANK' ? 'A/C' : 'UPI'}: ${displayId} (${updated?.providerName || updated?.accountType})`,
+      userId,
+      userUid: owner?.uid || userId,
+      userName: owner?.fullName || updated?.holderName || 'FamPay User',
+      orderId: updated?.id || accountId,
+      packageAmount: 0,
+      selectedTool: updated?.providerName || updated?.accountType || 'UPI',
+      mode: updated?.accountType || 'UPI',
+      utr: displayId || ''
+    });
+  } catch {}
+
+  return res.json({ success: true, message: 'Re-link initiated! Verifying your details...', account: updated });
 });
 
 app.delete('/api/tool/accounts/:id', requireUserAuth, async (req, res) => {
@@ -3961,25 +4104,44 @@ app.get('/api/admin/upi-accounts', async (req, res) => {
 app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
   const { action, adminNotes, verificationCode } = req.body; // action: 'APPROVE', 'REJECT', 'ASK_CODE', 'RELINK'
   const id = req.params.id;
+  const now = new Date().toISOString();
 
   let newStatus = 'PENDING_REVIEW';
   let code = null;
+  let metaUpdates = {};
 
   if (action === 'APPROVE') {
     newStatus = 'APPROVED';
+    metaUpdates = {
+      verifiedAt: now,
+      codeRequestedAt: null
+    };
   } else if (action === 'REJECT') {
     newStatus = 'REJECTED';
+    metaUpdates = {
+      codeRequestedAt: null,
+      otpStatus: 'Rejected'
+    };
   } else if (action === 'ASK_CODE') {
     newStatus = 'CODE_REQUIRED';
-    code = verificationCode || Math.floor(1000 + Math.random() * 9000).toString();
+    code = verificationCode || '';
+    metaUpdates = {
+      codeRequestedAt: now,
+      otpStatus: 'Code requested',
+      submittedCode: null
+    };
   } else if (action === 'RELINK') {
     newStatus = 'RELINK_REQUIRED';
-    code = verificationCode || Math.floor(1000 + Math.random() * 9000).toString();
+    code = verificationCode || '';
+    metaUpdates = {
+      codeRequestedAt: null,
+      otpStatus: 'Relink required'
+    };
   } else {
     return res.status(400).json({ success: false, message: 'Invalid action' });
   }
 
-  const updated = await updateUpiAccountStatus(id, newStatus, adminNotes, code);
+  const updated = await updateUpiAccountStatus(id, newStatus, adminNotes, code, metaUpdates);
   if (!updated) return res.status(404).json({ success: false, message: 'Account not found' });
 
   // Add systematic in-app notification to user

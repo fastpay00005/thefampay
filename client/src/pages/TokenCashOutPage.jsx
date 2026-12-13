@@ -1,6 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
+import { ModalPortal } from '../components/common/ModalPortal';
+import { SecurityPinModal } from '../components/common/SecurityPinModal';
+import { PinSlotInput } from '../components/common/PinSlotInput';
+import { apiService } from '../services/apiService';
 import { computeWalletBreakdown } from '../utils/balanceUtils';
 import {
   Copy,
@@ -8,6 +12,8 @@ import {
   Wallet,
   Clock,
   ReceiptText,
+  Lock,
+  ShieldCheck,
 } from 'lucide-react';
 
 const STATUS_TABS = ['Pending', 'Submitted', 'Success', 'Timeout', 'All'];
@@ -26,9 +32,64 @@ function formatOrderTimestamp(raw) {
 }
 
 export const TokenCashOutPage = () => {
-  const { user, portfolio, transactions, sellRequests, isDark, isFamApp, themeTokens, showToast } = useApp();
+  const { user, portfolio, transactions, sellRequests, refreshUserData, isDark, isFamApp, themeTokens, showToast } = useApp();
   const [statusFilter, setStatusFilter] = useState('All');
   const [copiedId, setCopiedId] = useState('');
+
+  // Security PIN Gate for Selling ON
+  const [pinVerified, setPinVerified] = useState(false);
+  const [showPinSetupModal, setShowPinSetupModal] = useState(false);
+  const [showPinVerifyModal, setShowPinVerifyModal] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [verifyingPin, setVerifyingPin] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id || pinVerified) return;
+    if (user?.pinLocked) {
+      setShowPinVerifyModal(false);
+      setShowPinSetupModal(false);
+      return;
+    }
+    if (!user?.hasPin) {
+      setShowPinSetupModal(true);
+      setShowPinVerifyModal(false);
+    } else {
+      setPinInput('');
+      setShowPinVerifyModal(true);
+      setShowPinSetupModal(false);
+    }
+  }, [user?.id, user?.hasPin, user?.pinLocked, pinVerified]);
+
+  const handleVerifySellPin = async (e) => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(pinInput)) {
+      showToast('Please enter your 4-digit Security PIN!', 'error');
+      return;
+    }
+    setVerifyingPin(true);
+    try {
+      const res = await apiService.verifyPin(user.id, pinInput);
+      if (res?.success) {
+        setShowPinVerifyModal(false);
+        setPinInput('');
+        setPinVerified(true);
+      } else if (res?.needsPinSetup) {
+        setShowPinVerifyModal(false);
+        setShowPinSetupModal(true);
+      } else {
+        showToast(res?.message || 'Incorrect Security PIN!', 'error');
+        setPinInput('');
+        if (res?.pinLocked) {
+          setShowPinVerifyModal(false);
+          if (refreshUserData) refreshUserData(user.id).catch(() => {});
+        }
+      }
+    } catch {
+      showToast('Network error verifying PIN. Try again.', 'error');
+    } finally {
+      setVerifyingPin(false);
+    }
+  };
 
   const {
     spendableBalance,
@@ -85,6 +146,43 @@ export const TokenCashOutPage = () => {
 
   return (
     <AppShell title="Sell Orders">
+      {!pinVerified ? (
+        <div className="px-4 py-10 max-w-sm mx-auto animate-fade-up">
+          <div className={`p-6 rounded-3xl border text-center space-y-4 ${themeTokens.card}`}>
+            <div className={`w-14 h-14 rounded-2xl mx-auto flex items-center justify-center border ${themeTokens.accentIconBox}`}>
+              <Lock className="w-7 h-7" />
+            </div>
+            <div>
+              <h3 className="text-base font-black">
+                {user?.pinLocked
+                  ? 'Security PIN Locked'
+                  : !user?.hasPin
+                  ? 'Set Security PIN Required'
+                  : 'Security PIN Required'}
+              </h3>
+              <p className={`text-xs mt-1 leading-relaxed ${themeTokens.mutedText}`}>
+                {user?.pinLocked
+                  ? 'Your PIN is locked due to 3 wrong attempts in 24 hours. Contact Admin to reset.'
+                  : !user?.hasPin
+                  ? 'Set up your 4-digit Security PIN first to access Selling ON.'
+                  : 'Enter your 4-digit Security PIN to access Selling ON.'}
+              </p>
+            </div>
+            {!user?.pinLocked && (
+              <button
+                type="button"
+                onClick={() => (!user?.hasPin ? setShowPinSetupModal(true) : setShowPinVerifyModal(true))}
+                className={`w-full py-3 font-black text-xs active:scale-95 transition-all flex items-center justify-center gap-1.5 ${
+                  isFamApp ? 'rounded-full' : 'rounded-2xl'
+                } ${themeTokens.primaryBtn}`}
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{!user?.hasPin ? 'Set Up PIN' : 'Enter Security PIN'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="px-4 py-4 space-y-4 max-w-lg mx-auto animate-fade-up">
 
         {/* 1. Balance Summary Banner: Available Balance vs In Transaction Total */}
@@ -277,6 +375,71 @@ export const TokenCashOutPage = () => {
           </div>
         )}
       </div>
+      )}
+
+      {/* PIN Verification Modal for Selling ON */}
+      {showPinVerifyModal && (
+        <ModalPortal>
+          <div
+            onClick={() => setShowPinVerifyModal(false)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-xs max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl p-6 border shadow-2xl animate-modal-pop ${themeTokens.modalBg}`}
+            >
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 ${themeTokens.accentIconBox}`}>
+                <Lock className="w-6 h-6" />
+              </div>
+
+              <h3 className="text-center font-black text-base">Enter Security PIN</h3>
+              <p className={`text-center text-xs mt-1 ${themeTokens.mutedText}`}>
+                Verify your 4-digit Security PIN to open Selling ON.
+              </p>
+
+              <form onSubmit={handleVerifySellPin} className="space-y-4 mt-5" autoComplete="off">
+                <PinSlotInput
+                  label="4-Digit Security PIN"
+                  value={pinInput}
+                  onChange={setPinInput}
+                  enterKeyHint="done"
+                  autoFocus
+                  isFamApp={isFamApp}
+                  isDark={isDark}
+                  mutedText={themeTokens.mutedText}
+                />
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowPinVerifyModal(false)}
+                    className={`flex-1 py-3 rounded-2xl font-bold text-xs ${themeTokens.secondaryBtn}`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={verifyingPin}
+                    className={`flex-1 py-3 rounded-2xl font-black text-xs active:scale-95 disabled:opacity-50 ${themeTokens.primaryBtn}`}
+                  >
+                    {verifyingPin ? 'Verifying...' : 'Unlock'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* One-Time Security PIN Setup Modal (when user has no PIN yet) */}
+      <SecurityPinModal
+        isOpen={showPinSetupModal}
+        onClose={() => setShowPinSetupModal(false)}
+        onSuccess={() => {
+          setShowPinSetupModal(false);
+          setPinVerified(true);
+        }}
+      />
     </AppShell>
   );
 };

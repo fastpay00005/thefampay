@@ -40,7 +40,7 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || user?.pinLocked) return undefined;
+    if (!isOpen || user?.pinLocked || !isSetupMode) return undefined;
     const timer = setTimeout(() => {
       const active = document.activeElement;
       const alreadyFocused =
@@ -49,7 +49,7 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
           active === newPinRef.current ||
           active === confirmPinRef.current);
       if (!alreadyFocused) {
-        focusPinInput(isSetupMode ? newPinRef : currentPinRef);
+        focusPinInput(newPinRef);
       }
     }, 30);
     return () => clearTimeout(timer);
@@ -156,18 +156,22 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
 
         <div className="text-center">
           <h3 className="text-base font-black">
-            {user?.pinLocked ? 'Security PIN Locked' : isSetupMode ? 'Set Up Security PIN' : 'Change Security PIN'}
+            {user?.pinLocked
+              ? 'Security PIN Locked'
+              : isSetupMode
+              ? 'Set Up Security PIN'
+              : 'Security PIN Active'}
           </h3>
           <p className={`text-xs mt-1 leading-snug ${themeTokens.mutedText}`}>
             {user?.pinLocked
               ? 'Your 4-digit PIN is locked due to failed attempts. Contact Support or Admin to reset it.'
               : isSetupMode
-              ? 'Create your own 4-digit Security PIN to authorize withdrawals & payouts.'
-              : 'Enter your current 4-digit PIN and choose your new Security PIN.'}
+              ? 'Create your own 4-digit Security PIN (one-time setup) to authorize tools, withdrawals & payouts.'
+              : 'Your 4-digit Security PIN is already set. For security, users can only set a PIN once — only Admin can reset or change it from the Admin Panel.'}
           </p>
         </div>
 
-        {user?.pinLocked ? (
+        {user?.pinLocked || !isSetupMode ? (
           <button
             type="button"
             onClick={onClose}
@@ -177,30 +181,14 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
           </button>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5" autoComplete="off">
-            {!isSetupMode && (
-              <PinSlotInput
-                ref={currentPinRef}
-                label="Current 4-Digit PIN"
-                value={currentPin}
-                onChange={setCurrentPin}
-                onComplete={() => focusPinInput(newPinRef)}
-                enterKeyHint="next"
-                autoFocus
-                isFamApp={isFamApp}
-                isDark={isDark}
-                mutedText={themeTokens.mutedText}
-              />
-            )}
-
             <PinSlotInput
               ref={newPinRef}
-              label={isSetupMode ? 'Choose 4-Digit PIN' : 'New 4-Digit PIN'}
+              label="Choose 4-Digit PIN"
               value={newPin}
               onChange={setNewPin}
               onComplete={() => focusPinInput(confirmPinRef)}
-              onBackspaceEmpty={!isSetupMode ? () => focusPinInput(currentPinRef) : undefined}
               enterKeyHint="next"
-              autoFocus={isSetupMode}
+              autoFocus
               isFamApp={isFamApp}
               isDark={isDark}
               mutedText={themeTokens.mutedText}
@@ -218,12 +206,6 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
               mutedText={themeTokens.mutedText}
             />
 
-            {!isSetupMode && (
-              <p className={`text-[10px] text-center leading-tight ${themeTokens.mutedText}`}>
-                Forgot your current PIN? Ask Support / Admin to reset PIN.
-              </p>
-            )}
-
             <div className="flex gap-2 pt-1">
               <button
                 type="button"
@@ -240,7 +222,7 @@ export const SecurityPinModal = ({ isOpen, onClose, onSuccess }) => {
                 } ${themeTokens.primaryBtn}`}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{savingPin ? 'Saving...' : isSetupMode ? 'Set PIN' : 'Save PIN'}</span>
+                <span>{savingPin ? 'Saving...' : 'Set PIN'}</span>
               </button>
             </div>
           </form>
