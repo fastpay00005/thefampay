@@ -29,7 +29,8 @@ import {
   Send,
   Zap,
   IndianRupee,
-  AlertTriangle
+  AlertTriangle,
+  Loader2
 } from 'lucide-react';
 
 export const DepositPage = () => {
@@ -1092,7 +1093,7 @@ export const DepositPage = () => {
                                 setActiveOrder(res.order);
                                 setUsdtAmount('');
                                 showToast(res.message || 'USDT order created!', 'success');
-                                loadData();
+                                loadDepositData();
                               } else {
                                 showToast(res?.message || 'Unable to create USDT deposit order.', 'error');
                               }
