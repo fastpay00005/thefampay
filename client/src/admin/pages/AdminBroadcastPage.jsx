@@ -182,18 +182,22 @@ export const AdminBroadcastPage = () => {
     : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-blue-500';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <AdminTabBar group="alerts" />
       
       {/* Header */}
-      <div>
-        <h2 className="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
-          <Bell className="w-5 h-5 text-blue-500" />
-          <span>Targeted Broadcast & Push Notifications</span>
-        </h2>
-        <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-          Dispatch real-time announcements, promotional reward alerts, or direct messages to specific members
-        </p>
+      <div className="flex items-start gap-3">
+        <div className="w-9 h-9 rounded-xl bg-blue-500/12 border border-blue-500/25 flex items-center justify-center shrink-0 mt-0.5">
+          <Bell className="w-4 h-4 text-blue-500" />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-base sm:text-xl font-black tracking-tight leading-snug">
+            Targeted Broadcast &amp; Push Notifications
+          </h2>
+          <p className={`text-xs mt-0.5 leading-relaxed ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            Dispatch real-time announcements, promotional reward alerts, or direct messages to specific members
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -203,28 +207,28 @@ export const AdminBroadcastPage = () => {
           
           {/* Quick Preset Templates Bar */}
           <div className={`p-4 rounded-2xl border space-y-2.5 ${cardStyle}`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 <span>Quick Message Templates</span>
               </span>
-              <span className="text-[10px] text-slate-400">1-Click Auto-Fill</span>
+              <span className="text-[10px] font-semibold text-slate-400 shrink-0">1-Click Fill</span>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
               {templates.map(tpl => (
                 <button
                   key={tpl.id}
                   type="button"
                   onClick={() => applyTemplate(tpl)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-2 sm:py-1.5 rounded-xl text-[11.5px] font-bold border transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer truncate ${
                     isDark 
                       ? 'bg-slate-800/80 border-slate-700 hover:border-blue-500 text-slate-200 hover:text-white' 
                       : 'bg-slate-100 border-slate-200 hover:border-blue-400 text-slate-700 hover:text-slate-900 shadow-2xs'
                   }`}
                 >
-                  <span>{tpl.icon}</span>
-                  <span>{tpl.name}</span>
+                  <span className="shrink-0">{tpl.icon}</span>
+                  <span className="truncate">{tpl.name}</span>
                 </button>
               ))}
             </div>

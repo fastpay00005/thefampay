@@ -4064,10 +4064,14 @@ app.post('/api/tool/relink', requireUserAuth, async (req, res) => {
     return res.status(404).json({ success: false, message: 'Tool account not found' });
   }
 
+  const nowIso = new Date().toISOString();
   const updated = await updateUpiAccountStatus(accountId, 'PENDING_REVIEW', 'User requested Re-link verification', null, {
+    verificationCode: null,
     submittedCode: null,
     codeRequestedAt: null,
     underReviewAt: null,
+    verifiedAt: null,
+    lastActiveAt: nowIso,
     otpStatus: 'Not requested'
   });
 
@@ -4175,8 +4179,11 @@ app.post('/api/admin/upi-accounts/:id/action', async (req, res) => {
     };
   } else if (action === 'RELINK') {
     newStatus = 'RELINK_REQUIRED';
-    code = verificationCode || '';
+    code = '';
     metaUpdates = {
+      verificationCode: null,
+      submittedCode: null,
+      underReviewAt: null,
       codeRequestedAt: null,
       otpStatus: 'Relink required'
     };

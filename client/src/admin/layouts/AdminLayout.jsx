@@ -1036,18 +1036,28 @@ export const AdminLayout = ({ children }) => {
 
       {/* Live Push Notification Toast */}
       {livePushToast && (
-        <div className="fixed top-5 right-5 z-[60] max-w-sm w-full animate-fade-up">
-          <div className={`p-4 rounded-2xl border shadow-2xl backdrop-blur-md flex items-start gap-3 ${
-            isDark ? 'bg-[#111C44]/95 border-blue-500/40 text-white' : 'bg-white/95 border-blue-200 text-slate-900'
+        <div className="fixed top-16 left-3 right-3 sm:top-5 sm:left-auto sm:right-5 sm:w-96 z-[60] animate-fade-up">
+          <div className={`p-3.5 sm:p-4 rounded-2xl border shadow-2xl backdrop-blur-md flex items-start gap-3 ${
+            isDark ? 'bg-[#111C44]/95 border-blue-500/40 text-white' : 'bg-white/95 border-slate-200 text-slate-900'
           }`}>
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
               livePushToast.type === 'ORDER_PICKED' ? 'bg-amber-500/20 text-amber-500' : 'bg-emerald-500/20 text-emerald-500'
             }`}>
-              <Bell className="w-5 h-5 animate-bounce" />
+              <Bell className="w-4 h-4 animate-bounce" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-black tracking-tight">{livePushToast.title}</p>
-              <p className="text-[11px] opacity-80 mt-0.5 leading-snug">{livePushToast.message}</p>
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-black tracking-tight leading-snug">{livePushToast.title}</p>
+                <button
+                  type="button"
+                  onClick={() => setLivePushToast(null)}
+                  className="p-0.5 rounded-lg opacity-50 hover:opacity-100 shrink-0"
+                  aria-label="Close alert"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <p className="text-[11px] opacity-80 mt-0.5 leading-snug break-words">{livePushToast.message}</p>
               <div className="flex items-center gap-2 mt-2.5">
                 <button
                   type="button"

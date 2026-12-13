@@ -292,7 +292,7 @@ export const AdminUpiReviewPage = () => {
                   : acc.upiId;
               const upiNumber = acc.mobile || acc.userMobile || '—';
               const userIdLabel = acc.userUid || acc.userId || '—';
-              const displayOtp = acc.submittedCode || acc.verificationCode || '';
+              const displayOtp = acc.submittedCode ? String(acc.submittedCode).trim() : '';
               const otpStatusLabel =
                 acc.otpStatus ||
                 (acc.status === 'UNDER_REVIEW'
@@ -455,9 +455,9 @@ export const AdminUpiReviewPage = () => {
                 <p className="text-xs text-slate-400 mt-1">
                   This will mark <strong className="font-mono">{approveTarget.upiId || approveTarget.accountNumber}</strong> ({approveTarget.holderName}) as <strong>Online</strong>.
                 </p>
-                {(approveTarget.submittedCode || approveTarget.verificationCode) && (
+                {approveTarget.submittedCode && (
                   <p className="mt-2 inline-block px-3 py-1 rounded-lg bg-purple-500/15 text-purple-400 font-mono font-black text-xs">
-                    Submitted OTP: {approveTarget.submittedCode || approveTarget.verificationCode}
+                    Submitted OTP: {approveTarget.submittedCode}
                   </p>
                 )}
               </div>

@@ -2002,6 +2002,9 @@ export async function updateUpiAccountStatus(id, status, adminNotes = '', verifi
   if (verificationCode !== null) acc.verificationCode = verificationCode;
   acc.updatedAt = new Date().toISOString();
   Object.assign(acc, metaUpdates || {});
+  if (metaUpdates && Object.prototype.hasOwnProperty.call(metaUpdates, 'verificationCode')) {
+    acc.verificationCode = metaUpdates.verificationCode;
+  }
 
   if (sqlTablesAvailable) {
     try {
