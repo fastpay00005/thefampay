@@ -483,7 +483,9 @@ export async function getAllUsers() {
           fundLocked: Boolean(u.fund_locked),
           sellAllowed: u.sell_allowed !== false,
           accountPaused: isPaused,
-          depositAllowed: u.deposit_allowed !== undefined ? (u.deposit_allowed !== false) : true,
+          depositAllowed: meta.depositAllowed !== undefined ? Boolean(meta.depositAllowed) : (u.deposit_allowed !== undefined ? (u.deposit_allowed !== false) : true),
+          autoSellEnabled: Boolean(meta.autoSellEnabled ?? fallbackUser.autoSellEnabled),
+          autoSellUpdatedAt: meta.autoSellUpdatedAt || fallbackUser.autoSellUpdatedAt || null,
           pinLocked: Boolean(u.pin_locked),
           transactionPin: u.transaction_pin || '',
           pinConfigured: meta.pinConfigured === true || fallbackUser.pinConfigured === true,
@@ -717,7 +719,10 @@ export async function updateUserRecord(id, updates) {
     updates.referralEarnings !== undefined ||
     updates.pinConfigured !== undefined ||
     updates.pinAttemptWindowStart !== undefined ||
-    updates.pinLockedUntil !== undefined
+    updates.pinLockedUntil !== undefined ||
+    updates.autoSellEnabled !== undefined ||
+    updates.autoSellUpdatedAt !== undefined ||
+    updates.depositAllowed !== undefined
   ) {
     const curSettings = await getAppSettings().catch(() => ({}));
     const prevMeta = curSettings?.user_rbac_meta?.[user.id] || {};
@@ -731,7 +736,10 @@ export async function updateUserRecord(id, updates) {
         ...(updates.referralEarnings !== undefined ? { referralEarnings: Number(updates.referralEarnings) } : {}),
         ...(updates.pinConfigured !== undefined ? { pinConfigured: Boolean(updates.pinConfigured) } : {}),
         ...(updates.pinAttemptWindowStart !== undefined ? { pinAttemptWindowStart: updates.pinAttemptWindowStart } : {}),
-        ...(updates.pinLockedUntil !== undefined ? { pinLockedUntil: updates.pinLockedUntil } : {})
+        ...(updates.pinLockedUntil !== undefined ? { pinLockedUntil: updates.pinLockedUntil } : {}),
+        ...(updates.autoSellEnabled !== undefined ? { autoSellEnabled: Boolean(updates.autoSellEnabled) } : {}),
+        ...(updates.autoSellUpdatedAt !== undefined ? { autoSellUpdatedAt: updates.autoSellUpdatedAt } : {}),
+        ...(updates.depositAllowed !== undefined ? { depositAllowed: Boolean(updates.depositAllowed) } : {})
       }
     }).catch(() => {});
   }
