@@ -195,8 +195,12 @@ let dbState = {
     support: {
       telegramGroup: 'https://t.me/thefampayofficial',
       telegramChannel: 'https://t.me/thefampaychannel',
-      whatsapp: '+91 98765 43210',
-      email: 'fastpay00005@gmail.com'
+      whatsapp: 'https://wa.me/919876543210',
+      email: 'fastpay00005@gmail.com',
+      supportEmail: 'fastpay00005@gmail.com',
+      telegramEnabled: true,
+      whatsappEnabled: true,
+      emailEnabled: true
     },
     spin: {
       enabled: true,

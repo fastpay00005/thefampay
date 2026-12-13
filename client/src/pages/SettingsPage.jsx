@@ -8,7 +8,7 @@ import { apiService } from '../services/apiService';
 import { 
   Sun, Moon, Smartphone, ShieldCheck, FileText, ChevronRight,
   LogOut, Check, MessageCircle, AlertCircle, Laptop,
-  HelpCircle, ExternalLink, X, Flame, Sparkles, User, Settings, KeyRound
+  HelpCircle, ExternalLink, X, Flame, Sparkles, User, Settings, KeyRound, Mail
 } from 'lucide-react';
 import { TelegramLogo, WhatsAppLogo } from '../components/common/BrandIcons';
 
@@ -118,9 +118,9 @@ export const SettingsPage = () => {
                 {isFamApp ? <Flame className="w-4 h-4" /> : isDark ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </div>
               <div>
-                <h4 className="text-xs font-black">Appearance &amp; Theme</h4>
+                <h4 className="text-xs font-black">App Theme</h4>
                 <p className={`text-[10px] ${isFamApp ? 'text-[#A6A6A6]' : isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {isFamApp ? 'Platform theme configured by System' : 'Customize your visual experience'}
+                  {isFamApp ? 'Official FamPay dark & gold look' : 'Choose your preferred display mode'}
                 </p>
               </div>
             </div>
@@ -132,7 +132,7 @@ export const SettingsPage = () => {
                 ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
                 : 'bg-purple-50 text-purple-700 border border-purple-200'
             }`}>
-              {isFamApp ? 'FamApp Official' : isDark ? 'Dark Mode' : 'Light Mode'}
+              {isFamApp ? 'Official' : isDark ? 'Dark Mode' : 'Light Mode'}
             </span>
           </div>
 
@@ -184,9 +184,9 @@ export const SettingsPage = () => {
                 f
               </div>
               <div className="min-w-0">
-                <span className="text-xs font-black text-white block">FamApp Official Theme Active</span>
+                <span className="text-xs font-black text-white block">FamApp Official Theme</span>
                 <span className="text-[10px] text-[#A6A6A6] block">
-                  Obsidian &amp; Amber-Gold interface enabled globally on this platform.
+                  Signature dark &amp; gold experience is active on your account.
                 </span>
               </div>
             </div>
@@ -346,9 +346,10 @@ export const SettingsPage = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {supportLinks?.telegramEnabled !== false && (
             <a
-              href={supportLinks?.telegramChannel || 'https://t.me/thefampay'}
+              href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampay'}
               target="_blank"
               rel="noreferrer"
               className={`p-3 rounded-2xl border flex items-center gap-2 text-xs font-bold transition-all ${
@@ -361,7 +362,9 @@ export const SettingsPage = () => {
                 <span className="text-[9px] opacity-70 block mt-0.5">Official News</span>
               </div>
             </a>
+            )}
 
+            {supportLinks?.whatsappEnabled !== false && (
             <a
               href={supportLinks?.whatsappSupport || supportLinks?.whatsapp || 'https://wa.me/919999999999'}
               target="_blank"
@@ -376,6 +379,24 @@ export const SettingsPage = () => {
                 <span className="text-[9px] opacity-70 block mt-0.5">24/7 Support</span>
               </div>
             </a>
+            )}
+
+            {supportLinks?.emailEnabled !== false && (supportLinks?.supportEmail || supportLinks?.email) && (
+            <a
+              href={`mailto:${supportLinks.supportEmail || supportLinks.email}`}
+              className={`sm:col-span-2 p-3 rounded-2xl border flex items-center gap-2.5 text-xs font-bold transition-all ${
+                isDark ? 'bg-amber-950/30 border-amber-800/40 text-amber-400' : 'bg-amber-50 border-amber-200 text-amber-800'
+              }`}
+            >
+              <div className="w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0">
+                <Mail className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0">
+                <span className="block font-black leading-tight truncate">{supportLinks.supportEmail || supportLinks.email}</span>
+                <span className="text-[9px] opacity-70 block mt-0.5">Email Support</span>
+              </div>
+            </a>
+            )}
           </div>
         </div>
 

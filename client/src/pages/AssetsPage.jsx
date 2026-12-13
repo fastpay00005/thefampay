@@ -382,6 +382,7 @@ export const AssetsPage = () => {
                 <p className="text-[10px] text-slate-400">24/7 dedicated support &amp; live updates</p>
               </div>
             </div>
+            {supportLinks?.telegramEnabled !== false && (
             <a
               href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampayofficial'}
               target="_blank"
@@ -392,6 +393,7 @@ export const AssetsPage = () => {
             >
               Join <ExternalLink className="w-3 h-3" />
             </a>
+            )}
           </div>
         </div>
 

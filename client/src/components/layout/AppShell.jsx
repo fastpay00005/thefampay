@@ -6,7 +6,7 @@ import { WarningModal } from '../common/WarningModal';
 import { ModalPortal } from '../common/ModalPortal';
 import { TelegramLogo, WhatsAppLogo, FamBirdLogo } from '../common/BrandIcons';
 import { 
-  Bell, ArrowLeft, Coins, Headphones, X, ExternalLink,
+  Bell, ArrowLeft, Coins, Headphones, X, ExternalLink, Mail,
   ChevronRight, Crown, Home, ArrowDownLeft, Wrench, Users, Wallet
 } from 'lucide-react';
 
@@ -263,6 +263,7 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
 
               <div className="space-y-2.5 pt-1">
                 {/* Telegram Channel */}
+                {supportLinks?.telegramEnabled !== false && (
                 <a
                   href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampayofficial'}
                   target="_blank"
@@ -276,8 +277,10 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   </div>
                   <ExternalLink className="w-3.5 h-3.5 opacity-80" />
                 </a>
+                )}
 
                 {/* WhatsApp Support */}
+                {supportLinks?.whatsappEnabled !== false && (
                 <a
                   href={supportLinks?.whatsappSupport || supportLinks?.whatsapp || 'https://wa.me/919876543210'}
                   target="_blank"
@@ -291,6 +294,30 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                   </div>
                   <ExternalLink className="w-3.5 h-3.5 opacity-80" />
                 </a>
+                )}
+
+                {/* Email Support */}
+                {supportLinks?.emailEnabled !== false && (supportLinks?.supportEmail || supportLinks?.email) && (
+                <a
+                  href={`mailto:${supportLinks.supportEmail || supportLinks.email}`}
+                  onClick={() => setShowSupportModal(false)}
+                  className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-black text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center justify-between"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-5 h-5 rounded-full bg-black/15 flex items-center justify-center shrink-0">
+                      <Mail className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="truncate">{supportLinks.supportEmail || supportLinks.email}</span>
+                  </div>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-80 shrink-0" />
+                </a>
+                )}
+
+                {supportLinks?.telegramEnabled === false && supportLinks?.whatsappEnabled === false && supportLinks?.emailEnabled === false && (
+                  <p className="text-xs text-slate-400 py-2">
+                    Support channels are currently paused by administration.
+                  </p>
+                )}
               </div>
 
               <p className="text-[10px] text-slate-500 pt-1">

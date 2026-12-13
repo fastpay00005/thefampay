@@ -1135,7 +1135,7 @@ export const DepositPage = () => {
               </div>
 
               <div
-                className={`p-3.5 rounded-2xl border text-xs space-y-2 leading-relaxed ${
+                className={`p-3.5 rounded-2xl border text-xs space-y-2.5 leading-relaxed ${
                   isDark ? 'bg-rose-500/10 border-rose-500/25 text-slate-200' : 'bg-rose-50 border-rose-200 text-slate-800'
                 }`}
               >
@@ -1145,6 +1145,24 @@ export const DepositPage = () => {
                 <p className="font-bold border-t border-rose-500/20 pt-2">
                   यदि आपने पेमेंट कर दिया है तो ऑर्डर कैंसल न करें! दिन में केवल 3 बार ही ऑर्डर कैंसल किए जा सकते हैं।
                 </p>
+              </div>
+
+              <div
+                className={`p-3 rounded-2xl border text-[11.5px] leading-snug flex items-start gap-2.5 ${
+                  isDark
+                    ? 'bg-amber-500/12 border-amber-500/35 text-amber-200'
+                    : 'bg-amber-50 border-amber-300 text-amber-900'
+                }`}
+              >
+                <span className="text-base leading-none shrink-0 mt-0.5">⚠️</span>
+                <div className="space-y-1">
+                  <p className="font-black">
+                    If you cancel multiple orders without any reason, your account may be blocked soon.
+                  </p>
+                  <p className="font-semibold opacity-90 text-[11px]">
+                    बिना किसी कारण बार-बार ऑर्डर कैंसल करने पर आपका अकाउंट ब्लॉक हो सकता है।
+                  </p>
+                </div>
               </div>
 
               <div className="flex gap-2.5 pt-1">

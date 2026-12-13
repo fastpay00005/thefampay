@@ -43,6 +43,10 @@ export const AdminSettingsPage = () => {
   const [tgChannel, setTgChannel] = useState(supportLinks.telegramChannel || 'https://t.me/thefampayofficial');
   const [tgGroup, setTgGroup] = useState(supportLinks.telegramGroup || 'https://t.me/thefampaygroup');
   const [waSupport, setWaSupport] = useState(supportLinks.whatsappSupport || 'https://wa.me/919999988888');
+  const [supportEmail, setSupportEmail] = useState(supportLinks.supportEmail || supportLinks.email || 'fastpay00005@gmail.com');
+  const [tgEnabled, setTgEnabled] = useState(supportLinks.telegramEnabled !== false);
+  const [waEnabled, setWaEnabled] = useState(supportLinks.whatsappEnabled !== false);
+  const [emailEnabled, setEmailEnabled] = useState(supportLinks.emailEnabled !== false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Admin Account Credentials State
@@ -169,9 +173,14 @@ export const AdminSettingsPage = () => {
           }
         }
         if (res.settings.support) {
-          setTgChannel(res.settings.support.telegramChannel || 'https://t.me/thefampayofficial');
-          setTgGroup(res.settings.support.telegramGroup || 'https://t.me/thefampaygroup');
-          setWaSupport(res.settings.support.whatsapp || 'https://wa.me/919999988888');
+          const sup = res.settings.support;
+          setTgChannel(sup.telegramChannel ?? 'https://t.me/thefampayofficial');
+          setTgGroup(sup.telegramGroup ?? 'https://t.me/thefampaygroup');
+          setWaSupport(sup.whatsapp ?? sup.whatsappSupport ?? 'https://wa.me/919999988888');
+          setSupportEmail(sup.supportEmail ?? sup.email ?? 'fastpay00005@gmail.com');
+          setTgEnabled(sup.telegramEnabled !== false);
+          setWaEnabled(sup.whatsappEnabled !== false);
+          setEmailEnabled(sup.emailEnabled !== false);
         }
       }
     });
@@ -243,6 +252,11 @@ export const AdminSettingsPage = () => {
         telegramSupport: tgChannel.trim(),
         whatsapp: waSupport.trim(),
         whatsappSupport: waSupport.trim(),
+        email: supportEmail.trim(),
+        supportEmail: supportEmail.trim(),
+        telegramEnabled: tgEnabled,
+        whatsappEnabled: waEnabled,
+        emailEnabled: emailEnabled,
       };
 
       setMarketSettings(prev => ({
@@ -702,37 +716,95 @@ export const AdminSettingsPage = () => {
           </h3>
 
           <div className="space-y-3 text-xs">
-            <div>
-              <label className="font-bold block mb-1">Official Telegram Channel</label>
-              <input
-                type="url"
-                value={tgChannel}
-                onChange={(e) => setTgChannel(e.target.value)}
-                placeholder="https://t.me/thefampayofficial"
-                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
-              />
+            {/* Telegram + Toggle */}
+            <div className={`p-3 rounded-xl border space-y-2.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-slate-50/70'}`}>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-black text-sky-500">Telegram Support</span>
+                <button
+                  type="button"
+                  onClick={() => setTgEnabled(!tgEnabled)}
+                  className={`w-11 h-6 rounded-full transition-colors relative p-1 active:scale-95 shrink-0 ${
+                    tgEnabled ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                  title="Toggle Telegram support visibility in user app"
+                >
+                  <div className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform transform ${tgEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              <div>
+                <label className="font-bold block mb-1">Official Telegram Channel</label>
+                <input
+                  type="url"
+                  value={tgChannel}
+                  onChange={(e) => setTgChannel(e.target.value)}
+                  placeholder="https://t.me/thefampayofficial"
+                  className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
+                />
+              </div>
+              <div>
+                <label className="font-bold block mb-1">Official Telegram Group</label>
+                <input
+                  type="url"
+                  value={tgGroup}
+                  onChange={(e) => setTgGroup(e.target.value)}
+                  placeholder="https://t.me/thefampaygroup"
+                  className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="font-bold block mb-1">Official Telegram Group</label>
-              <input
-                type="url"
-                value={tgGroup}
-                onChange={(e) => setTgGroup(e.target.value)}
-                placeholder="https://t.me/thefampaygroup"
-                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
-              />
+            {/* WhatsApp + Toggle */}
+            <div className={`p-3 rounded-xl border space-y-2.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-slate-50/70'}`}>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-black text-emerald-500">WhatsApp Support</span>
+                <button
+                  type="button"
+                  onClick={() => setWaEnabled(!waEnabled)}
+                  className={`w-11 h-6 rounded-full transition-colors relative p-1 active:scale-95 shrink-0 ${
+                    waEnabled ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                  title="Toggle WhatsApp support visibility in user app"
+                >
+                  <div className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform transform ${waEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              <div>
+                <label className="font-bold block mb-1">WhatsApp Customer Support URL / Number</label>
+                <input
+                  type="text"
+                  value={waSupport}
+                  onChange={(e) => setWaSupport(e.target.value)}
+                  placeholder="https://wa.me/919999988888"
+                  className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="font-bold block mb-1">WhatsApp Customer Support</label>
-              <input
-                type="text"
-                value={waSupport}
-                onChange={(e) => setWaSupport(e.target.value)}
-                placeholder="https://wa.me/919999988888"
-                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
-              />
+            {/* Email + Toggle */}
+            <div className={`p-3 rounded-xl border space-y-2.5 ${isDark ? 'border-slate-800 bg-slate-900/40' : 'border-slate-200 bg-slate-50/70'}`}>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-black text-amber-500">Email Support</span>
+                <button
+                  type="button"
+                  onClick={() => setEmailEnabled(!emailEnabled)}
+                  className={`w-11 h-6 rounded-full transition-colors relative p-1 active:scale-95 shrink-0 ${
+                    emailEnabled ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                  title="Toggle Email support visibility in user app"
+                >
+                  <div className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform transform ${emailEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              <div>
+                <label className="font-bold block mb-1">Support Email Address</label>
+                <input
+                  type="email"
+                  value={supportEmail}
+                  onChange={(e) => setSupportEmail(e.target.value)}
+                  placeholder="support@thefampay.com"
+                  className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
+                />
+              </div>
             </div>
           </div>
         </div>

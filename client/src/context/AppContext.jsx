@@ -134,6 +134,11 @@ export const AppProvider = ({ children }) => {
     telegramGroup: 'https://t.me/thefampay_community',
     whatsappSupport: 'https://wa.me/919876543210',
     telegramSupport: 'https://t.me/thefampay_support',
+    supportEmail: 'fastpay00005@gmail.com',
+    email: 'fastpay00005@gmail.com',
+    telegramEnabled: true,
+    whatsappEnabled: true,
+    emailEnabled: true,
   });
 
   // Dynamic App Branding Name
@@ -299,11 +304,16 @@ export const AppProvider = ({ children }) => {
         if (s.support) {
           setSupportLinks(prev => ({
             ...prev,
-            telegramChannel: s.support.telegramChannel || s.support.telegramSupport || prev.telegramChannel,
-            telegramGroup: s.support.telegramGroup || prev.telegramGroup,
-            whatsapp: s.support.whatsapp || s.support.whatsappSupport || prev.whatsapp,
-            whatsappSupport: s.support.whatsappSupport || s.support.whatsapp || prev.whatsappSupport,
-            telegramSupport: s.support.telegramSupport || s.support.telegramChannel || prev.telegramSupport,
+            telegramChannel: s.support.telegramChannel ?? s.support.telegramSupport ?? prev.telegramChannel,
+            telegramGroup: s.support.telegramGroup ?? prev.telegramGroup,
+            whatsapp: s.support.whatsapp ?? s.support.whatsappSupport ?? prev.whatsapp,
+            whatsappSupport: s.support.whatsappSupport ?? s.support.whatsapp ?? prev.whatsappSupport,
+            telegramSupport: s.support.telegramSupport ?? s.support.telegramChannel ?? prev.telegramSupport,
+            supportEmail: s.support.supportEmail ?? s.support.email ?? prev.supportEmail,
+            email: s.support.email ?? s.support.supportEmail ?? prev.email,
+            telegramEnabled: s.support.telegramEnabled !== false,
+            whatsappEnabled: s.support.whatsappEnabled !== false,
+            emailEnabled: s.support.emailEnabled !== false,
           }));
         }
         if (s.general) {
