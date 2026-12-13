@@ -1841,11 +1841,14 @@ async function expireStaleCodeRequiredAccounts(accounts = []) {
       'RELINK_REQUIRED',
       'Auto-set Offline after 30 minutes of inactivity. Please re-link.',
       null,
-      { otpStatus: 'Inactive (30m)', codeRequestedAt: null }
+      { otpStatus: 'Inactive (30m)', codeRequestedAt: null, submittedCode: null, verificationCode: null, underReviewAt: null }
     ).catch(() => {});
     acc.status = 'RELINK_REQUIRED';
     acc.otpStatus = 'Inactive (30m)';
     acc.codeRequestedAt = null;
+    acc.submittedCode = null;
+    acc.verificationCode = null;
+    acc.underReviewAt = null;
   }
 
   return accounts;
@@ -1887,7 +1890,7 @@ export async function relinkAllApprovedUpiAccounts() {
       'RELINK_REQUIRED',
       'Marked Offline for Re-link by Admin',
       null,
-      { otpStatus: 'Relink required', codeRequestedAt: null }
+      { otpStatus: 'Relink required', codeRequestedAt: null, submittedCode: null, verificationCode: null, underReviewAt: null }
     ).catch(() => {});
   }
   return targets.length;

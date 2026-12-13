@@ -671,7 +671,7 @@ export const ToolPage = () => {
                   </div>
                 </div>
 
-                {modalProviders.length > 0 && (
+                {modalProviders.length > 0 ? (
                   <div>
                     <p className={`text-[10px] font-black uppercase tracking-wider mb-2 ${mutedText}`}>
                       Select {accountType === 'BANK' ? 'Bank' : 'UPI App'}
@@ -707,22 +707,35 @@ export const ToolPage = () => {
                       })}
                     </div>
                   </div>
+                ) : (
+                  <div className={`p-5 rounded-2xl border text-center space-y-1 ${subBox}`}>
+                    <p className="text-xs font-black">
+                      No {accountType === 'BANK' ? 'Bank' : accountType === 'UPI_BUSINESS' ? 'Business UPI' : 'Personal UPI'} Wallets Available
+                    </p>
+                    <p className={`text-[11px] ${mutedText}`}>
+                      {accountType === 'BANK'
+                        ? 'You can continue to enter your bank account details manually.'
+                        : 'Ask Admin to add a wallet provider in this category.'}
+                    </p>
+                  </div>
                 )}
               </div>
 
               {/* Full-Width Bottom 'Continue' Action Tab Above Bottom Nav */}
-              <div className={`fixed inset-x-0 z-30 pointer-events-none flex justify-center ${isFamApp ? 'bottom-[84px]' : 'bottom-[74px]'}`}>
-                <div className="w-full max-w-[430px] px-4">
-                  <button
-                    type="button"
-                    onClick={() => setAddStep('DETAILS')}
-                    className={`pointer-events-auto w-full py-3.5 px-5 font-black text-sm flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(0,0,0,0.45)] active:scale-[0.98] transition-all cursor-pointer ${primaryBtn}`}
-                  >
-                    <span>Continue</span>
-                    <ChevronRight className="w-4 h-4 stroke-[2.75]" />
-                  </button>
+              {(accountType === 'BANK' || (modalProviders.length > 0 && selectedProvider)) && (
+                <div className={`fixed inset-x-0 z-30 pointer-events-none flex justify-center ${isFamApp ? 'bottom-[84px]' : 'bottom-[74px]'}`}>
+                  <div className="w-full max-w-[430px] px-4">
+                    <button
+                      type="button"
+                      onClick={() => setAddStep('DETAILS')}
+                      className={`pointer-events-auto w-full py-3.5 px-5 font-black text-sm flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(0,0,0,0.45)] active:scale-[0.98] transition-all cursor-pointer ${primaryBtn}`}
+                    >
+                      <span>Continue</span>
+                      <ChevronRight className="w-4 h-4 stroke-[2.75]" />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </>
           ) : (
             /* STEP 2: IMAGE 1 & 2 STYLE CLEAN DETAILS FORM */

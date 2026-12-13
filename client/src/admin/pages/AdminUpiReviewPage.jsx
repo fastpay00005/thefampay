@@ -137,6 +137,10 @@ export const AdminUpiReviewPage = () => {
       acc.userUid,
       acc.userId,
       acc.providerName,
+      acc.accountType,
+      acc.accountType === 'UPI_BUSINESS' ? 'Business UPI' : acc.accountType === 'BANK' ? 'Bank USDT' : 'Personal UPI',
+      acc.merchantName,
+      acc.businessCategory,
       acc.submittedCode,
     ]
       .filter(Boolean)
@@ -293,6 +297,13 @@ export const AdminUpiReviewPage = () => {
               const upiNumber = acc.mobile || acc.userMobile || '—';
               const userIdLabel = acc.userUid || acc.userId || '—';
               const displayOtp = acc.submittedCode ? String(acc.submittedCode).trim() : '';
+              const isBusiness = acc.accountType === 'UPI_BUSINESS';
+              const isBank = acc.accountType === 'BANK';
+              const categoryMeta = isBusiness
+                ? { label: 'Business UPI', cls: 'bg-indigo-500/15 text-indigo-400 border border-indigo-500/30' }
+                : isBank
+                ? { label: 'Bank (USDT)', cls: 'bg-amber-500/15 text-amber-500 border border-amber-500/30' }
+                : { label: 'Personal UPI', cls: 'bg-sky-500/15 text-sky-400 border border-sky-500/30' };
               const otpStatusLabel =
                 acc.otpStatus ||
                 (acc.status === 'UNDER_REVIEW'
@@ -320,6 +331,10 @@ export const AdminUpiReviewPage = () => {
                         {primaryIdentifier}
                       </span>
                       <CopyBtn value={primaryIdentifier} idKey={`${acc.id}-upi`} />
+
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${categoryMeta.cls}`}>
+                        {categoryMeta.label}
+                      </span>
 
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
@@ -388,45 +403,73 @@ export const AdminUpiReviewPage = () => {
                     </div>
                   </div>
 
-                  {/* Compact All-in-One Details Grid */}
-                  <div
-                    className={`grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t text-[11px] ${
-                      isDark ? 'border-slate-800/80 text-slate-300' : 'border-slate-200/80 text-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1.5 min-w-0">
-                      <div className="min-w-0">
-                        <span className="text-[9.5px] uppercase font-bold text-slate-400 block">Holder</span>
-                        <span className="font-bold truncate block">{acc.holderName}</span>
+                  {/* Stacked Vertical Details List (with Copy on every row) */}
+                  {(() => {
+                    const upiNameLabel = `${acc.providerName || acc.bankName || 'UPI'} ${
+                      isBusiness ? 'Business' : isBank ? '(Bank)' : 'Personal'
+                    }`;
+                    const timeStr = new Date(acc.updatedAt || acc.createdAt).toLocaleTimeString('en-IN', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
+                    const detailRows = [
+                      { key: 'uid', label: 'User ID', value: userIdLabel, extra: acc.userName ? `(${acc.userName})` : '', mono: true },
+                      { key: 'uname', label: 'UPI Name', value: upiNameLabel, mono: false },
+                      { key: 'upiid', label: isBank ? 'Bank A/C' : 'UPI ID', value: primaryIdentifier, mono: true },
+                      { key: 'num', label: 'Number', value: upiNumber, mono: true },
+                      { key: 'name', label: 'Name', value: acc.holderName || '—', mono: false },
+                      ...(isBusiness && acc.merchantName ? [{ key: 'merch', label: 'Merchant', value: acc.merchantName, mono: false }] : []),
+                      {
+                        key: 'otp',
+                        label: 'OTP',
+                        value: displayOtp || otpStatusLabel,
+                        copyValue: displayOtp || '',
+                        extra: `• ${timeStr}`,
+                        mono: Boolean(displayOtp),
+                        highlight: Boolean(displayOtp),
+                      },
+                    ];
+                    return (
+                      <div
+                        className={`pt-2 border-t divide-y text-xs ${
+                          isDark
+                            ? 'border-slate-800/80 divide-slate-800/60 text-slate-200'
+                            : 'border-slate-200/80 divide-slate-200/70 text-slate-800'
+                        }`}
+                      >
+                        {detailRows.map((row) => {
+                          const canCopy = (row.copyValue !== undefined ? row.copyValue : row.value) && (row.copyValue !== undefined ? row.copyValue : row.value) !== '—';
+                          const copyTarget = row.copyValue !== undefined ? row.copyValue : row.value;
+                          return (
+                            <div key={row.key} className="py-1.5 flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="w-20 shrink-0 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">
+                                  {row.label}
+                                </span>
+                                <span
+                                  className={`truncate ${
+                                    row.highlight
+                                      ? 'font-mono font-black text-purple-400'
+                                      : row.mono
+                                      ? 'font-mono font-bold'
+                                      : 'font-bold'
+                                  }`}
+                                >
+                                  {row.value}
+                                </span>
+                                {row.extra && (
+                                  <span className="text-[11px] text-slate-400 truncate hidden sm:inline">
+                                    {row.extra}
+                                  </span>
+                                )}
+                              </div>
+                              {canCopy && <CopyBtn value={copyTarget} idKey={`${acc.id}-${row.key}`} />}
+                            </div>
+                          );
+                        })}
                       </div>
-                      <CopyBtn value={acc.holderName} idKey={`${acc.id}-holder`} />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-1.5 min-w-0">
-                      <div className="min-w-0">
-                        <span className="text-[9.5px] uppercase font-bold text-slate-400 block">UPI Number</span>
-                        <span className="font-mono font-bold truncate block">{upiNumber}</span>
-                      </div>
-                      {upiNumber !== '—' && <CopyBtn value={upiNumber} idKey={`${acc.id}-num`} />}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-1.5 min-w-0">
-                      <div className="min-w-0">
-                        <span className="text-[9.5px] uppercase font-bold text-slate-400 block">User</span>
-                        <span className="font-bold truncate block">
-                          {acc.userName || 'User'} • <span className="font-mono text-blue-400">{userIdLabel}</span>
-                        </span>
-                      </div>
-                      <CopyBtn value={userIdLabel} idKey={`${acc.id}-uid`} />
-                    </div>
-
-                    <div className="min-w-0">
-                      <span className="text-[9.5px] uppercase font-bold text-slate-400 block">OTP &amp; Time</span>
-                      <span className="font-semibold truncate block">
-                        {otpStatusLabel} • {new Date(acc.updatedAt || acc.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
-                  </div>
+                    );
+                  })()}
                 </div>
               );
             })}
