@@ -1112,26 +1112,34 @@ export const DepositPage = () => {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-5 space-y-4 shadow-2xl animate-modal-pop ${themeTokens.modalBg}`}
+              className={`w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto my-auto rounded-3xl border p-5 space-y-4 shadow-2xl animate-modal-pop relative ${themeTokens.modalBg}`}
             >
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-500 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5 animate-pulse" />
+              <button
+                type="button"
+                onClick={() => !cancelling && setShowCancelModal(false)}
+                className={`absolute top-4 right-4 p-1.5 rounded-xl border ${subBox}`}
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              {/* Hero Animated Warning Emblem */}
+              <div className="pt-1 flex flex-col items-center text-center space-y-2.5">
+                <div className="relative flex items-center justify-center w-20 h-20">
+                  <span className="absolute inset-1 rounded-full bg-rose-500/25 animate-warn-ring pointer-events-none" />
+                  <span className="absolute inset-0 rounded-full bg-amber-500/15 blur-md pointer-events-none" />
+                  <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/25 via-rose-500/15 to-amber-500/20 border border-rose-500/45 shadow-[0_0_24px_rgba(244,63,94,0.3)] flex items-center justify-center text-rose-400">
+                    <AlertTriangle className="w-9 h-9 stroke-[2.25] animate-warn-bob" />
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-black text-rose-500">Order Cancel Warning!</h3>
-                  <p className={`text-[11px] ${mutedText}`}>
+                <div>
+                  <h3 className="text-lg font-black text-rose-500 tracking-tight">
+                    Order Cancel Warning!
+                  </h3>
+                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-black bg-rose-500/15 text-rose-400 border border-rose-500/30">
                     Daily limit: {cancelInfo.remaining}/3 cancellations left
-                  </p>
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => !cancelling && setShowCancelModal(false)}
-                  className={`p-1.5 rounded-xl border ${subBox}`}
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
               </div>
 
               <div
@@ -1148,13 +1156,15 @@ export const DepositPage = () => {
               </div>
 
               <div
-                className={`p-3 rounded-2xl border text-[11.5px] leading-snug flex items-start gap-2.5 ${
+                className={`p-3.5 rounded-2xl border text-[11.5px] leading-snug flex items-start gap-3 ${
                   isDark
                     ? 'bg-amber-500/12 border-amber-500/35 text-amber-200'
                     : 'bg-amber-50 border-amber-300 text-amber-900'
                 }`}
               >
-                <span className="text-base leading-none shrink-0 mt-0.5">⚠️</span>
+                <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/35 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <AlertTriangle className="w-4 h-4 animate-warn-bob" />
+                </div>
                 <div className="space-y-1">
                   <p className="font-black">
                     If you cancel multiple orders without any reason, your account may be blocked soon.

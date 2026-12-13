@@ -269,11 +269,54 @@ html.theme-famapp .famapp-scope .shadow-purple-950\/40 {
   animation: successPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@keyframes warnPulseRing {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes warnAlertBob {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  20% {
+    transform: translateY(-2px) scale(1.06) rotate(-4deg);
+  }
+  40% {
+    transform: translateY(0) scale(1.06) rotate(4deg);
+  }
+  60% {
+    transform: translateY(-1px) scale(1.03) rotate(-2deg);
+  }
+  80% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-warn-ring {
+  animation: warnPulseRing 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-warn-bob {
+  animation: warnAlertBob 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-backdrop-in,
   .animate-modal-pop,
   .animate-fade-up,
-  .animate-success-pop {
+  .animate-success-pop,
+  .animate-warn-ring,
+  .animate-warn-bob {
     animation-duration: 0.01ms !important;
   }
 }
