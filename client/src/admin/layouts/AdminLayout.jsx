@@ -406,7 +406,7 @@ export const AdminLayout = ({ children }) => {
   );
 
   return (
-    <div className={`min-h-screen flex flex-col lg:flex-row font-sans transition-colors duration-200 ${
+    <div className={`min-h-screen w-full max-w-full overflow-x-hidden flex flex-col lg:flex-row font-sans transition-colors duration-200 ${
       isDark ? 'bg-[#080E1E] text-slate-100' : 'bg-[#F4F6F9] text-slate-900'
     }`}>
       

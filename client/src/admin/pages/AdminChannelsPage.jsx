@@ -23,6 +23,72 @@ export const AdminChannelsPage = () => {
   const [pkgFilter, setPkgFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [savingPkg, setSavingPkg] = useState(false);
+
+  // Edit Package Modal State
+  const [editingPkg, setEditingPkg] = useState(null);
+  const [editPkgForm, setEditPkgForm] = useState({});
+  const [savingEditPkg, setSavingEditPkg] = useState(false);
+
+  const openEditPkgModal = (pkg) => {
+    setEditingPkg(pkg);
+    setEditPkgForm({
+      amount: String(pkg.amount ?? ''),
+      commissionPercent: String(pkg.commissionPercent ?? 0),
+      extraReward: String(pkg.extraReward ?? 0),
+      label: pkg.label || '',
+      upiId: pkg.upiId || '',
+      receiverName: pkg.receiverName || '',
+      bankName: pkg.bankName || '',
+      accountNumber: pkg.accountNumber || '',
+      ifscCode: pkg.ifscCode || '',
+      holderName: pkg.holderName || '',
+      cryptoChain: pkg.cryptoChain || 'TRC20',
+      walletAddress: pkg.walletAddress || '',
+    });
+  };
+
+  const handleSaveEditPkg = async (e) => {
+    e.preventDefault();
+    if (!editingPkg) return;
+    const amt = Number(editPkgForm.amount);
+    if (!amt || amt <= 0 || !isFinite(amt)) {
+      showToast('Please enter a valid amount', 'error');
+      return;
+    }
+    setSavingEditPkg(true);
+    try {
+      const payload = {
+        amount: amt,
+        commissionPercent: Number(editPkgForm.commissionPercent || 0),
+        extraReward: Number(editPkgForm.extraReward || 0),
+        label: String(editPkgForm.label || '').trim(),
+      };
+      if (editingPkg.mode === 'UPI') {
+        payload.upiId = String(editPkgForm.upiId || '').trim();
+        payload.receiverName = String(editPkgForm.receiverName || '').trim();
+      } else if (editingPkg.mode === 'IMPS') {
+        payload.bankName = String(editPkgForm.bankName || '').trim();
+        payload.accountNumber = String(editPkgForm.accountNumber || '').trim();
+        payload.ifscCode = String(editPkgForm.ifscCode || '').trim().toUpperCase();
+        payload.holderName = String(editPkgForm.holderName || '').trim();
+      } else if (editingPkg.mode === 'CRYPTO') {
+        payload.cryptoChain = String(editPkgForm.cryptoChain || 'TRC20').toUpperCase();
+        payload.walletAddress = String(editPkgForm.walletAddress || '').trim();
+      }
+      const res = await apiService.adminUpdateDepositPackage(editingPkg.id, payload);
+      if (res?.success) {
+        showToast('Package updated!', 'success');
+        setEditingPkg(null);
+        loadData();
+      } else {
+        showToast(res?.message || 'Failed to update package', 'error');
+      }
+    } catch {
+      showToast('Failed to update package', 'error');
+    } finally {
+      setSavingEditPkg(false);
+    }
+  };
   const [savingConfig, setSavingConfig] = useState(false);
 
   // UPI Package Form
@@ -48,8 +114,8 @@ export const AdminChannelsPage = () => {
   // Crypto Package Form (isolated per chain: TRC20 vs BEP20)
   const [cryptoChain, setCryptoChain] = useState('TRC20');
   const [cryptoForms, setCryptoForms] = useState({
-    TRC20: { walletAddress: '', amount: '', commission: '3', extraReward: '', label: '', bulkCount: '1' },
-    BEP20: { walletAddress: '', amount: '', commission: '3', extraReward: '', label: '', bulkCount: '1' },
+    TRC20: { walletAddress: '', amount: '100', commission: '3', extraReward: '', label: '', bulkCount: '1' },
+    BEP20: { walletAddress: '', amount: '100', commission: '3', extraReward: '', label: '', bulkCount: '1' },
   });
   const activeCryptoForm = cryptoForms[cryptoChain] || cryptoForms.TRC20;
   const updateCryptoForm = (patch) =>
@@ -289,18 +355,24 @@ export const AdminChannelsPage = () => {
   const handlePublishCrypto = async (e) => {
     e.preventDefault();
     const cur = cryptoForms[cryptoChain] || cryptoForms.TRC20;
-    if (!cur.walletAddress.trim() || Number(cur.amount) <= 0) {
-      showToast(`Please enter ${cryptoChain} Wallet Address and valid USDT Amount`, 'error');
+    const cleanAddr = String(cur.walletAddress || '').trim();
+    if (!cleanAddr) {
+      showToast(`Please enter ${cryptoChain} Wallet Address`, 'error');
+      return;
+    }
+    const cleanAmt = Number(cur.amount);
+    if (!cleanAmt || cleanAmt <= 0 || !isFinite(cleanAmt)) {
+      showToast('Please enter a valid USDT Amount (e.g. 100)', 'error');
       return;
     }
     setSavingPkg(true);
     try {
       const res = await apiService.adminCreateDepositPackage({
         mode: 'CRYPTO',
-        label: cur.label.trim() || `USDT (${cryptoChain}) $${cur.amount}`,
+        label: cur.label.trim() || `USDT (${cryptoChain}) $${cleanAmt}`,
         cryptoChain,
-        walletAddress: cur.walletAddress.trim(),
-        amount: Number(cur.amount),
+        walletAddress: cleanAddr,
+        amount: cleanAmt,
         commissionPercent: Number(cur.commission || 0),
         extraReward: Number(cur.extraReward || 0),
         bulkCount: Number(cur.bulkCount || 1),
@@ -308,7 +380,7 @@ export const AdminChannelsPage = () => {
       });
       if (res?.success) {
         showToast(`${cryptoChain} package published to User Panel!`, 'success');
-        updateCryptoForm({ amount: '', extraReward: '', label: '', bulkCount: '1' });
+        updateCryptoForm({ extraReward: '', label: '', bulkCount: '1' });
         setPkgFilter(cryptoChain);
         loadData();
       } else {
@@ -406,7 +478,7 @@ export const AdminChannelsPage = () => {
   }`;
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-5 sm:space-y-6 min-w-0 max-w-full overflow-x-hidden animate-fade-up">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -504,9 +576,9 @@ export const AdminChannelsPage = () => {
       </div>
 
       {/* 2. PACKAGE BUILDER + LIVE SETTINGS GRID */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6 min-w-0">
         {/* Left: Package Builder Form (7 cols) */}
-        <div className={`xl:col-span-7 p-5 sm:p-6 rounded-2xl border ${cardStyle}`}>
+        <div className={`xl:col-span-7 min-w-0 p-4 sm:p-6 rounded-2xl border ${cardStyle}`}>
           {collectionMode === 'INR' ? (
             <div className="space-y-5">
               {/* Sub-mode Toggle: Make Package with UPI vs Make Package with IMPS */}
@@ -772,7 +844,7 @@ export const AdminChannelsPage = () => {
             </div>
           ) : (
             <form onSubmit={handlePublishCrypto} className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-black flex items-center gap-2">
                   <Coins className="w-4 h-4 text-emerald-500" />
                   <span>Make USDT / Crypto Collection Package</span>
@@ -875,8 +947,8 @@ export const AdminChannelsPage = () => {
         </div>
 
         {/* Right: Partner Tools ("Allow for Pay") + Timers + Min Sell Limit (5 cols) */}
-        <div className={`xl:col-span-5 p-5 sm:p-6 rounded-2xl border space-y-5 ${cardStyle}`}>
-          <div className="flex items-center justify-between">
+        <div className={`xl:col-span-5 min-w-0 p-4 sm:p-6 rounded-2xl border space-y-5 ${cardStyle}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-black flex items-center gap-2">
                 <Sliders className="w-4 h-4 text-indigo-500" />
@@ -984,7 +1056,7 @@ export const AdminChannelsPage = () => {
 
           {/* Partner Tools List + Add/Edit/Delete/PNG */}
           <div>
-            <div className="flex items-center justify-between gap-2 mb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <p className="text-[11px] font-bold text-slate-400 uppercase flex items-center gap-1.5">
                 <Smartphone className="w-3.5 h-3.5 text-blue-500" />
                 <span>Partner Tools ({allowedPayCount}/{partnerTools.length} Payin)</span>
@@ -1194,7 +1266,17 @@ export const AdminChannelsPage = () => {
                     }`}
                   >
                     {pkg.isPublished ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    <span>{pkg.isPublished ? 'Published' : 'Hidden'}</span>
+                    <span>{pkg.isPublished ? 'Enabled' : 'Disabled'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openEditPkgModal(pkg)}
+                    className="py-1.5 px-2.5 rounded-xl bg-blue-500/15 text-blue-500 hover:bg-blue-500/25 text-[11px] font-bold flex items-center gap-1 transition-all active:scale-95"
+                    title="Edit package"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Edit</span>
                   </button>
 
                   {pkg.status !== 'AVAILABLE' && (
@@ -1385,6 +1467,169 @@ export const AdminChannelsPage = () => {
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-black shadow-lg active:scale-[0.98]"
               >
                 {savingTool ? 'Saving Provider...' : editingToolId ? 'Save Provider Changes' : 'Add Provider'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Deposit Package Modal */}
+      {editingPkg && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onClick={() => setEditingPkg(null)}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-3xl border p-5 space-y-4 my-auto shadow-2xl ${cardStyle}`}
+          >
+            <div className="flex items-center justify-between border-b border-slate-500/15 pb-3">
+              <h3 className="text-sm font-black flex items-center gap-2">
+                <Edit2 className="w-4 h-4 text-blue-500" />
+                <span>Edit {editingPkg.mode === 'CRYPTO' ? `USDT (${editingPkg.cryptoChain || 'TRC20'})` : editingPkg.mode} Package</span>
+              </h3>
+              <button type="button" onClick={() => setEditingPkg(null)} className="p-1.5 rounded-xl hover:bg-slate-500/10">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditPkg} className="space-y-3 text-xs">
+              {editingPkg.mode === 'UPI' && (
+                <>
+                  <div>
+                    <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">UPI ID</label>
+                    <input
+                      type="text"
+                      required
+                      value={editPkgForm.upiId || ''}
+                      onChange={(e) => setEditPkgForm({ ...editPkgForm, upiId: e.target.value })}
+                      className={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">Receiver Name</label>
+                    <input
+                      type="text"
+                      value={editPkgForm.receiverName || ''}
+                      onChange={(e) => setEditPkgForm({ ...editPkgForm, receiverName: e.target.value })}
+                      className={inputStyle}
+                    />
+                  </div>
+                </>
+              )}
+
+              {editingPkg.mode === 'IMPS' && (
+                <>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">Bank Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={editPkgForm.bankName || ''}
+                        onChange={(e) => setEditPkgForm({ ...editPkgForm, bankName: e.target.value })}
+                        className={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">Holder Name</label>
+                      <input
+                        type="text"
+                        value={editPkgForm.holderName || ''}
+                        onChange={(e) => setEditPkgForm({ ...editPkgForm, holderName: e.target.value })}
+                        className={inputStyle}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">Account Number</label>
+                      <input
+                        type="text"
+                        required
+                        value={editPkgForm.accountNumber || ''}
+                        onChange={(e) => setEditPkgForm({ ...editPkgForm, accountNumber: e.target.value })}
+                        className={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">IFSC Code</label>
+                      <input
+                        type="text"
+                        required
+                        value={editPkgForm.ifscCode || ''}
+                        onChange={(e) => setEditPkgForm({ ...editPkgForm, ifscCode: e.target.value })}
+                        className={inputStyle}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {editingPkg.mode === 'CRYPTO' && (
+                <>
+                  <div>
+                    <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">Chain Network</label>
+                    <select
+                      value={editPkgForm.cryptoChain || 'TRC20'}
+                      onChange={(e) => setEditPkgForm({ ...editPkgForm, cryptoChain: e.target.value })}
+                      className={inputStyle}
+                    >
+                      <option value="TRC20">TRC20</option>
+                      <option value="BEP20">BEP20</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">Wallet Address</label>
+                    <input
+                      type="text"
+                      required
+                      value={editPkgForm.walletAddress || ''}
+                      onChange={(e) => setEditPkgForm({ ...editPkgForm, walletAddress: e.target.value })}
+                      className={inputStyle}
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">
+                    Amount ({editingPkg.mode === 'CRYPTO' ? 'USDT' : '₹'})
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    step="any"
+                    value={editPkgForm.amount || ''}
+                    onChange={(e) => setEditPkgForm({ ...editPkgForm, amount: e.target.value })}
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">Comm (%)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={editPkgForm.commissionPercent || ''}
+                    onChange={(e) => setEditPkgForm({ ...editPkgForm, commissionPercent: e.target.value })}
+                    className={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label className="text-[10.5px] font-bold text-slate-400 uppercase mb-1 block">Extra (₹)</label>
+                  <input
+                    type="number"
+                    value={editPkgForm.extraReward || ''}
+                    onChange={(e) => setEditPkgForm({ ...editPkgForm, extraReward: e.target.value })}
+                    className={inputStyle}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingEditPkg}
+                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-lg active:scale-[0.98]"
+              >
+                {savingEditPkg ? 'Saving...' : 'Save Package Changes'}
               </button>
             </form>
           </div>

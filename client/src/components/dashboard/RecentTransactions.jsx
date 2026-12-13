@@ -59,28 +59,29 @@ export const RecentTransactions = () => {
   };
 
   const getStatusBadge = (status) => {
-    switch (status) {
-      case 'COMPLETED':
-        return (
-          <span className={`text-[10px] font-bold ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400'}`}>
-            Completed
-          </span>
-        );
-      case 'PENDING':
-        return (
-          <span className={`text-[10px] font-bold ${isFamApp ? 'text-[#F5A623]' : 'text-amber-600 dark:text-amber-400'}`}>
-            Pending
-          </span>
-        );
-      case 'REJECTED':
-        return (
-          <span className="text-[10px] font-bold text-rose-500">
-            Rejected
-          </span>
-        );
-      default:
-        return null;
+    const s = String(status || '').toUpperCase();
+    if (s === 'COMPLETED' || s === 'APPROVED' || s === 'SUCCESS') {
+      return (
+        <span className={`text-[10px] font-bold ${isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400'}`}>
+          Success
+        </span>
+      );
     }
+    if (s === 'PENDING' || s === 'SUBMITTED') {
+      return (
+        <span className={`text-[10px] font-bold ${isFamApp ? 'text-[#F5A623]' : 'text-amber-600 dark:text-amber-400'}`}>
+          Pending
+        </span>
+      );
+    }
+    if (s === 'REJECTED' || s === 'FAILED' || s === 'CANCELLED') {
+      return (
+        <span className="text-[10px] font-bold text-rose-500">
+          Failure
+        </span>
+      );
+    }
+    return null;
   };
 
   const cardStyle = themeTokens.card;
@@ -113,6 +114,18 @@ export const RecentTransactions = () => {
         ) : (
           transactions.slice(0, 5).map((txn) => {
             const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(txn.type);
+            const rawLabel = String(txn.channelLabel || txn.title || txn.type || '').trim();
+            const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(txn.method || '').toUpperCase() === 'HOLD';
+            const cleanTitle = isHoldLabel
+              ? (txn.type === 'DEPOSIT' ? 'Deposit Order' : 'Sell Order')
+              : rawLabel;
+            const rawCode = txn.orderId || txn.refNumber || '';
+            const cleanCode = rawCode ? String(rawCode).replace(/^HOLD-/i, 'ORD-') : '';
+            const cleanMethod = String(txn.method || '').toUpperCase() === 'HOLD' ? 'Sell' : (txn.method || 'System');
+            const dateStr = txn.createdAt
+              ? new Date(txn.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+              : txn.timestamp;
+
             return (
               <div 
                 key={txn.id}
@@ -125,10 +138,10 @@ export const RecentTransactions = () => {
                   {getTxnIcon(txn.type)}
                   <div className="min-w-0">
                     <h4 className="text-xs font-bold leading-snug truncate">
-                      {txn.channelLabel || txn.title || txn.type}
+                      {cleanTitle}
                     </h4>
                     <span className={`text-[11px] font-medium block mt-0.5 truncate ${isFamApp ? 'text-[#8E8E93]' : 'text-slate-400'}`}>
-                      {txn.createdAt ? new Date(txn.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : txn.timestamp} • {txn.method || 'System'}
+                      {cleanCode ? `Order Code: ${cleanCode} • ` : ''}{dateStr}{!cleanCode ? ` • ${cleanMethod}` : ''}
                     </span>
                   </div>
                 </div>

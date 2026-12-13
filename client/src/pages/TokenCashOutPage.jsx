@@ -466,10 +466,12 @@ export const TokenCashOutPage = () => {
                     {formatOrderTimestamp(item.createdAt)}
                   </span>
 
-                  <span className={`px-5 py-1 rounded-full text-[11px] font-black shrink-0 ${
+                  <span className={`px-4 py-1 rounded-full text-[11px] font-black shrink-0 border ${
                     isFamApp
-                      ? 'bg-[#02B377] text-white'
-                      : 'bg-emerald-600 text-white'
+                      ? 'bg-[#02B377]/18 text-[#4FD6A8] border-[#02B377]/40'
+                      : isDark
+                      ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   }`}>
                     {item.tag || 'Sell'}
                   </span>
