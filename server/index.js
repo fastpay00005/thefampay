@@ -182,6 +182,55 @@ function verifyPassword(password, stored) {
   return String(stored) === String(password);
 }
 
+function signOtpToken(email, otp, expiresAt, type = 'REGISTRATION') {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const payload = Buffer.from(
+    JSON.stringify({ e: cleanEmail, o: String(otp).trim(), x: Number(expiresAt), t: type })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyOtpChallenge({ email, otp, otpToken }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanOtp = String(otp || '').trim();
+  if (!cleanEmail || !cleanOtp) return { ok: false, reason: 'Email and OTP are required' };
+
+  if (otpToken && typeof otpToken === 'string' && otpToken.includes('.')) {
+    try {
+      const [payload, sig] = otpToken.split('.');
+      const expectedSig = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
+      if (sig === expectedSig) {
+        const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+        if (parsed.e === cleanEmail) {
+          if (Date.now() > Number(parsed.x || 0)) {
+            return { ok: false, reason: 'OTP has expired. Please request a new code.' };
+          }
+          if (String(parsed.o) !== cleanOtp) {
+            return { ok: false, reason: 'Incorrect 6-digit verification code.' };
+          }
+          return { ok: true };
+        }
+      }
+    } catch {
+      // fall through to otpStore check
+    }
+  }
+
+  const stored = otpStore.get(cleanEmail);
+  if (!stored) {
+    return { ok: false, reason: 'No OTP requested for this email or it has expired' };
+  }
+  if (Date.now() > stored.expiresAt) {
+    otpStore.delete(cleanEmail);
+    return { ok: false, reason: 'OTP has expired. Please request a new code.' };
+  }
+  if (stored.otp !== cleanOtp) {
+    return { ok: false, reason: 'Incorrect 6-digit verification code.' };
+  }
+  return { ok: true };
+}
+
 function issueAuthToken(user) {
   const payload = {
     sub: user.id,
@@ -665,12 +714,19 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
     if (!existing) {
       return res.status(404).json({ success: false, message: 'No account registered with this email address' });
     }
+  } else if (type === 'REGISTRATION') {
+    const existing = await findUserByEmailOrMobile(email);
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'An account with this email already exists. Please sign in.' });
+    }
   }
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+  const cleanEmail = email.trim().toLowerCase();
+  const otpToken = signOtpToken(cleanEmail, otp, expiresAt, type);
 
-  otpStore.set(email.toLowerCase(), { otp, expiresAt, type });
+  otpStore.set(cleanEmail, { otp, expiresAt, type });
 
   const brevoResult = await sendBrevoEmail({
     toEmail: email,
@@ -687,6 +743,7 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
       success: true,
       message: `Verification code sent to ${email}`,
       brevoDelivered: true,
+      otpToken,
     });
   } else {
     console.error(`[BREVO SECURITY BLOCKED]: Brevo rejected dispatch for ${email}. Reason:`, brevoResult.data?.message);
@@ -704,24 +761,15 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
 
 // VERIFY OTP
 app.post('/api/auth/verify-otp', authRateLimiter, (req, res) => {
-  const { email, otp } = req.body;
+  const { email, otp, otpToken } = req.body;
 
   if (!email || !otp) {
     return res.status(400).json({ success: false, message: 'Email and OTP are required' });
   }
 
-  const stored = otpStore.get(email.toLowerCase());
-  if (!stored) {
-    return res.status(400).json({ success: false, message: 'No OTP requested for this email or it has expired' });
-  }
-
-  if (Date.now() > stored.expiresAt) {
-    otpStore.delete(email.toLowerCase());
-    return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new code.' });
-  }
-
-  if (stored.otp !== otp.trim()) {
-    return res.status(400).json({ success: false, message: 'Incorrect 6-digit verification code.' });
+  const check = verifyOtpChallenge({ email, otp, otpToken });
+  if (!check.ok) {
+    return res.status(400).json({ success: false, message: check.reason });
   }
 
   return res.json({ success: true, message: 'OTP successfully verified!' });
@@ -755,7 +803,7 @@ app.get('/api/auth/validate-referral/:code', async (req, res) => {
 
 // REGISTER USER -> SUPABASE
 app.post('/api/auth/register', authRateLimiter, async (req, res) => {
-  const { fullName, mobile, email, password, referralCode, otp } = req.body;
+  const { fullName, mobile, email, password, referralCode, otp, otpToken } = req.body;
 
   if (!fullName || !email || !password || !mobile) {
     return res.status(400).json({ success: false, message: 'All required fields must be filled' });
@@ -764,9 +812,9 @@ app.post('/api/auth/register', authRateLimiter, async (req, res) => {
     return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
   }
 
-  const stored = otpStore.get(email.toLowerCase());
-  if (!stored || stored.otp !== otp?.trim()) {
-    return res.status(400).json({ success: false, message: 'Invalid or unverified OTP' });
+  const otpCheck = verifyOtpChallenge({ email, otp, otpToken });
+  if (!otpCheck.ok) {
+    return res.status(400).json({ success: false, message: otpCheck.reason || 'Invalid or unverified OTP' });
   }
 
   const cleanRef = typeof referralCode === 'string' ? referralCode.trim().toUpperCase() : '';
@@ -1157,7 +1205,7 @@ app.post('/api/auth/google-sync', async (req, res) => {
 
 // RESET PASSWORD WITH OTP
 app.post('/api/auth/reset-password', authRateLimiter, async (req, res) => {
-  const { email, otp, newPassword } = req.body;
+  const { email, otp, otpToken, newPassword } = req.body;
 
   if (!email || !otp || !newPassword) {
     return res.status(400).json({ success: false, message: 'Email, OTP, and new password are required' });
@@ -1166,9 +1214,9 @@ app.post('/api/auth/reset-password', authRateLimiter, async (req, res) => {
     return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
   }
 
-  const stored = otpStore.get(email.toLowerCase());
-  if (!stored || stored.otp !== otp.trim()) {
-    return res.status(400).json({ success: false, message: 'Invalid or expired OTP' });
+  const otpCheck = verifyOtpChallenge({ email, otp, otpToken });
+  if (!otpCheck.ok) {
+    return res.status(400).json({ success: false, message: otpCheck.reason || 'Invalid or expired OTP' });
   }
 
   const user = await findUserByEmailOrMobile(email);
@@ -2734,9 +2782,28 @@ app.delete('/api/admin/sub-admins/:id', requireFullAdmin, async (req, res) => {
 // ACTIVE SELL USERS & REWARDS MANAGEMENT (PDF §3.4, §3.20)
 // ==========================================
 app.get('/api/admin/sell/users', requireFullAdmin, async (req, res) => {
-  const users = await getAllUsers();
+  const [users, allUpis] = await Promise.all([getAllUsers(), getAllUpiAccounts()]);
   const normalUsers = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
-  return res.json({ success: true, users: normalUsers.map(sanitizeUser) });
+  const enriched = normalUsers.map(u => {
+    const safe = sanitizeUser(u);
+    const userUpis = (allUpis || [])
+      .filter(a => (a.userId === u.id || a.userId === u.uid) && (a.accountType || 'UPI') !== 'BANK')
+      .map(a => ({
+        id: a.id,
+        upiId: a.upiId || '',
+        providerName: a.providerName || '',
+        status: a.status || 'PENDING',
+        accountType: a.accountType || 'UPI'
+      }));
+    return {
+      ...safe,
+      autoSellEnabled: Boolean(u.autoSellEnabled),
+      autoSellUpdatedAt: u.autoSellUpdatedAt || null,
+      upiAccounts: userUpis,
+      upiIds: userUpis.map(a => a.upiId).filter(Boolean)
+    };
+  });
+  return res.json({ success: true, users: enriched });
 });
 
 app.post('/api/admin/sell/users/:id/disable', requireFullAdmin, async (req, res) => {
@@ -4251,12 +4318,16 @@ async function evaluateAutoSellEligibility(userId) {
   const user = await findUserById(userId);
   if (!user) return { ok: false, status: 404, reason: 'User not found' };
 
-  const settings = await getAppSettings();
-  const userAccounts = await getUserUpiAccounts(user.id);
+  const [settings, depositConfig, userAccounts] = await Promise.all([
+    getAppSettings(),
+    getDepositConfig(),
+    getUserUpiAccounts(user.id)
+  ]);
   const approvedUpiAccounts = userAccounts.filter(
     (a) => a.status === 'APPROVED' && (a.accountType === 'UPI' || a.accountType === 'UPI_BUSINESS')
   );
   const inrBalance = Number(user.inrBalance || 0);
+  const minSellLimit = Number(depositConfig?.minSellLimit || settings?.general?.minWithdraw || 0);
 
   let blockReason = '';
   if (user.status === 'blocked') blockReason = 'Account blocked by system security.';
@@ -4267,6 +4338,9 @@ async function evaluateAutoSellEligibility(userId) {
   else if (settings?.rates?.globalSellEnabled === false) blockReason = 'Token selling is paused globally by Admin.';
   else if (approvedUpiAccounts.length === 0) blockReason = 'Link and verify a Personal or Business UPI tool first.';
   else if (inrBalance <= 0) blockReason = 'Available balance must be greater than ₹0 to start Auto Selling.';
+  else if (minSellLimit > 0 && inrBalance < minSellLimit) {
+    blockReason = `Minimum ₹${minSellLimit.toLocaleString('en-IN')} available balance is required to turn ON Auto Selling.`;
+  }
 
   return {
     ok: !blockReason,

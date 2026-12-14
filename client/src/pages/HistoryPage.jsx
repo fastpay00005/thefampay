@@ -101,9 +101,12 @@ export const HistoryPage = ({ mode }) => {
               const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT'].includes(tx.type);
               const rawLabel = String(tx.channelLabel || tx.title || tx.type || '').trim();
               const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(tx.method || '').toUpperCase() === 'HOLD';
-              const cleanTitle = isHoldLabel
-                ? (tx.type === 'DEPOSIT' ? 'Deposit Order' : 'Sell Order')
-                : rawLabel;
+              const cleanTitle =
+                tx.type === 'DEPOSIT'
+                  ? 'Buy'
+                  : isHoldLabel
+                  ? 'Sell Order'
+                  : rawLabel;
               const rawOrderCode = tx.orderId || tx.refNumber || tx.id || '';
               const cleanOrderCode = String(rawOrderCode).replace(/^HOLD-/i, 'ORD-');
               const dateTimeStr = tx.createdAt

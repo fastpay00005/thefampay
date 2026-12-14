@@ -117,6 +117,11 @@ export const AdminChannelsPage = () => {
     TRC20: { walletAddress: '', amount: '100', commission: '3', extraReward: '', label: '', bulkCount: '1' },
     BEP20: { walletAddress: '', amount: '100', commission: '3', extraReward: '', label: '', bulkCount: '1' },
   });
+  const [manualCryptoWallets, setManualCryptoWallets] = useState({
+    TRC20: { id: null, walletAddress: '', isActive: true },
+    BEP20: { id: null, walletAddress: '', isActive: true },
+  });
+  const [savingManualWallet, setSavingManualWallet] = useState(false);
   const activeCryptoForm = cryptoForms[cryptoChain] || cryptoForms.TRC20;
   const updateCryptoForm = (patch) =>
     setCryptoForms((prev) => ({
@@ -248,8 +253,13 @@ export const AdminChannelsPage = () => {
 
   const loadData = async () => {
     try {
-      const res = await apiService.adminGetDepositPackages();
-      if (res?.success) {
+      const [pkgRes, chRes] = await Promise.allSettled([
+        apiService.adminGetDepositPackages(),
+        apiService.adminGetChannels(),
+      ]);
+
+      if (pkgRes.status === 'fulfilled' && pkgRes.value?.success) {
+        const res = pkgRes.value;
         setPackages(res.packages || []);
         if (res.config) {
           setTimerMinutes(Number(res.config.timerMinutes || 15));
@@ -264,10 +274,52 @@ export const AdminChannelsPage = () => {
           setPartnerTools(res.config.partnerTools || []);
         }
       }
+
+      if (chRes.status === 'fulfilled' && chRes.value?.success) {
+        const channels = chRes.value.channels || [];
+        const trc = channels.find((c) => c.type === 'CRYPTO' && String(c.cryptoChain || '').toUpperCase() === 'TRC20');
+        const bep = channels.find((c) => c.type === 'CRYPTO' && String(c.cryptoChain || '').toUpperCase() === 'BEP20');
+        setManualCryptoWallets({
+          TRC20: { id: trc?.id || null, walletAddress: trc?.walletAddress || '', isActive: trc ? trc.isActive !== false : true },
+          BEP20: { id: bep?.id || null, walletAddress: bep?.walletAddress || '', isActive: bep ? bep.isActive !== false : true },
+        });
+      }
     } catch (err) {
       console.warn('Failed to load deposit packages:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveManualCryptoWallet = async (chain) => {
+    const entry = manualCryptoWallets[chain] || { id: null, walletAddress: '', isActive: true };
+    const cleanAddr = String(entry.walletAddress || '').trim();
+    if (!cleanAddr) {
+      showToast(`Please enter a ${chain} wallet address`, 'error');
+      return;
+    }
+    setSavingManualWallet(true);
+    try {
+      const payload = {
+        type: 'CRYPTO',
+        cryptoChain: chain,
+        label: `USDT (${chain})`,
+        walletAddress: cleanAddr,
+        isActive: entry.isActive !== false,
+      };
+      const res = entry.id
+        ? await apiService.adminUpdateChannel(entry.id, payload)
+        : await apiService.adminAddChannel(payload);
+      if (res?.success) {
+        showToast(`${chain} manual deposit wallet saved!`, 'success');
+        await loadData();
+      } else {
+        showToast(res?.message || `Failed to save ${chain} wallet`, 'error');
+      }
+    } catch {
+      showToast(`Failed to save ${chain} wallet`, 'error');
+    } finally {
+      setSavingManualWallet(false);
     }
   };
 
@@ -942,6 +994,61 @@ export const AdminChannelsPage = () => {
                 <Plus className="w-4 h-4" />
                 <span>{savingPkg ? 'Publishing...' : 'Publish USDT Crypto Package'}</span>
               </button>
+
+              {/* Direct Manual USDT Wallet (Works without any Package) */}
+              <div className={`mt-4 pt-4 border-t space-y-2.5 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-black flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Direct Manual {cryptoChain} Wallet (No Package Needed)</span>
+                    </h4>
+                    <p className="text-[10px] text-slate-400">
+                      Used when users choose Manual Deposit on {cryptoChain} without selecting a package.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setManualCryptoWallets((prev) => ({
+                        ...prev,
+                        [cryptoChain]: { ...prev[cryptoChain], isActive: !prev[cryptoChain]?.isActive },
+                      }))
+                    }
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-black border ${
+                      manualCryptoWallets[cryptoChain]?.isActive !== false
+                        ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
+                        : 'bg-slate-500/15 text-slate-400 border-slate-500/30'
+                    }`}
+                  >
+                    {manualCryptoWallets[cryptoChain]?.isActive !== false ? 'Active' : 'Paused'}
+                  </button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={manualCryptoWallets[cryptoChain]?.walletAddress || ''}
+                    onChange={(e) =>
+                      setManualCryptoWallets((prev) => ({
+                        ...prev,
+                        [cryptoChain]: { ...prev[cryptoChain], walletAddress: e.target.value },
+                      }))
+                    }
+                    placeholder={`Enter ${cryptoChain} wallet address...`}
+                    className={inputStyle}
+                  />
+                  <button
+                    type="button"
+                    disabled={savingManualWallet}
+                    onClick={() => handleSaveManualCryptoWallet(cryptoChain)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:opacity-95 text-white text-xs font-black shrink-0 flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-60"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>{savingManualWallet ? 'Saving...' : `Save ${cryptoChain}`}</span>
+                  </button>
+                </div>
+              </div>
             </form>
           )}
         </div>

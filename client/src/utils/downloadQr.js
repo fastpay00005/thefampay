@@ -67,3 +67,4 @@ export async function downloadQrImage(qrUrl, fileName = 'fampay-qr.png') {
     return true;
   }
 }
+

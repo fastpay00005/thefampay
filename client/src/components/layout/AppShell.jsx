@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { NavHome3D, NavDeposit3D, NavTools3D, NavTeams3D, NavAssets3D } from '../common/PremiumIcons3D';
 import { WarningModal } from '../common/WarningModal';
+import { DownloadAppPopup } from '../common/DownloadAppPopup';
 import { ModalPortal } from '../common/ModalPortal';
 import { TelegramLogo, WhatsAppLogo, FamBirdLogo } from '../common/BrandIcons';
 import { 
@@ -335,6 +336,7 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
 
         {/* Global Warning Pop-up Modal */}
         <WarningModal />
+        <DownloadAppPopup />
 
         {/* FIXED BOTTOM NAVIGATION DOCK (Floating Pill Dock for FamApp, Classic Bar for Light/Dark) */}
         {!hideBottomNav && (

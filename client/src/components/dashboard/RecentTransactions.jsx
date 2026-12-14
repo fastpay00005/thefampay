@@ -116,9 +116,12 @@ export const RecentTransactions = () => {
             const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(txn.type);
             const rawLabel = String(txn.channelLabel || txn.title || txn.type || '').trim();
             const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(txn.method || '').toUpperCase() === 'HOLD';
-            const cleanTitle = isHoldLabel
-              ? (txn.type === 'DEPOSIT' ? 'Deposit Order' : 'Sell Order')
-              : rawLabel;
+            const cleanTitle =
+              txn.type === 'DEPOSIT'
+                ? 'Buy'
+                : isHoldLabel
+                ? 'Sell Order'
+                : rawLabel;
             const rawCode = txn.orderId || txn.refNumber || '';
             const cleanCode = rawCode ? String(rawCode).replace(/^HOLD-/i, 'ORD-') : '';
             const cleanMethod = String(txn.method || '').toUpperCase() === 'HOLD' ? 'Sell' : (txn.method || 'System');

@@ -15,6 +15,8 @@ export const AdminSettingsPage = () => {
     setSupportLinks,
     appName,
     setAppName,
+    appTagline: globalAppTagline,
+    setAppTagline: setGlobalAppTagline,
     appTheme,
     setAppTheme,
     showToast,
@@ -263,7 +265,9 @@ export const AdminSettingsPage = () => {
       setMarketSettings(prev => ({
         ...prev,
         ...updatedRates,
-        ...updatedReferral
+        ...updatedReferral,
+        minDepositLimit: Number(updatedGeneral.minDeposit ?? prev.minDepositLimit),
+        minWithdrawalLimit: Number(updatedGeneral.minWithdraw ?? prev.minWithdrawalLimit),
       }));
       setSupportLinks(prev => ({
         ...prev,
@@ -281,7 +285,9 @@ export const AdminSettingsPage = () => {
       if (res.success) {
         setAppName(updatedGeneral.appName);
         setAppTheme(updatedGeneral.appTheme);
+        if (setGlobalAppTagline) setGlobalAppTagline(updatedGeneral.appTagline || 'Instant Digital Wallet & VIP Exchange');
         localStorage.setItem('fampay_app_name', updatedGeneral.appName);
+        localStorage.setItem('fampay_app_tagline', updatedGeneral.appTagline || 'Instant Digital Wallet & VIP Exchange');
         localStorage.setItem('fampay_app_theme', updatedGeneral.appTheme);
         document.title = updatedGeneral.appName;
         if (refreshSettings) refreshSettings();

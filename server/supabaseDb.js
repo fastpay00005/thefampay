@@ -1015,6 +1015,84 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
           const newBal = Number(user.inrBalance || 0) + inrCredit;
           await updateUserRecord(user.id, { inrBalance: newBal });
         }
+
+        // Auto-Credit Daily Reward Ladder Tiers upon Deposit Completion
+        try {
+          const drCfg = settings?.dailyRewards || {};
+          if (drCfg.enabled !== false) {
+            const rawTiers = Array.isArray(drCfg.tiers) && drCfg.tiers.length > 0
+              ? drCfg.tiers
+              : [
+                  { name: 'Tier 1', minAmount: 500, rewardInr: 25 },
+                  { name: 'Tier 2', minAmount: 2500, rewardInr: 150 },
+                  { name: 'Tier 3', minAmount: 10000, rewardInr: 500 },
+                  { name: 'VIP 4', minAmount: 50000, rewardInr: 5000 }
+                ];
+            const tiers = rawTiers
+              .map((t, i) => ({
+                name: String(t.name || `Tier ${i + 1}`).trim(),
+                minAmount: Number(t.minAmount ?? 0),
+                rewardInr: Number(t.rewardInr ?? 0)
+              }))
+              .filter(t => t.minAmount > 0 && t.rewardInr > 0)
+              .sort((a, b) => a.minAmount - b.minAmount);
+
+            const todayKey = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+            const allTxsList = await getAllTransactions();
+            let todayDepositsInr = 0;
+            const claimedTierRefs = new Set();
+
+            for (const item of allTxsList) {
+              if (!item || (item.userId !== user.id && item.userId !== user.uid)) continue;
+              const itemDay = item.createdAt
+                ? new Date(new Date(item.createdAt).getTime() + 330 * 60000).toISOString().slice(0, 10)
+                : '';
+              if (itemDay !== todayKey) continue;
+              if (item.type === 'DEPOSIT' && item.status === 'COMPLETED') {
+                const amtInr = item.currency === 'USDT'
+                  ? Number(item.amountInr || (Number(item.amount || 0) * usdtRate))
+                  : Number(item.amountInr ?? item.amount ?? 0);
+                todayDepositsInr += amtInr;
+              }
+              if (item.type === 'REWARD' && item.refNumber && String(item.refNumber).startsWith(`DR-${todayKey}-`)) {
+                claimedTierRefs.add(String(item.refNumber));
+              }
+            }
+
+            const freshUser = await findUserById(user.id);
+            let runningInr = Number(freshUser?.inrBalance ?? user.inrBalance ?? 0);
+
+            for (const tier of tiers) {
+              const refCode = `DR-${todayKey}-${tier.name}`;
+              if (todayDepositsInr >= tier.minAmount && !claimedTierRefs.has(refCode)) {
+                claimedTierRefs.add(refCode);
+                runningInr += tier.rewardInr;
+                await updateUserRecord(user.id, { inrBalance: runningInr });
+                await addTransaction({
+                  userId: user.id,
+                  userName: user.fullName || 'FamPay User',
+                  userEmail: user.email || '',
+                  type: 'REWARD',
+                  amount: tier.rewardInr,
+                  currency: 'INR',
+                  method: 'SYSTEM',
+                  status: 'COMPLETED',
+                  refNumber: refCode,
+                  channelLabel: `Daily Reward: ${tier.name}`,
+                  adminNotes: `Auto-credited for completing ${tier.name} (₹${tier.minAmount})`
+                });
+                await addNotification({
+                  targetType: 'SPECIFIC',
+                  targetUserId: user.id,
+                  title: '🎁 Daily Reward Auto-Credited!',
+                  message: `Congratulations! You reached ${tier.name} (₹${tier.minAmount.toLocaleString('en-IN')}) today and ₹${tier.rewardInr.toLocaleString('en-IN')} has been automatically added to your wallet.`
+                });
+              }
+            }
+          }
+        } catch (drErr) {
+          console.warn('Daily reward auto-credit error:', drErr.message);
+        }
       } else if (isHoldTx && prevStatus === 'PENDING') {
         const curPending = Number(user.pendingBalance || 0);
         const clearAmt = Math.min(curPending, Number(tx.amount || 0));
@@ -2881,6 +2959,57 @@ export async function updateDepositPackage(packageId, updates = {}) {
   };
   packages[idx] = updated;
   await saveDepositPackages(packages);
+
+  // Sync any active (locked / pending) deposit orders tied to this package so edited amount/details reflect immediately
+  try {
+    const orders = await getAllDepositOrders();
+    let touched = false;
+    for (const order of orders) {
+      if (order.packageId === packageId && ['RESERVED', 'SUBMITTED'].includes(String(order.status || '').toUpperCase())) {
+        order.packageAmount = nextAmount;
+        if (updated.commissionPercent !== undefined) order.bonusPercent = Number(updated.commissionPercent);
+        if (order.channelDetails) {
+          order.channelDetails.upiId = updated.upiId;
+          order.channelDetails.receiverName = updated.receiverName;
+          order.channelDetails.accountNumber = updated.accountNumber;
+          order.channelDetails.ifscCode = updated.ifscCode;
+          order.channelDetails.holderName = updated.holderName;
+          order.channelDetails.bankName = updated.bankName;
+          order.channelDetails.walletAddress = updated.walletAddress;
+          order.channelDetails.cryptoChain = updated.cryptoChain;
+          order.channelDetails.extraReward = Number(updated.extraReward || 0);
+          if (order.channelDetails.type === 'UPI' && updated.upiId) {
+            order.channelDetails.qrUrl = buildUpiQrUrl({
+              upiId: updated.upiId,
+              receiverName: updated.receiverName,
+              amount: nextAmount
+            });
+          }
+          if (order.channelDetails.type === 'CRYPTO') {
+            const rate = Number(order.channelDetails.usdtRate || 88.5);
+            order.channelDetails.expectedInr = Math.round(nextAmount * rate);
+          }
+        }
+        if (sqlTablesAvailable) {
+          try {
+            await supabase.from('deposit_orders').update({
+              package_amount: order.packageAmount,
+              bonus_percent: order.bonusPercent,
+              channel_details: order.channelDetails
+            }).eq('id', order.id);
+          } catch {}
+        }
+        touched = true;
+      }
+    }
+    if (touched) {
+      invalidateCache('depositOrders');
+      await persistStateToSupabase();
+    }
+  } catch (err) {
+    console.warn('Sync active order on package edit error:', err.message);
+  }
+
   return updated;
 }
 
@@ -3032,6 +3161,33 @@ export async function reserveDepositOrder({ userId, packageId, packageAmount, bo
     }
     if (pkg.status === 'COMPLETED' || pkg.status === 'SUBMITTED') {
       throw new Error('This order is no longer available.');
+    }
+    if (pkg.mode !== 'CRYPTO') {
+      const allowedPayTools = (config.partnerTools || []).filter((t) => t.allowForPay);
+      const userAccounts = await getUserUpiAccounts(user.id);
+      const approvedUpi = userAccounts.filter(
+        (a) => a.status === 'APPROVED' && (a.accountType || 'UPI') !== 'BANK'
+      );
+      const matchingOnline = approvedUpi.filter((a) => {
+        if (allowedPayTools.length === 0) return true;
+        return allowedPayTools.some(
+          (t) =>
+            (a.providerId && t.id === a.providerId) ||
+            (a.providerName && t.name.toLowerCase() === a.providerName.toLowerCase())
+        );
+      });
+      if (matchingOnline.length === 0) {
+        throw new Error('Please connect and verify an Allow-for-Pay tool online first.');
+      }
+      if (selectedTool) {
+        const cleanSel = String(selectedTool).trim().toLowerCase();
+        const hasSelected = matchingOnline.some(
+          (a) => String(a.providerName || a.holderName || '').trim().toLowerCase() === cleanSel
+        );
+        if (!hasSelected) {
+          throw new Error('Selected payment tool is not online or not enabled for Payin.');
+        }
+      }
     }
   }
 
@@ -3463,24 +3619,58 @@ export async function deleteBanner(id) {
 // ==========================================
 // 12. MAINTENANCE SETTINGS
 // ==========================================
+async function finalizeMaintenanceRead(val) {
+  const resolved = val || {
+    isEnabled: false,
+    message: 'System maintenance in progress. Normal operations will resume shortly.',
+    scheduledEnd: null
+  };
+  if (resolved.isEnabled && resolved.scheduledEnd) {
+    const endMs = new Date(resolved.scheduledEnd).getTime();
+    if (!isNaN(endMs) && Date.now() >= endMs) {
+      const autoDisabled = {
+        ...resolved,
+        isEnabled: false,
+        scheduledEnd: null,
+        updatedAt: new Date().toISOString()
+      };
+      if (sqlTablesAvailable) {
+        try {
+          await supabase.from('settings').upsert({
+            key: 'maintenance',
+            value: autoDisabled,
+            updated_at: autoDisabled.updatedAt
+          }, { onConflict: 'key' });
+        } catch {}
+      }
+      dbState.maintenance = autoDisabled;
+      invalidateCache('maintenance');
+      await persistStateToSupabase();
+      return autoDisabled;
+    }
+  }
+  return resolved;
+}
+
 export async function getMaintenanceSettings() {
   if (cache.maintenance.data && (Date.now() - cache.maintenance.lastFetched < CACHE_TTL.MAINTENANCE)) {
-    return cache.maintenance.data;
+    return finalizeMaintenanceRead(cache.maintenance.data);
   }
   if (sqlTablesAvailable) {
     try {
       const { data, error } = await supabase.from('settings').select('value').eq('key', 'maintenance').single();
       if (!error && data && data.value) {
-        cache.maintenance.data = data.value;
+        const checked = await finalizeMaintenanceRead(data.value);
+        cache.maintenance.data = checked;
         cache.maintenance.lastFetched = Date.now();
-        dbState.maintenance = data.value;
-        return data.value;
+        dbState.maintenance = checked;
+        return checked;
       }
     } catch (e) {
       console.warn('SQL get maintenance notice:', e.message);
     }
   }
-  return dbState.maintenance || { isEnabled: false, message: 'System maintenance in progress. Normal operations will resume shortly.', scheduledEnd: null };
+  return finalizeMaintenanceRead(dbState.maintenance);
 }
 
 export async function updateMaintenanceSettings({ isEnabled, message, scheduledEnd }) {

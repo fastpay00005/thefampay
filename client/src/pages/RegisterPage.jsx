@@ -31,7 +31,7 @@ const GoogleIcon = () => (
 export const RegisterPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { appName, showToast, isFamApp } = useApp();
+  const { appName, appTagline, marketSettings, showToast, isFamApp } = useApp();
 
   const refCodeFromUrl = searchParams.get('ref') || searchParams.get('invite') || '';
 
@@ -217,7 +217,7 @@ export const RegisterPage = () => {
               </div>
 
               <h1 className={`text-xl sm:text-2xl font-black tracking-tight leading-tight ${isFamApp ? 'fam-metallic-text' : 'text-white'}`}>
-                Create VIP Account
+                Create Account
               </h1>
               
               <div className={`mt-1.5 inline-flex items-center gap-2 backdrop-blur-md border px-3 py-0.5 rounded-full shadow-inner ${
@@ -228,7 +228,9 @@ export const RegisterPage = () => {
                   <span className={`relative inline-flex rounded-full h-2 w-2 ${isFamApp ? 'bg-[#4FD6A8]' : 'bg-emerald-400'}`}></span>
                 </span>
                 <span className={`text-[10px] sm:text-[11px] font-bold tracking-wide ${isFamApp ? 'text-[#CECECE]' : 'text-purple-100'}`}>
-                  Join {appName} • Instant 2% Bonus
+                  {Number(marketSettings?.extraBonusPercent ?? 0) > 0
+                    ? `Join ${appName} • Instant ${Number(marketSettings.extraBonusPercent)}% Bonus`
+                    : `Join ${appName} • ${appTagline || 'Instant Digital Wallet'}`}
                 </span>
               </div>
             </div>

@@ -39,30 +39,37 @@ export const authService = {
 
   // Send 6-digit Email OTP via Brevo
   async sendOtp(email, fullName = '', type = 'REGISTRATION') {
-    return await safeFetchJson(`${API_BASE}/send-otp`, {
+    const data = await safeFetchJson(`${API_BASE}/send-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, fullName, type }),
     });
+    if (data?.success && data.otpToken) {
+      sessionStorage.setItem('fampay_otp_token', data.otpToken);
+    }
+    return data;
   },
 
   // Verify OTP
   async verifyOtp(email, otp) {
+    const otpToken = sessionStorage.getItem('fampay_otp_token') || undefined;
     return await safeFetchJson(`${API_BASE}/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, otp }),
+      body: JSON.stringify({ email, otp, otpToken }),
     });
   },
 
   // Complete Registration
   async register(payload) {
+    const otpToken = sessionStorage.getItem('fampay_otp_token') || undefined;
     const data = await safeFetchJson(`${API_BASE}/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, otpToken }),
     });
     if (data.success && data.token) {
+      sessionStorage.removeItem('fampay_otp_token');
       localStorage.setItem('fampay_token', data.token);
       localStorage.setItem('fampay_user', JSON.stringify(data.user));
     }

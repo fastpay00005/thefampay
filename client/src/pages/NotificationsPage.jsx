@@ -3,7 +3,8 @@ import { AppShell } from '../components/layout/AppShell';
 import { ModalPortal } from '../components/common/ModalPortal';
 import { useApp } from '../context/AppContext';
 import { Bell, ArrowDownLeft, Zap, CheckCheck, ShieldAlert, Sparkles, X, Check, Clock } from 'lucide-react';
-import { GiftBox3D, SecurityShield3D, MoneyBag3D } from '../components/common/Icons3D';
+import { GiftBox3D, SecurityShield3D } from '../components/common/Icons3D';
+import { FamBirdLogo } from '../components/common/BrandIcons';
 
 export const NotificationsPage = () => {
   const { notifications, markAllNotificationsAsRead, markNotificationAsRead, isDark, isFamApp } = useApp();
@@ -19,13 +20,7 @@ export const NotificationsPage = () => {
     if (type === 'SECURITY' || title.includes('blocked') || title.includes('paused') || title.includes('pin') || title.includes('lock')) {
       return <SecurityShield3D className="w-6 h-6 shrink-0" />;
     }
-    if (type === 'DEPOSIT') {
-      return <ArrowDownLeft className="w-5 h-5 text-emerald-500 shrink-0" />;
-    }
-    if (type === 'TRADE') {
-      return <Zap className="w-5 h-5 text-blue-500 shrink-0" />;
-    }
-    return <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />;
+    return <FamBirdLogo className="w-6 h-6 shrink-0" />;
   };
 
   const handleOpenNotification = (item) => {

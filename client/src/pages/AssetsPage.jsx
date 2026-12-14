@@ -26,7 +26,7 @@ import { apiService } from '../services/apiService';
 import { useNavigate } from 'react-router-dom';
 
 export const AssetsPage = () => {
-  const { user, portfolio, transactions, sellRequests, marketSettings, isDark, isFamApp, themeTokens, showToast, refreshUserData, supportLinks } = useApp();
+  const { user, portfolio, transactions, sellRequests, marketSettings, appName, apkDownloadUrl, isDark, isFamApp, themeTokens, showToast, refreshUserData, supportLinks } = useApp();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   const [showTgModal, setShowTgModal] = useState(false);
@@ -387,6 +387,30 @@ export const AssetsPage = () => {
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />
+            </div>
+
+            <div
+              onClick={() => {
+                if (apkDownloadUrl) {
+                  window.open(apkDownloadUrl, '_blank', 'noopener,noreferrer');
+                } else {
+                  showToast('Official app download link will be available shortly.', 'info');
+                }
+              }}
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-amber-500/5 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <img
+                  src="/app-icon.png"
+                  alt={appName || 'The FamPay'}
+                  className="w-9 h-9 rounded-xl object-cover shrink-0 border border-amber-400/30"
+                />
+                <div>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Download Official App</h4>
+                  <p className="text-[10px] text-slate-400">Install {appName || 'The FamPay'} official Android app</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-amber-500" />
             </div>
           </div>
         </div>

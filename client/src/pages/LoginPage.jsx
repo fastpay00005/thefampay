@@ -30,7 +30,7 @@ const GoogleIcon = () => (
 export const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { appName, loginUser, showToast, isFamApp } = useApp();
+  const { appName, appTagline, loginUser, showToast, isFamApp } = useApp();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -147,7 +147,7 @@ export const LoginPage = () => {
                 <span className={`text-[10px] sm:text-[11px] font-bold tracking-wide ${
                   isFamApp ? 'text-[#CECECE]' : 'text-purple-100'
                 }`}>
-                  Instant Digital Wallet &amp; VIP Exchange
+                  {appTagline || 'Instant Digital Wallet & VIP Exchange'}
                 </span>
               </div>
             </div>

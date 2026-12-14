@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
@@ -89,8 +89,18 @@ export const DepositPage = () => {
   // Countdown Timers
   const [timeLeft, setTimeLeft] = useState(0);
   const [reviewTimeLeft, setReviewTimeLeft] = useState(0);
+  const hasShuffledRef = useRef(false);
 
-  const loadDepositData = useCallback(async () => {
+  const shuffleList = (arr) => {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+
+  const loadDepositData = useCallback(async (forceShuffle = false) => {
     if (!user?.id) return;
     try {
       const [pkgRes, orderRes, settingsRes, txRes, toolsRes, partnerRes] = await Promise.allSettled([
@@ -103,7 +113,19 @@ export const DepositPage = () => {
       ]);
 
       if (pkgRes.status === 'fulfilled' && pkgRes.value?.success) {
-        setPackages(pkgRes.value.packages || []);
+        const incoming = pkgRes.value.packages || [];
+        if (!hasShuffledRef.current || forceShuffle) {
+          hasShuffledRef.current = true;
+          setPackages(shuffleList(incoming));
+        } else {
+          setPackages((prev) => {
+            const byId = new Map(incoming.map((p) => [p.id, p]));
+            const kept = prev.map((p) => byId.get(p.id)).filter(Boolean);
+            const keptIds = new Set(kept.map((p) => p.id));
+            const added = shuffleList(incoming.filter((p) => !keptIds.has(p.id)));
+            return [...added, ...kept];
+          });
+        }
         if (pkgRes.value.config) {
           setDepositConfig(pkgRes.value.config);
           const tools = pkgRes.value.config.allowedPayTools || [];
@@ -143,7 +165,24 @@ export const DepositPage = () => {
   }, [user?.id]);
 
   useEffect(() => {
-    loadDepositData();
+    loadDepositData(true);
+
+    const interval = setInterval(() => {
+      loadDepositData(false);
+    }, 10000);
+
+    const handleFocus = () => loadDepositData(true);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadDepositData(true);
+    };
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [loadDepositData]);
 
   // Order Reservation Countdown Timer
@@ -257,9 +296,15 @@ export const DepositPage = () => {
   };
 
   const paymentAppOptions = useMemo(() => {
-    const approvedUserUpi = (userConnectedTools || []).filter(
-      (acc) => acc.status === 'APPROVED' && (acc.accountType || 'UPI') !== 'BANK'
-    );
+    const approvedUserUpi = (userConnectedTools || []).filter((acc) => {
+      if (acc.status !== 'APPROVED' || (acc.accountType || 'UPI') === 'BANK') return false;
+      if (!allowedPayTools || allowedPayTools.length === 0) return true;
+      return allowedPayTools.some(
+        (t) =>
+          (acc.providerId && t.id === acc.providerId) ||
+          (acc.providerName && t.name.toLowerCase() === acc.providerName.toLowerCase())
+      );
+    });
 
     if (approvedUserUpi.length > 0) {
       const sorted = [...approvedUserUpi].sort((a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary)));
@@ -288,7 +333,7 @@ export const DepositPage = () => {
       optionKey: t.id,
       id: t.id,
       name: t.name,
-      subLabel: 'Payin Allowed',
+      subLabel: '',
       logoUrl: t.logoUrl || '',
       shortCode: t.shortCode || '',
       accent: t.accent || '#6d28d9',
@@ -316,6 +361,17 @@ export const DepositPage = () => {
 
   const handleConfirmReserve = async (pkg, toolName) => {
     if (!pkg || !user?.id) return;
+    if (pkg.mode !== 'CRYPTO') {
+      const selectedOpt = paymentAppOptions.find(
+        (o) => (selectedOptionKey ? o.optionKey === selectedOptionKey : o.name === toolName)
+      );
+      if (!usingConnectedUserTools || !selectedOpt?.isUserTool) {
+        setPickingPackage(null);
+        showToast('Please connect an Allow-for-Pay tool online first', 'info');
+        navigate('/tool?add=1');
+        return;
+      }
+    }
     setReserving(true);
     try {
       const res = await apiService.reserveDepositOrder({
@@ -581,10 +637,10 @@ export const DepositPage = () => {
                     <ShieldCheck className="w-7 h-7" />
                   </div>
                 </div>
-                <h3 className="text-base font-black">Payment Proof Under Review</h3>
+                <h3 className="text-base font-black">Payment Under Review</h3>
                 <p className={`text-xs max-w-sm mx-auto leading-relaxed ${mutedText}`}>
                   Ref <strong className="font-mono">{activeOrder.utr}</strong>
-                  {activeOrder.selectedTool ? ` (${activeOrder.selectedTool})` : ''} is being verified by Admin. Your wallet updates automatically upon approval.
+                  {activeOrder.selectedTool ? ` (${activeOrder.selectedTool})` : ''}. Once UTR verification is completed, your money will be automatically added to your FamPay wallet.
                 </p>
                 {activeOrder.channelDetails?.type === 'CRYPTO' && (
                   <div className={`inline-flex items-center gap-3 px-3.5 py-2 rounded-xl border text-xs font-bold ${cardBg}`}>
@@ -675,7 +731,7 @@ export const DepositPage = () => {
                   <div className={`p-3.5 rounded-2xl border space-y-2 ${subBox}`}>
                     <div className={`flex items-center gap-1.5 text-[11px] font-black uppercase ${themeTokens.accentText}`}>
                       <Building2 className="w-3.5 h-3.5" />
-                      <span>IMPS / Bank Transfer Details</span>
+                      <span>Bank Transfer Details</span>
                     </div>
                     {[
                       { label: 'Bank Name', val: activeOrder.channelDetails.bankName },
@@ -777,7 +833,7 @@ export const DepositPage = () => {
 
                   <div>
                     <label className={`text-[11px] font-bold mb-1 block ${mutedText}`}>
-                      {activeOrder.channelDetails?.type === 'CRYPTO' ? 'Transaction Hash (TxID) *' : '12–14 Digit Numeric UTR *'}
+                      {activeOrder.channelDetails?.type === 'CRYPTO' ? 'Transaction Hash (TxID) *' : 'UTR Number *'}
                     </label>
                     <input
                       type="text"
@@ -788,7 +844,7 @@ export const DepositPage = () => {
                         const val = e.target.value;
                         setUtrNumber(activeOrder.channelDetails?.type === 'CRYPTO' ? val : val.replace(/\D/g, '').slice(0, 14));
                       }}
-                      placeholder={activeOrder.channelDetails?.type === 'CRYPTO' ? 'Enter TxHash' : 'Enter 12 to 14 digit UTR'}
+                      placeholder={activeOrder.channelDetails?.type === 'CRYPTO' ? 'Enter TxHash' : 'Enter UTR number'}
                       className={`w-full px-3.5 py-2.5 rounded-2xl border text-xs font-mono font-bold outline-none ${themeTokens.input}`}
                     />
                   </div>
@@ -858,7 +914,7 @@ export const DepositPage = () => {
                 }`}
               >
                 <IndianRupee className="w-3.5 h-3.5" />
-                <span>INR Orders ({inrPackages.length})</span>
+                <span>INR Orders</span>
               </button>
               <button
                 type="button"
@@ -1170,16 +1226,12 @@ export const DepositPage = () => {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span
-                            className={`px-2 py-0.5 rounded-lg text-[10px] font-black uppercase ${
-                              pkg.mode === 'CRYPTO'
-                                ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25'
-                                : themeTokens.accentBadge
-                            }`}
-                          >
-                            {pkg.mode === 'UPI' ? 'UPI • QR + ID' : pkg.mode === 'IMPS' ? 'IMPS Bank' : `USDT ${pkg.cryptoChain}`}
-                          </span>
-                          <h3 className="text-2xl font-black mt-1.5 tabular-nums">
+                          {pkg.mode === 'CRYPTO' && (
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 inline-block mb-1.5">
+                              USDT {pkg.cryptoChain}
+                            </span>
+                          )}
+                          <h3 className="text-2xl font-black tabular-nums">
                             {pkg.mode === 'CRYPTO' ? `$${pkg.amount}` : `₹${Number(pkg.amount).toLocaleString('en-IN')}`}
                           </h3>
                         </div>
@@ -1281,7 +1333,6 @@ export const DepositPage = () => {
                 <div className={`p-3 rounded-2xl border flex items-center justify-between gap-2.5 ${subBox}`}>
                   <div className="min-w-0">
                     <p className="text-xs font-black">No Tool Connected Yet</p>
-                    <p className={`text-[10.5px] ${mutedText}`}>Add your Paytm, PhonePe or GPay in Tools to pay directly.</p>
                   </div>
                   <button
                     type="button"
@@ -1330,9 +1381,11 @@ export const DepositPage = () => {
                         />
                         <div className="min-w-0">
                           <p className="text-xs font-black truncate">{tool.name}</p>
-                          <p className={`text-[10px] truncate ${tool.isUserTool ? 'text-emerald-500 font-bold' : mutedText}`}>
-                            {tool.subLabel}
-                          </p>
+                          {tool.subLabel && (
+                            <p className={`text-[10px] truncate ${tool.isUserTool ? 'text-emerald-500 font-bold' : mutedText}`}>
+                              {tool.subLabel}
+                            </p>
+                          )}
                         </div>
                       </button>
                     );

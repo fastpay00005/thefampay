@@ -141,9 +141,15 @@ export const AppProvider = ({ children }) => {
     emailEnabled: true,
   });
 
-  // Dynamic App Branding Name
+  // Dynamic App Branding Name & Tagline
   const [appName, setAppName] = useState(() => {
     return localStorage.getItem('fampay_app_name') || 'The FamPay';
+  });
+  const [appTagline, setAppTagline] = useState(() => {
+    return localStorage.getItem('fampay_app_tagline') || 'Instant Digital Wallet & VIP Exchange';
+  });
+  const [apkDownloadUrl, setApkDownloadUrl] = useState(() => {
+    return localStorage.getItem('fampay_apk_url') || '';
   });
 
   // Live Maintenance Mode State (Synced with Admin Panel)
@@ -321,6 +327,23 @@ export const AppProvider = ({ children }) => {
             setAppName(s.general.appName);
             localStorage.setItem('fampay_app_name', s.general.appName);
             document.title = s.general.appName;
+          }
+          if (s.general.appTagline !== undefined) {
+            const cleanTag = String(s.general.appTagline || '').trim() || 'Instant Digital Wallet & VIP Exchange';
+            setAppTagline(cleanTag);
+            localStorage.setItem('fampay_app_tagline', cleanTag);
+          }
+          if (s.general.apkDownloadUrl !== undefined) {
+            const cleanApk = String(s.general.apkDownloadUrl || '').trim();
+            setApkDownloadUrl(cleanApk);
+            localStorage.setItem('fampay_apk_url', cleanApk);
+          }
+          if (s.general.minDeposit !== undefined || s.general.minWithdraw !== undefined) {
+            setMarketSettings(prev => ({
+              ...prev,
+              minDepositLimit: Number(s.general.minDeposit ?? prev.minDepositLimit),
+              minWithdrawalLimit: Number(s.general.minWithdraw ?? prev.minWithdrawalLimit),
+            }));
           }
           if (s.general.appTheme) {
             const resolvedAppTheme = s.general.appTheme === 'famapp' ? 'famapp' : 'classic';
@@ -1203,6 +1226,10 @@ export const AppProvider = ({ children }) => {
       value={{
         appName,
         setAppName,
+        appTagline,
+        setAppTagline,
+        apkDownloadUrl,
+        setApkDownloadUrl,
         language,
         setLanguage,
         theme,
