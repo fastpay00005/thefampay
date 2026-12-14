@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ModalPortal } from './ModalPortal';
+import { triggerAppInstallOrDownload } from '../../utils/installApp';
 import { Download, X, Smartphone, ShieldCheck } from 'lucide-react';
 
 export const DownloadAppPopup = () => {
@@ -40,14 +41,9 @@ export const DownloadAppPopup = () => {
 
   const currentAppName = appName || 'The FamPay';
 
-  const handleDownload = () => {
-    if (apkDownloadUrl) {
-      window.open(apkDownloadUrl, '_blank', 'noopener,noreferrer');
-      setOpen(false);
-    } else {
-      showToast('Official app download link will be available shortly.', 'info');
-      setOpen(false);
-    }
+  const handleDownload = async () => {
+    await triggerAppInstallOrDownload(apkDownloadUrl, showToast);
+    setOpen(false);
   };
 
   return (
@@ -113,3 +109,4 @@ export const DownloadAppPopup = () => {
     </ModalPortal>
   );
 };
+

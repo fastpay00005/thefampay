@@ -23,6 +23,7 @@ import { SecurityPinModal } from '../components/common/SecurityPinModal';
 import { ModalPortal } from '../components/common/ModalPortal';
 import { computeWalletBreakdown } from '../utils/balanceUtils';
 import { apiService } from '../services/apiService';
+import { triggerAppInstallOrDownload } from '../utils/installApp';
 import { useNavigate } from 'react-router-dom';
 
 export const AssetsPage = () => {
@@ -390,13 +391,7 @@ export const AssetsPage = () => {
             </div>
 
             <div
-              onClick={() => {
-                if (apkDownloadUrl) {
-                  window.open(apkDownloadUrl, '_blank', 'noopener,noreferrer');
-                } else {
-                  showToast('Official app download link will be available shortly.', 'info');
-                }
-              }}
+              onClick={() => triggerAppInstallOrDownload(apkDownloadUrl, showToast)}
               className="p-4 flex items-center justify-between cursor-pointer hover:bg-amber-500/5 transition-colors"
             >
               <div className="flex items-center gap-3">
