@@ -12,6 +12,17 @@ export const AdminDepositsPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [historyUser, setHistoryUser] = useState(null); // { userId, userName }
   const [deleteTargetDep, setDeleteTargetDep] = useState(null);
+  const [processingId, setProcessingId] = useState(null);
+
+  const handleAction = async (id, fn) => {
+    if (processingId) return;
+    setProcessingId(id);
+    try {
+      await fn(id);
+    } finally {
+      setProcessingId(null);
+    }
+  };
 
   useEffect(() => {
     loadAdminData();
@@ -328,26 +339,28 @@ export const AdminDepositsPage = () => {
                     <>
                       <button
                         type="button"
-                        onClick={() => adminRejectDeposit(dep.id)}
-                        className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 font-black text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 shadow-xs"
+                        disabled={processingId === dep.id}
+                        onClick={() => handleAction(dep.id, adminRejectDeposit)}
+                        className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50 text-rose-500 font-black text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 shadow-xs"
                       >
                         <X className="w-3.5 h-3.5" />
-                        <span>Reject</span>
+                        <span>{processingId === dep.id ? 'Processing...' : 'Reject'}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => adminApproveDeposit(dep.id)}
-                        className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                        disabled={processingId === dep.id}
+                        onClick={() => handleAction(dep.id, adminApproveDeposit)}
+                        className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-black text-xs shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-1.5 active:scale-95"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        <span>Approve & Credit</span>
+                        <span>{processingId === dep.id ? 'Processing...' : 'Approve & Credit'}</span>
                       </button>
                     </>
                   ) : (
                     <span className={`text-xs font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${
                       dep.status === 'COMPLETED' ? 'text-emerald-500 bg-emerald-500/10' : 'text-rose-500 bg-rose-500/10'
                     }`}>
-                      <CheckCircle className="w-4 h-4" />
+                      {dep.status === 'COMPLETED' ? <CheckCircle className="w-4 h-4" /> : <X className="w-4 h-4" />}
                       <span>{dep.status === 'COMPLETED' ? 'Success' : 'Failure'}</span>
                     </span>
                   )}

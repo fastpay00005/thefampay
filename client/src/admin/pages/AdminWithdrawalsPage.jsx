@@ -9,6 +9,17 @@ export const AdminWithdrawalsPage = () => {
   const { transactions, loadAdminData, adminApproveWithdrawal, adminRejectWithdrawal, showToast } = useApp();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [processingId, setProcessingId] = useState(null);
+
+  const handleAction = async (id, fn) => {
+    if (processingId) return;
+    setProcessingId(id);
+    try {
+      await fn(id);
+    } finally {
+      setProcessingId(null);
+    }
+  };
 
   useEffect(() => {
     loadAdminData();
@@ -183,6 +194,11 @@ export const AdminWithdrawalsPage = () => {
                     {wth.status}
                   </span>
                   <span className="text-[10px] font-mono text-slate-400">#{wth.id}</span>
+                  {(wth.method === 'HOLD' || /^HOLD-/i.test(String(wth.refNumber || ''))) && (
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                      TOKEN / PENDING HOLD
+                    </span>
+                  )}
                 </div>
 
                 <div className="text-xs font-mono flex items-center gap-1.5 text-slate-400">
@@ -211,19 +227,21 @@ export const AdminWithdrawalsPage = () => {
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto shrink-0">
                   <button
                     type="button"
-                    onClick={() => adminRejectWithdrawal(wth.id)}
-                    className="px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 font-black text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                    disabled={processingId === wth.id}
+                    onClick={() => handleAction(wth.id, adminRejectWithdrawal)}
+                    className="px-4 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50 text-rose-500 font-black text-xs transition-all flex items-center justify-center gap-1.5 active:scale-95"
                   >
                     <X className="w-3.5 h-3.5" />
-                    <span>Reject &amp; Refund</span>
+                    <span>{processingId === wth.id ? 'Processing...' : 'Reject & Refund'}</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => adminApproveWithdrawal(wth.id)}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-1.5 active:scale-95"
+                    disabled={processingId === wth.id}
+                    onClick={() => handleAction(wth.id, adminApproveWithdrawal)}
+                    className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-1.5 active:scale-95"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Mark Settled &amp; Complete</span>
+                    <span>{processingId === wth.id ? 'Processing...' : 'Mark Settled & Complete'}</span>
                   </button>
                 </div>
               ) : (
