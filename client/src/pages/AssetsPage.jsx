@@ -121,20 +121,14 @@ export const AssetsPage = () => {
           </div>
 
           {/* Portfolio Balance Stats */}
-          <div className="mt-5 pt-4 border-t border-amber-400/15 grid grid-cols-3 gap-3 relative z-10">
+          <div className="mt-5 pt-4 border-t border-amber-400/15 grid grid-cols-2 gap-3 relative z-10">
             <div>
               <span className="text-[10px] font-semibold text-amber-200/75 block truncate">Available INR</span>
               <span className="text-lg sm:text-xl font-black text-white tracking-tight mt-0.5 block truncate">
                 ₹{inrBal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </span>
             </div>
-            <div>
-              <span className="text-[10px] font-semibold text-amber-200/75 block truncate">Token Assets</span>
-              <span className="text-lg sm:text-xl font-black text-emerald-300 tracking-tight mt-0.5 block truncate">
-                {tokenBal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-              </span>
-            </div>
-            <div>
+            <div className="text-right">
               <span className="text-[10px] font-semibold text-amber-200/75 block truncate">Total Earnings</span>
               <span className="text-lg sm:text-xl font-black text-amber-300 tracking-tight mt-0.5 block truncate">
                 ₹{totalEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
