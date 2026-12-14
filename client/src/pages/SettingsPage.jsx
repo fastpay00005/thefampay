@@ -6,14 +6,14 @@ import { LogoutModal } from '../components/common/LogoutModal';
 import { TermsModal } from '../components/common/TermsModal';
 import { apiService } from '../services/apiService';
 import { 
-  Sun, Moon, Smartphone, ShieldCheck, FileText, ChevronRight,
-  LogOut, Check, MessageCircle, AlertCircle, Laptop,
-  HelpCircle, ExternalLink, X, Flame, Sparkles, User, Settings, KeyRound, Mail
+  Smartphone, ShieldCheck, FileText, ChevronRight,
+  LogOut, MessageCircle, Laptop,
+  Mail, KeyRound, Copy
 } from 'lucide-react';
-import { TelegramLogo, WhatsAppLogo } from '../components/common/BrandIcons';
+import { TelegramLogo, WhatsAppLogo, GoldenBannerWatermark } from '../components/common/BrandIcons';
 
 export const SettingsPage = () => {
-  const { user, showToast, supportLinks, logoutUser, theme, setTheme, isDark, isFamApp, themeTokens } = useApp();
+  const { user, showToast, supportLinks, logoutUser, isDark, isFamApp, themeTokens } = useApp();
   const navigate = useNavigate();
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -81,27 +81,36 @@ export const SettingsPage = () => {
     <AppShell title="App Settings">
       <div className="px-4 pt-3 pb-24 space-y-4 max-w-lg mx-auto animate-fade-up">
         
-        {/* SEGMENTED TAB SWITCHER (Profile vs Settings) */}
-        <div className={`p-1 rounded-2xl border flex items-center gap-1 ${themeTokens.tabTrack}`}>
-          <button
-            onClick={() => navigate('/profile')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-              location.pathname === '/profile' ? themeTokens.tabActive : themeTokens.tabInactive
-            }`}
-          >
-            <User className="w-3.5 h-3.5" />
-            <span>My Profile</span>
-          </button>
-
-          <button
-            onClick={() => navigate('/settings')}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all ${
-              location.pathname === '/settings' ? themeTokens.tabActive : themeTokens.tabInactive
-            }`}
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>App Settings</span>
-          </button>
+        {/* READ-ONLY ACCOUNT PROFILE CARD (Name & Email only) */}
+        <div className={`rounded-3xl p-4 sm:p-5 border relative overflow-hidden ${themeTokens.goldenProfileBanner || cardStyle}`}>
+          <GoldenBannerWatermark />
+          <div className="relative z-10 flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F5C451] to-[#F27E00] text-black font-black text-lg flex items-center justify-center shadow-md shrink-0">
+              {(user?.fullName || 'F').trim().charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-black text-white truncate">{user?.fullName || 'FamPay Member'}</h3>
+                <span className="px-2 py-0.5 rounded-full text-[9.5px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">
+                  Active
+                </span>
+              </div>
+              <p className="text-[11px] text-amber-100/85 truncate mt-0.5">{user?.email || 'No email linked'}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  const uid = user?.uid || user?.id;
+                  if (!uid) return;
+                  navigator.clipboard.writeText(uid);
+                  showToast('UID copied!', 'info');
+                }}
+                className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/30 border border-amber-400/25 text-[10px] font-mono font-bold text-amber-200"
+              >
+                <span>UID: {user?.uid || user?.id}</span>
+                <Copy className="w-2.5 h-2.5" />
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* 2. ACTIVE DEVICE SESSIONS ("Kaha Kaha Login Hai") */}
@@ -177,10 +186,10 @@ export const SettingsPage = () => {
           </button>
         </div>
 
-        {/* 2.5 SECURITY PIN QUICK LINK */}
+        {/* 2.5 SECURITY PIN STATUS */}
         <button
           type="button"
-          onClick={() => navigate('/profile')}
+          onClick={() => navigate('/assets')}
           className={`w-full rounded-3xl p-4 border flex items-center justify-between gap-3 text-left active:scale-[0.985] transition-all ${cardStyle}`}
         >
           <div className="flex items-center gap-2.5 min-w-0">

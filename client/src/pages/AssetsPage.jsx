@@ -91,9 +91,9 @@ export const AssetsPage = () => {
           <div className="flex items-center justify-between relative z-10">
             <div className="flex items-center gap-3">
               <div 
-                onClick={() => navigate('/profile')}
+                onClick={() => navigate('/settings')}
                 className="cursor-pointer active:scale-95 transition-transform"
-                title="View Profile"
+                title="Account & Settings"
               >
                 <UserAvatar user={user} size="md" showOnlineDot={true} />
               </div>
@@ -288,23 +288,7 @@ export const AssetsPage = () => {
                 </div>
                 <div>
                   <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>App Settings</h4>
-                  <p className="text-[10px] text-slate-400">Theme, active devices, security &amp; support</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
-            </div>
-
-            <div 
-              onClick={() => navigate('/profile')}
-              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 active:bg-white/[0.03] transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-500 dark:text-sky-400 flex items-center justify-center">
-                  <User className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>My Profile</h4>
-                  <p className="text-[10px] text-slate-400">Edit name, mobile, payout UPI &amp; password</p>
+                  <p className="text-[10px] text-slate-400">Account info, active devices, security &amp; support</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />

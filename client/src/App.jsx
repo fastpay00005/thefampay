@@ -12,7 +12,6 @@ import { AssetsPage } from './pages/AssetsPage';
 import { DepositPage } from './pages/DepositPage';
 import { WalletPage } from './pages/WalletPage';
 import { TeamsPage } from './pages/TeamsPage';
-import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { LuckySpinPage } from './pages/LuckySpinPage';
@@ -127,7 +126,7 @@ export default function App() {
             
             {/* Wallet, Profile & Utilities */}
             <Route path="/wallet" element={<ProtectedRoute><WalletPage /></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
             <Route path="/lucky-spin" element={<ProtectedRoute><LuckySpinPage /></ProtectedRoute>} />
