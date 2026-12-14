@@ -7,6 +7,7 @@ import { PartnerAppIcon } from '../components/common/PartnerAppIcons';
 import { RatesBannerCard } from '../components/dashboard/RatesBannerCard';
 import { apiService } from '../services/apiService';
 import { playFamPayChime, playWarningAlertTone } from '../utils/soundEffects';
+import { downloadQrImage } from '../utils/downloadQr';
 import {
   ArrowDownLeft,
   Clock,
@@ -30,7 +31,8 @@ import {
   Zap,
   IndianRupee,
   AlertTriangle,
-  Loader2
+  Loader2,
+  Download
 } from 'lucide-react';
 
 export const DepositPage = () => {
@@ -125,7 +127,7 @@ export const DepositPage = () => {
       }
       if (settingsRes.status === 'fulfilled' && settingsRes.value?.settings) {
         const s = settingsRes.value.settings;
-        const r = Number(s.rates?.usdtInrRate || s.rates?.marketRate || s.usdtInrRate || 88.5);
+        const r = Number(s.rates?.appRate || s.rates?.usdtInrRate || s.rates?.marketRate || s.usdtInrRate || 88.5);
         setUsdtRate(r);
         setUsdtBonusPercent(Number(s.rates?.extraBonusPercent ?? 0));
       }
@@ -621,6 +623,17 @@ export const DepositPage = () => {
                         <span className="text-[10px] font-black text-slate-600 mt-1 uppercase tracking-tight">
                           Scan with {activeOrder.selectedTool || 'UPI'}
                         </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await downloadQrImage(activeOrder.channelDetails.qrUrl, `fampay-upi-${activeOrder.orderId || 'qr'}.png`);
+                            showToast('QR Code saved!', 'success');
+                          }}
+                          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-black active:scale-95 transition-all"
+                        >
+                          <Download className="w-3 h-3" />
+                          <span>Save QR</span>
+                        </button>
                       </div>
 
                       <div className="sm:col-span-7 space-y-2.5">
@@ -702,6 +715,20 @@ export const DepositPage = () => {
                         <span className="text-[10px] font-black text-emerald-700 mt-1 uppercase tracking-tight">
                           USDT {activeOrder.channelDetails.cryptoChain} QR
                         </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const qrSrc =
+                              activeOrder.channelDetails.qrUrl ||
+                              `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(activeOrder.channelDetails.walletAddress || '')}`;
+                            await downloadQrImage(qrSrc, `fampay-${String(activeOrder.channelDetails.cryptoChain || 'usdt').toLowerCase()}-${activeOrder.orderId || 'qr'}.png`);
+                            showToast('QR Code saved!', 'success');
+                          }}
+                          className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black active:scale-95 transition-all"
+                        >
+                          <Download className="w-3 h-3" />
+                          <span>Save QR</span>
+                        </button>
                       </div>
 
                       <div className="sm:col-span-7 space-y-2.5">

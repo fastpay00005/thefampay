@@ -104,7 +104,7 @@ export const AdminDepositsPage = () => {
     if (showToast) showToast('Deposits CSV downloaded!', 'success');
   };
 
-  const usdtRate = Number(marketSettings?.usdtInrRate || 88.5);
+  const usdtRate = Number(marketSettings?.appRate || marketSettings?.usdtInrRate || 88.5);
 
   return (
     <div className="space-y-6">

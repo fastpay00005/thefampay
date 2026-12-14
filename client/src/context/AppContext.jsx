@@ -284,7 +284,7 @@ export const AppProvider = ({ children }) => {
             appRate: Number(r.appRate ?? r.tokenBuyPrice ?? prev.appRate),
             tokenBuyPrice: Number(r.tokenBuyPrice ?? r.appRate ?? prev.tokenBuyPrice),
             tokenSellPrice: Number(r.tokenSellPrice ?? r.marketRate ?? prev.tokenSellPrice),
-            usdtInrRate: Number(r.usdtInrRate ?? prev.usdtInrRate ?? 88.50),
+            usdtInrRate: Number(r.appRate ?? r.usdtInrRate ?? prev.usdtInrRate ?? 88.50),
             usdtBonusPercent: Number(r.usdtBonusPercent ?? prev.usdtBonusPercent ?? 0),
             defaultCommissionPercent: Number(dc.defaultCommissionPercent ?? r.defaultCommissionPercent ?? prev.defaultCommissionPercent ?? 5),
             extraBonusPercent: Number(r.extraBonusPercent ?? prev.extraBonusPercent),

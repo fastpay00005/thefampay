@@ -225,6 +225,7 @@ export const AdminOverviewPage = () => {
         rates: {
           ...marketSettings,
           appRate: Number(priceForm.tokenBuyPrice),
+          usdtInrRate: Number(priceForm.tokenBuyPrice),
           marketRate: Number(priceForm.tokenSellPrice),
           tokenBuyPrice: Number(priceForm.tokenBuyPrice),
           tokenSellPrice: Number(priceForm.tokenSellPrice),

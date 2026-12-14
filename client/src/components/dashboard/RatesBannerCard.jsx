@@ -10,7 +10,7 @@ export const RatesBannerCard = ({
 }) => {
   const { marketSettings, themeTokens } = useApp();
 
-  const effectiveUsdtRate = Number(usdtRateOverride ?? marketSettings?.usdtInrRate ?? 88.5);
+  const effectiveUsdtRate = Number(usdtRateOverride ?? marketSettings?.appRate ?? marketSettings?.usdtInrRate ?? 88.5);
   const usdtBonusPct = Number(usdtBonusOverride ?? marketSettings?.usdtBonusPercent ?? 0);
   const commissionPct = Number(
     commissionOverride ??

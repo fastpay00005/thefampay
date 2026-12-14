@@ -929,7 +929,7 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
     if (user) {
       if (tx.type === 'DEPOSIT') {
         const settings = await getAppSettings();
-        const usdtRate = Number(settings?.usdtInrRate || 88.5);
+        const usdtRate = Number(settings?.rates?.appRate || settings?.rates?.usdtInrRate || settings?.usdtInrRate || 88.5);
 
         if (tx.currency === 'INR') {
           const depositInr = Number(tx.amount || 0);
@@ -1029,7 +1029,7 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
     if (tx.type === 'DEPOSIT') {
       const isUsdt = tx.currency === 'USDT';
       const settings = await getAppSettings();
-      const usdtRate = Number(settings?.usdtInrRate || 88.5);
+      const usdtRate = Number(settings?.rates?.appRate || settings?.rates?.usdtInrRate || settings?.usdtInrRate || 88.5);
       const creditedDisplay = isUsdt 
         ? `${tx.amount} USDT (₹${(Number(tx.amount) * usdtRate).toLocaleString('en-IN')})` 
         : `₹${Number(tx.amount).toLocaleString('en-IN')}`;
@@ -3085,7 +3085,7 @@ export async function reserveDepositOrder({ userId, packageId, packageAmount, bo
 
     const appSettings = await getAppSettings().catch(() => ({}));
     const rates = appSettings?.rates || {};
-    const usdtRate = Number(rates.usdtInrRate || rates.marketRate || 88.5);
+    const usdtRate = Number(rates.appRate || rates.usdtInrRate || rates.marketRate || 88.5);
     const cfgBonus = Number(matchedChannel?.extraRewardPercent ?? rates.extraBonusPercent ?? bonusPercent ?? 0);
     resolvedCommission = cfgBonus;
     resolvedChannelId = matchedChannel?.id || matchedPkg?.id || `CH-${cleanChain}`;

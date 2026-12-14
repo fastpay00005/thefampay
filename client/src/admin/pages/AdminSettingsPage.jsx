@@ -240,6 +240,7 @@ export const AdminSettingsPage = () => {
       const updatedRates = {
         marketRate: Number(marketRate),
         appRate: Number(appRate),
+        usdtInrRate: Number(appRate),
         tokenBuyPrice: Number(appRate),
         tokenSellPrice: Number(marketRate),
         extraBonusPercent: Number(bonusPercent),

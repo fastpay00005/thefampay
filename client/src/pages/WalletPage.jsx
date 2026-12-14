@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { useApp } from '../context/AppContext';
-import { ArrowDownLeft, ArrowUpRight, Copy, Check, QrCode, Building2, ShieldCheck, Upload, Image, Sparkles } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Copy, Check, QrCode, Building2, ShieldCheck, Upload, Image, Sparkles, Download } from 'lucide-react';
+import { downloadQrImage } from '../utils/downloadQr';
 
 export const WalletPage = () => {
   const [searchParams] = useSearchParams();
@@ -268,6 +269,17 @@ export const WalletPage = () => {
                         className="w-full h-full object-contain rounded-xl"
                       />
                     </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await downloadQrImage(upiQrUrl, `fampay-upi-qr.png`);
+                        showToast('QR Code saved!', 'success');
+                      }}
+                      className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#6D28D9] hover:bg-[#5B21B6] text-white text-[11px] font-black active:scale-95 transition-all shadow-xs"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Save QR</span>
+                    </button>
                   </div>
 
                   <div className="flex justify-between items-center pt-1">
