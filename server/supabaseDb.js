@@ -31,7 +31,7 @@ const CACHE_TTL = {
   TRANSACTIONS: 15 * 1000,  // 15s cache
   CHANNELS: 5 * 1000,       // 5s cache (fast admin sync)
   SETTINGS: 5 * 1000,       // 5s cache (fast admin sync)
-  TASKS: 15 * 1000,         // 15s cache
+  TASKS: 5 * 1000,          // 5s cache (fast admin sync)
   NOTIFICATIONS: 15 * 1000, // 15s cache
   UPI_ACCOUNTS: 10 * 1000,  // 10s cache
   SELL_REQUESTS: 10 * 1000, // 10s cache
@@ -3585,13 +3585,15 @@ export async function updateBanner(id, updates) {
         key: 'banners',
         value: all,
         updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'key' });
     } catch (e) {
       console.warn('SQL upsert banners error:', e.message);
     }
   }
 
   invalidateCache('banners');
+  invalidateCache('settings');
+  await persistStateToSupabase();
   return bnr;
 }
 
@@ -3606,13 +3608,15 @@ export async function deleteBanner(id) {
         key: 'banners',
         value: all,
         updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'key' });
     } catch (e) {
       console.warn('SQL delete banner error:', e.message);
     }
   }
 
   invalidateCache('banners');
+  invalidateCache('settings');
+  await persistStateToSupabase();
   return true;
 }
 
