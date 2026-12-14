@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { apiService } from '../../services/apiService';
 import { playAdminAlertTone } from '../../utils/soundEffects';
+import { subscribeToWebPush, isWebPushSupported } from '../../utils/pushNotifications';
 import { FamBirdLogo } from '../../components/common/BrandIcons';
 import { ModalPortal } from '../../components/common/ModalPortal';
 import { 
@@ -34,13 +35,16 @@ export const AdminLayout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isDark, toggleTheme } = useAdminTheme();
-  const { allUsers, transactions, loadAdminData, appName, isFamApp } = useApp();
+  const { allUsers, transactions, loadAdminData, showToast, appName, isFamApp } = useApp();
   const currentAppName = appName || 'The FamPay';
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [bgPushEnabled, setBgPushEnabled] = useState(
+    () => typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted'
+  );
   const sidebarNavRef = useRef(null);
 
   // Live Admin Order & Deposit Notification Center
@@ -99,6 +103,11 @@ export const AdminLayout = ({ children }) => {
   useEffect(() => {
     loadAdminData();
     fetchAdminNotifs(true);
+    if (isWebPushSupported() && Notification.permission === 'granted') {
+      subscribeToWebPush({ role: 'ADMIN', requestPermission: false }).then((r) => {
+        if (r?.success) setBgPushEnabled(true);
+      });
+    }
     const timer = setInterval(() => fetchAdminNotifs(false), 8000);
     const handleSync = (e) => {
       if (e?.detail && Array.isArray(e.detail.notifications)) {
@@ -135,6 +144,18 @@ export const AdminLayout = ({ children }) => {
   const handleMarkAllNotifsRead = async () => {
     await apiService.adminMarkAllNotificationsRead();
     fetchAdminNotifs(false);
+  };
+
+  const handleEnableBgPush = async () => {
+    const res = await subscribeToWebPush({ role: 'ADMIN', requestPermission: true });
+    if (res?.success) {
+      setBgPushEnabled(true);
+      showToast?.('Background lockscreen alerts enabled for Admin!', 'success');
+    } else if (res?.reason === 'denied') {
+      showToast?.('Notification permission blocked in browser settings.', 'error');
+    } else {
+      showToast?.('Could not enable background push on this browser.', 'info');
+    }
   };
 
   // Preserve sidebar scroll position across navigation and clicks
@@ -615,6 +636,15 @@ export const AdminLayout = ({ children }) => {
                     )}
                   </div>
                   <div className="flex items-center gap-2.5">
+                    {isWebPushSupported() && !bgPushEnabled && (
+                      <button
+                        type="button"
+                        onClick={handleEnableBgPush}
+                        className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black"
+                      >
+                        Enable BG Push
+                      </button>
+                    )}
                     {unreadNotifCount > 0 && (
                       <button
                         type="button"
@@ -855,15 +885,26 @@ export const AdminLayout = ({ children }) => {
                         </span>
                       )}
                     </div>
-                    {unreadNotifCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleMarkAllNotifsRead}
-                        className="text-[11px] font-bold text-blue-500 hover:underline"
-                      >
-                        Mark all read
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2.5">
+                      {isWebPushSupported() && !bgPushEnabled && (
+                        <button
+                          type="button"
+                          onClick={handleEnableBgPush}
+                          className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black"
+                        >
+                          Enable BG Push
+                        </button>
+                      )}
+                      {unreadNotifCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleMarkAllNotifsRead}
+                          className="text-[11px] font-bold text-blue-500 hover:underline"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
                     {adminNotifs.length === 0 ? (

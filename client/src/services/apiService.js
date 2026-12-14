@@ -17,7 +17,19 @@ async function safeFetchJson(url, options = {}) {
         : (userToken ? { 'Authorization': `Bearer ${userToken}` } : {}))
     };
 
-    const res = await fetch(url, { ...options, headers });
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
+    let res;
+    try {
+      res = await fetch(url, {
+        ...options,
+        headers,
+        signal: options.signal || controller?.signal,
+      });
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
     const text = await res.text();
     let parsed;
     try {
@@ -843,6 +855,26 @@ export const apiService = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId, chances, note }),
+    });
+  },
+
+  async getVapidPublicKey() {
+    return await safeFetchJson(`${BASE_URL}/push/vapid-public-key`);
+  },
+
+  async subscribePush(payload) {
+    return await safeFetchJson(`${BASE_URL}/push/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async unsubscribePush(endpoint) {
+    return await safeFetchJson(`${BASE_URL}/push/unsubscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint }),
     });
   },
 };

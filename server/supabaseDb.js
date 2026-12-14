@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import webpush from 'web-push';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,15 +28,15 @@ const STATE_FILE = 'fampay_db_state.json';
 
 // In-Memory cache to drastically cut Supabase database & storage egress
 const CACHE_TTL = {
-  USERS: 15 * 1000,         // 15s cache
-  TRANSACTIONS: 15 * 1000,  // 15s cache
+  USERS: 2 * 1000,          // 2s cache (fast admin sync)
+  TRANSACTIONS: 2 * 1000,   // 2s cache (fast admin sync)
   CHANNELS: 5 * 1000,       // 5s cache (fast admin sync)
   SETTINGS: 5 * 1000,       // 5s cache (fast admin sync)
   TASKS: 5 * 1000,          // 5s cache (fast admin sync)
-  NOTIFICATIONS: 15 * 1000, // 15s cache
-  UPI_ACCOUNTS: 10 * 1000,  // 10s cache
-  SELL_REQUESTS: 10 * 1000, // 10s cache
-  DEPOSIT_ORDERS: 10 * 1000,// 10s cache
+  NOTIFICATIONS: 2 * 1000,  // 2s cache (fast admin sync)
+  UPI_ACCOUNTS: 2 * 1000,   // 2s cache (fast admin sync)
+  SELL_REQUESTS: 2 * 1000,  // 2s cache (fast admin sync)
+  DEPOSIT_ORDERS: 2 * 1000, // 2s cache (fast admin sync)
   BANNERS: 5 * 1000,        // 5s cache (fast admin sync)
   MAINTENANCE: 5 * 1000     // 5s cache (fast admin sync)
 };
@@ -1806,6 +1807,14 @@ export async function addNotification(notif) {
   dbState.notifications.unshift(newNotif);
   invalidateCache('notifications');
   await persistStateToSupabase();
+  if (newNotif.targetType === 'SPECIFIC' && newNotif.targetUserId) {
+    dispatchWebPushToRole('USER', {
+      title: newNotif.title || 'The FamPay Alert',
+      body: newNotif.message || '',
+      url: '/notifications',
+      tag: `user-${newNotif.id}`
+    }, newNotif.targetUserId).catch(() => {});
+  }
   return newNotif;
 }
 
@@ -3051,6 +3060,26 @@ export async function addAdminNotification(notif = {}) {
   const trimmed = list.slice(0, 60);
   dbState.adminNotifications = trimmed;
   await updateAppSetting('admin_notifications', trimmed);
+
+  const notifType = String(entry.type || '').toUpperCase();
+  const targetUrl =
+    notifType === 'TOOL_SUBMITTED' || notifType.includes('TOOL') || notifType.includes('UPI')
+      ? '/admin/upi-review'
+      : notifType.includes('DEPOSIT') || notifType.includes('ORDER')
+      ? '/admin/deposits'
+      : notifType.includes('WITHDRAWAL')
+      ? '/admin/withdrawals'
+      : notifType.includes('SELL')
+      ? '/admin/sell-users'
+      : '/admin/notifications';
+
+  dispatchWebPushToRole('ADMIN', {
+    title: entry.title || 'FamPay Admin Alert',
+    body: entry.message || 'New platform activity requires review.',
+    url: targetUrl,
+    tag: `admin-${entry.id}`
+  }).catch(() => {});
+
   return entry;
 }
 
@@ -3791,6 +3820,117 @@ export async function getSpinStats() {
     netProfit: totalSpinRevenue - totalPrizesPaid,
     recentSpins
   };
+}
+
+// ==========================================
+// 14. WEB PUSH NOTIFICATIONS (VAPID)
+// ==========================================
+async function getVapidKeys() {
+  const envPub = String(process.env.VAPID_PUBLIC_KEY || '').trim();
+  const envPriv = String(process.env.VAPID_PRIVATE_KEY || '').trim();
+  const subject = String(process.env.VAPID_SUBJECT || 'mailto:support@thefampay.app').trim();
+  if (envPub && envPriv) {
+    return { publicKey: envPub, privateKey: envPriv, subject };
+  }
+
+  const settings = await getAppSettings();
+  if (settings?.vapid_keys?.publicKey && settings?.vapid_keys?.privateKey) {
+    return {
+      publicKey: settings.vapid_keys.publicKey,
+      privateKey: settings.vapid_keys.privateKey,
+      subject
+    };
+  }
+
+  const generated = webpush.generateVAPIDKeys();
+  const saved = {
+    publicKey: generated.publicKey,
+    privateKey: generated.privateKey,
+    subject
+  };
+  await updateAppSetting('vapid_keys', saved);
+  return saved;
+}
+
+export async function getVapidPublicKey() {
+  const keys = await getVapidKeys();
+  return keys.publicKey;
+}
+
+async function getPushSubscriptions() {
+  const settings = await getAppSettings();
+  return Array.isArray(settings?.push_subscriptions) ? settings.push_subscriptions : [];
+}
+
+export async function savePushSubscription({ role = 'USER', userId = '', subscription }) {
+  if (!subscription || !subscription.endpoint) return false;
+  const list = await getPushSubscriptions();
+  const filtered = list.filter((s) => s?.subscription?.endpoint !== subscription.endpoint);
+  filtered.unshift({
+    role: String(role || 'USER').toUpperCase(),
+    userId: String(userId || ''),
+    subscription,
+    updatedAt: new Date().toISOString()
+  });
+  await updateAppSetting('push_subscriptions', filtered.slice(0, 200));
+  return true;
+}
+
+export async function removePushSubscription(endpoint) {
+  if (!endpoint) return false;
+  const list = await getPushSubscriptions();
+  const filtered = list.filter((s) => s?.subscription?.endpoint !== endpoint);
+  if (filtered.length !== list.length) {
+    await updateAppSetting('push_subscriptions', filtered);
+  }
+  return true;
+}
+
+export async function dispatchWebPushToRole(role = 'ADMIN', payload = {}, targetUserId = null) {
+  try {
+    const keys = await getVapidKeys();
+    webpush.setVapidDetails(keys.subject, keys.publicKey, keys.privateKey);
+    const list = await getPushSubscriptions();
+    const targetRole = String(role || 'ADMIN').toUpperCase();
+    const targets = list.filter((item) => {
+      if (!item?.subscription?.endpoint) return false;
+      if (item.role !== targetRole) return false;
+      if (targetUserId && item.userId !== targetUserId) return false;
+      return true;
+    });
+    if (targets.length === 0) return { sent: 0 };
+
+    const msg = JSON.stringify({
+      title: payload.title || 'The FamPay Alert',
+      body: payload.body || '',
+      url: payload.url || (targetRole === 'ADMIN' ? '/admin/notifications' : '/notifications'),
+      tag: payload.tag || `fampay-${Date.now()}`
+    });
+
+    const staleEndpoints = new Set();
+    let sent = 0;
+    await Promise.allSettled(
+      targets.map(async (t) => {
+        try {
+          await webpush.sendNotification(t.subscription, msg);
+          sent += 1;
+        } catch (err) {
+          if (err?.statusCode === 404 || err?.statusCode === 410) {
+            staleEndpoints.add(t.subscription.endpoint);
+          }
+        }
+      })
+    );
+
+    if (staleEndpoints.size > 0) {
+      const cleaned = list.filter((s) => !staleEndpoints.has(s?.subscription?.endpoint));
+      await updateAppSetting('push_subscriptions', cleaned);
+    }
+    return { sent };
+  } catch (err) {
+    console.warn('Web push dispatch skipped:', err.message);
+    return { sent: 0 };
+  }
 }
 
 

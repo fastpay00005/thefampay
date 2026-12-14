@@ -88,7 +88,10 @@ import {
   updateMaintenanceSettings,
   addSpinRecord,
   getSpinHistory,
-  getSpinStats
+  getSpinStats,
+  getVapidPublicKey,
+  savePushSubscription,
+  removePushSubscription
 } from './supabaseDb.js';
 import {
   getUpiAuthProviderConfig,
@@ -4854,6 +4857,42 @@ app.post('/api/admin/maintenance', async (req, res) => {
 app.put('/api/admin/maintenance', async (req, res) => {
   const updated = await updateMaintenanceSettings(req.body);
   return res.json({ success: true, message: 'Maintenance settings updated!', maintenance: updated });
+});
+
+// ==========================================
+// 13. WEB PUSH SUBSCRIPTION ENDPOINTS
+// ==========================================
+app.get('/api/push/vapid-public-key', async (req, res) => {
+  try {
+    const publicKey = await getVapidPublicKey();
+    return res.json({ success: true, publicKey });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/push/subscribe', async (req, res) => {
+  try {
+    const { subscription, role = 'USER', userId = '' } = req.body || {};
+    if (!subscription || !subscription.endpoint) {
+      return res.status(400).json({ success: false, message: 'Valid push subscription is required' });
+    }
+    const cleanRole = String(role).toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER';
+    await savePushSubscription({ role: cleanRole, userId, subscription });
+    return res.json({ success: true, message: 'Background push notifications enabled!' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/push/unsubscribe', async (req, res) => {
+  try {
+    const { endpoint } = req.body || {};
+    await removePushSubscription(endpoint);
+    return res.json({ success: true, message: 'Push subscription removed' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 // START SERVER
