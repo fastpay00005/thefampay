@@ -14,13 +14,23 @@ import {
 
 export const AdminMaintenancePage = () => {
   const { isDark } = useAdminTheme();
-  const { checkMaintenance } = useApp();
+  const { checkMaintenance, showToast } = useApp();
   const [isEnabled, setIsEnabled] = useState(false);
   const [message, setMessage] = useState('');
+  const [useScheduledEnd, setUseScheduledEnd] = useState(false);
   const [scheduledEnd, setScheduledEnd] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
+
+  const getNowLocalInput = () => {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const isPastScheduledDate =
+    useScheduledEnd && Boolean(scheduledEnd) && new Date(scheduledEnd).getTime() <= Date.now();
 
   const fetchMaintenance = async () => {
     try {
@@ -28,6 +38,7 @@ export const AdminMaintenancePage = () => {
       if (res.success && res.maintenance) {
         setIsEnabled(Boolean(res.maintenance.isEnabled));
         setMessage(res.maintenance.message || 'System maintenance in progress. Normal operations will resume shortly.');
+        setUseScheduledEnd(Boolean(res.maintenance.scheduledEnd));
         setScheduledEnd(res.maintenance.scheduledEnd || '');
       }
     } catch (e) {
@@ -43,12 +54,16 @@ export const AdminMaintenancePage = () => {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (useScheduledEnd && (!scheduledEnd || isPastScheduledDate)) {
+      showToast?.('Please select a future date & time for the Scheduled End Timer.', 'error');
+      return;
+    }
     setSaving(true);
     try {
       const res = await apiService.adminUpdateMaintenance({
         isEnabled,
         message: message.trim(),
-        scheduledEnd: scheduledEnd || null
+        scheduledEnd: useScheduledEnd && scheduledEnd ? scheduledEnd : null
       });
 
       if (res.success) {
@@ -67,13 +82,17 @@ export const AdminMaintenancePage = () => {
 
   const handleInstantToggle = async () => {
     const nextState = !isEnabled;
+    if (nextState && useScheduledEnd && (!scheduledEnd || isPastScheduledDate)) {
+      showToast?.('Please select a future date & time before activating Maintenance with a timer.', 'error');
+      return;
+    }
     setIsEnabled(nextState);
     setSaving(true);
     try {
       const res = await apiService.adminUpdateMaintenance({
         isEnabled: nextState,
         message: message.trim() || 'System maintenance in progress. Normal operations will resume shortly.',
-        scheduledEnd: scheduledEnd || null
+        scheduledEnd: useScheduledEnd && scheduledEnd ? scheduledEnd : null
       });
       if (res.success) {
         if (checkMaintenance) await checkMaintenance();
@@ -161,21 +180,56 @@ export const AdminMaintenancePage = () => {
               />
             </div>
 
-            <div>
-              <label className={`text-[11px] font-bold block mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                Scheduled End Time (Optional)
-              </label>
-              <input
-                type="datetime-local"
-                value={scheduledEnd}
-                onChange={(e) => setScheduledEnd(e.target.value)}
-                className={`w-full px-4 py-2.5 rounded-xl border text-xs focus:border-purple-500 outline-none ${
-                  isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                }`}
-              />
-              <span className="text-[10px] text-slate-500 mt-1 block">
-                If provided, a live countdown timer will be shown to users until this timestamp.
-              </span>
+            <div className={`p-3.5 rounded-2xl border space-y-3 ${
+              isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+            }`}>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <label className={`text-xs font-black block ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    Scheduled Resume Timer
+                  </label>
+                  <span className="text-[10px] text-slate-400 block">
+                    {useScheduledEnd
+                      ? 'Users see a live countdown and the system auto-resumes when time ends.'
+                      : 'Off — no countdown timer will be shown to users.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setUseScheduledEnd((v) => !v)}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-black transition-all ${
+                    useScheduledEnd
+                      ? 'bg-emerald-600 text-white'
+                      : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {useScheduledEnd ? 'Timer ON' : 'Timer OFF'}
+                </button>
+              </div>
+
+              {useScheduledEnd && (
+                <div>
+                  <input
+                    type="datetime-local"
+                    min={getNowLocalInput()}
+                    value={scheduledEnd}
+                    onChange={(e) => setScheduledEnd(e.target.value)}
+                    className={`w-full px-4 py-2.5 rounded-xl border text-xs outline-none transition-all ${
+                      isPastScheduledDate
+                        ? 'border-rose-500 ring-2 ring-rose-500/25 bg-rose-500/10 text-rose-400 font-bold'
+                        : isDark
+                        ? 'bg-slate-900 border-slate-700 text-white focus:border-purple-500'
+                        : 'bg-white border-slate-200 text-slate-900 focus:border-purple-500'
+                    }`}
+                  />
+                  {isPastScheduledDate && (
+                    <div className="mt-2 p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-500 text-[11px] font-bold flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>Selected date/time is in the past! Pick a future time or turn Timer OFF.</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <button
