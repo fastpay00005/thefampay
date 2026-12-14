@@ -180,6 +180,37 @@ export const AssetsPage = () => {
           </button>
         </div>
 
+        {/* Support & Telegram Community (Directly below Telegram Handle) */}
+        <div className="space-y-2">
+          <h3 className={`text-xs font-black uppercase tracking-wider px-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+            Community & Support
+          </h3>
+
+          <div className={`p-4 rounded-3xl border flex items-center justify-between ${themeTokens.card}`}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-sky-500/15 flex items-center justify-center">
+                <TelegramLogo className="w-7 h-7" />
+              </div>
+              <div>
+                <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Official Telegram VIP</h4>
+                <p className="text-[10px] text-slate-400">24/7 dedicated support &amp; live updates</p>
+              </div>
+            </div>
+            {supportLinks?.telegramEnabled !== false && (
+            <a
+              href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampayofficial'}
+              target="_blank"
+              rel="noreferrer"
+              className={`px-3.5 py-1.5 font-black text-xs shadow-md active:scale-95 transition-all flex items-center gap-1 ${
+                isFamApp ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] text-black' : 'rounded-xl bg-blue-500 hover:bg-blue-600 text-white'
+              }`}
+            >
+              Join <ExternalLink className="w-3 h-3" />
+            </a>
+            )}
+          </div>
+        </div>
+
         {/* 2. Action Shortcuts Bar */}
         <div className="grid grid-cols-4 gap-1.5">
           <button
@@ -357,37 +388,6 @@ export const AssetsPage = () => {
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />
             </div>
-          </div>
-        </div>
-
-        {/* 4. Support & Telegram Community */}
-        <div className="space-y-2">
-          <h3 className={`text-xs font-black uppercase tracking-wider px-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            Community & Support
-          </h3>
-
-          <div className={`p-4 rounded-3xl border flex items-center justify-between ${themeTokens.card}`}>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-sky-500/15 flex items-center justify-center">
-                <TelegramLogo className="w-7 h-7" />
-              </div>
-              <div>
-                <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Official Telegram VIP</h4>
-                <p className="text-[10px] text-slate-400">24/7 dedicated support &amp; live updates</p>
-              </div>
-            </div>
-            {supportLinks?.telegramEnabled !== false && (
-            <a
-              href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampayofficial'}
-              target="_blank"
-              rel="noreferrer"
-              className={`px-3.5 py-1.5 font-black text-xs shadow-md active:scale-95 transition-all flex items-center gap-1 ${
-                isFamApp ? 'rounded-full bg-gradient-to-r from-[#FFAD00] to-[#F97316] text-black' : 'rounded-xl bg-blue-500 hover:bg-blue-600 text-white'
-              }`}
-            >
-              Join <ExternalLink className="w-3 h-3" />
-            </a>
-            )}
           </div>
         </div>
 

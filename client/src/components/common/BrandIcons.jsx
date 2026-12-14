@@ -1,55 +1,17 @@
-import React, { useId } from 'react';
+import React from 'react';
 
 /**
- * Official-style 3-piece Fam Bird mark: rounded left-facing songbird head/breast,
- * staggered twin-feather curved wing, and delicate curved tail crescent.
+ * Official FamPay Bird mark extracted directly from the real brand icon.
  */
-export const FamBirdLogo = ({ className = 'w-8 h-8', animated = false }) => {
-  const uid = useId().replace(/:/g, '');
-  const wingGradId = `fam-bird-wing-${uid}`;
-  const tailGradId = `fam-bird-tail-${uid}`;
-
+export const FamBirdLogo = ({ className = 'w-8 h-8', animated = false, variant = 'gold' }) => {
+  const src = variant === 'white' ? '/fam-bird-white.png' : '/fam-bird-gold.png';
   return (
-    <svg
-      viewBox="0 0 100 100"
-      width="32"
-      height="32"
-      className={className}
-      fill="none"
-      overflow="visible"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={wingGradId} x1="8" y1="10" x2="94" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FFC43D" />
-          <stop offset="0.55" stopColor="#FFA31A" />
-          <stop offset="1" stopColor="#F27E00" />
-        </linearGradient>
-        <linearGradient id={tailGradId} x1="25" y1="60" x2="56" y2="95" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#F7941D" />
-          <stop offset="1" stopColor="#DE6800" />
-        </linearGradient>
-      </defs>
-
-      {/* 1. Left Bird Head, Crisp Beak, Curved Neck & Smooth Breast */}
-      <path
-        d="M 5 21 C 11 14, 20 13, 25 18 C 29 22, 31 28, 33 34 C 30 40, 26 46, 22 52 C 19 42, 16 32, 13 26 C 11 24, 8 23, 5 21 Z"
-        fill={`url(#${wingGradId})`}
-      />
-
-      {/* 2. Raised Feathered Wing (Staggered Twin Rounded Blades + Curved Belly Fold) */}
-      <path
-        d="M 35 34 C 48 21, 70 11, 95 4 C 95 10, 92 14, 85 19 C 74 26, 62 32, 54 37 C 52 38.5, 53 40, 57 39 C 67 35, 76 31, 85 29 C 85 34, 82 38, 76 42 C 66 51, 56 58, 43 60 C 35 61, 28 59, 24 54 C 28 47, 32 40, 35 34 Z"
-        fill={`url(#${wingGradId})`}
-        style={animated ? { transformOrigin: '34px 44px', animation: 'famUpperWingBreath 0.85s ease-in-out infinite alternate' } : undefined}
-      />
-
-      {/* 3. Delicate Curved Tail Feather Crescent */}
-      <path
-        d="M 26 57 C 33 62, 43 62, 51 60 C 49 72, 50 84, 56 95 C 44 86, 33 74, 26 57 Z"
-        fill={`url(#${tailGradId})`}
-      />
-    </svg>
+    <img
+      src={src}
+      alt="FamPay Bird"
+      draggable={false}
+      className={`${className} object-contain select-none ${animated ? 'animate-pulse' : ''}`}
+    />
   );
 };
 
@@ -129,28 +91,19 @@ export const GoldenBannerWatermark = () => (
       className="absolute -inset-y-10 -left-1/3 w-2/3 rotate-12 bg-gradient-to-r from-transparent via-[#FCE38A]/[0.07] to-transparent"
     />
 
-    {/* Subtle golden watermark emblem on right side */}
-    <svg
-      viewBox="0 0 180 180"
-      width="176"
-      height="176"
-      className="absolute -right-4 -bottom-6 w-44 h-44 text-[#F5B942] opacity-[0.09]"
-      fill="none"
-    >
-      <circle cx="90" cy="90" r="76" stroke="currentColor" strokeWidth="2.5" strokeDasharray="6 6" />
-      <circle cx="90" cy="90" r="56" stroke="currentColor" strokeWidth="1.5" />
-      <path
-        d="M90 36L132 54V88C132 115.5 113.8 139.2 90 146C66.2 139.2 48 115.5 48 88V54L90 36Z"
-        stroke="currentColor"
-        strokeWidth="3"
-        fill="currentColor"
-        fillOpacity="0.16"
-      />
-      <path
-        d="M96 63L74 94H91L84 119L108 87H91L96 63Z"
-        fill="currentColor"
-        fillOpacity="0.85"
-      />
-    </svg>
+    {/* Subtle golden Fam Bird watermark emblem on right side */}
+    <div className="absolute -right-4 -bottom-6 w-44 h-44 flex items-center justify-center opacity-[0.13]">
+      <svg
+        viewBox="0 0 180 180"
+        width="176"
+        height="176"
+        className="w-44 h-44 text-[#F5B942]"
+        fill="none"
+      >
+        <circle cx="90" cy="90" r="76" stroke="currentColor" strokeWidth="2.5" strokeDasharray="6 6" />
+        <circle cx="90" cy="90" r="56" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      <FamBirdLogo className="w-24 h-24 absolute" />
+    </div>
   </div>
 );
