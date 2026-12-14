@@ -69,7 +69,17 @@ export const PendingOrderAlert = () => {
               </span>
             </div>
             <h4 className="text-xs font-black leading-tight mt-0.5">
-              Order #{activeOrder.orderId} • ₹{activeOrder.packageAmount}
+              {(() => {
+                const isUsdtOrder =
+                  activeOrder.currency === 'USDT' ||
+                  activeOrder.channelDetails?.type === 'CRYPTO' ||
+                  ['CRYPTO', 'TRC20', 'BEP20'].includes(String(activeOrder.method || '').toUpperCase());
+                return `Order #${activeOrder.orderId} • ${
+                  isUsdtOrder
+                    ? `${activeOrder.packageAmount} USDT`
+                    : `₹${Number(activeOrder.packageAmount || 0).toLocaleString('en-IN')}`
+                }`;
+              })()}
             </h4>
           </div>
         </div>
