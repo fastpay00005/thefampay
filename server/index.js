@@ -16,6 +16,7 @@ import {
   getAllTransactions,
   addTransaction,
   updateTransactionStatus,
+  resolvePendingHoldTransactions,
   getAllPaymentChannels,
   addPaymentChannel,
   updatePaymentChannel,
@@ -2781,10 +2782,12 @@ app.post('/api/admin/users/:id/pending-hold', requireAdminAuth, async (req, res)
       if (releaseAmt <= 0) {
         return res.status(400).json({ success: false, message: 'No pending hold balance to release.' });
       }
+      const nextPending = Math.max(0, curPending - releaseAmt);
       const updated = await updateUserRecord(user.id, {
         inrBalance: curInr + releaseAmt,
-        pendingBalance: curPending - releaseAmt
+        pendingBalance: nextPending
       });
+      await resolvePendingHoldTransactions(user.id, releaseAmt, nextPending, reason || 'Released to wallet by Admin');
       await addNotification({
         targetType: 'SPECIFIC',
         targetUserId: user.id,

@@ -1087,7 +1087,12 @@ export const AdminUsersPage = () => {
                   <button
                     key={act}
                     type="button"
-                    onClick={() => setHoldAction(act)}
+                    onClick={() => {
+                      setHoldAction(act);
+                      if (act === 'RELEASE' && Number(holdUser?.pendingBalance || 0) > 0) {
+                        setHoldAmount(String(holdUser.pendingBalance));
+                      }
+                    }}
                     className={`py-2 rounded-xl text-xs font-black border ${
                       holdAction === act
                         ? act === 'HOLD' ? 'bg-amber-500 text-black border-transparent' : 'bg-emerald-600 text-white border-transparent'

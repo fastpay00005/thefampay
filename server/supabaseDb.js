@@ -910,6 +910,15 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
   }
   if (!tx) return null;
 
+  const prevStatus = String(tx.status || '').toUpperCase();
+  if (prevStatus === String(status || '').toUpperCase()) {
+    return tx;
+  }
+
+  const isHoldTx =
+    tx.type === 'WITHDRAWAL' &&
+    (String(tx.method || '').toUpperCase() === 'HOLD' || /^HOLD-/i.test(String(tx.refNumber || '')));
+
   tx.status = status;
   if (adminNotes) tx.adminNotes = adminNotes;
 
@@ -1006,6 +1015,14 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
           const newBal = Number(user.inrBalance || 0) + inrCredit;
           await updateUserRecord(user.id, { inrBalance: newBal });
         }
+      } else if (isHoldTx && prevStatus === 'PENDING') {
+        const curPending = Number(user.pendingBalance || 0);
+        const clearAmt = Math.min(curPending, Number(tx.amount || 0));
+        if (clearAmt > 0) {
+          await updateUserRecord(user.id, {
+            pendingBalance: Math.max(0, curPending - clearAmt)
+          });
+        }
       }
     }
 
@@ -1033,13 +1050,22 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
     }
   } else if (status === 'REJECTED') {
     // If a withdrawal was rejected, refund the deducted amount back to user's wallet
-    if (tx.type === 'WITHDRAWAL') {
+    if (tx.type === 'WITHDRAWAL' && prevStatus === 'PENDING') {
       let user = dbState.users.find(u => u.id === tx.userId);
       if (!user) user = await findUserById(tx.userId);
       if (user) {
         if (tx.currency === 'INR') {
           const refundedBal = Number(user.inrBalance || 0) + Number(tx.amount || 0);
-          await updateUserRecord(user.id, { inrBalance: refundedBal });
+          if (isHoldTx) {
+            const curPending = Number(user.pendingBalance || 0);
+            const releaseAmt = Math.min(curPending, Number(tx.amount || 0));
+            await updateUserRecord(user.id, {
+              inrBalance: refundedBal,
+              pendingBalance: Math.max(0, curPending - releaseAmt)
+            });
+          } else {
+            await updateUserRecord(user.id, { inrBalance: refundedBal });
+          }
         } else if (tx.currency === 'USDT') {
           const refundedBal = Number(user.usdtBalance || 0) + Number(tx.amount || 0);
           await updateUserRecord(user.id, { usdtBalance: refundedBal });
@@ -1099,6 +1125,51 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
   invalidateCache('transactions');
   await persistStateToSupabase();
   return tx;
+}
+
+export async function resolvePendingHoldTransactions(userId, releaseAmount, remainingPending = 0, adminNotes = 'Released to wallet by Admin') {
+  const allTxs = await getAllTransactions();
+  const pendingHolds = allTxs
+    .filter(t =>
+      t.userId === userId &&
+      t.type === 'WITHDRAWAL' &&
+      (String(t.method || '').toUpperCase() === 'HOLD' || /^HOLD-/i.test(String(t.refNumber || ''))) &&
+      String(t.status || '').toUpperCase() === 'PENDING'
+    )
+    .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+
+  let left = Number(releaseAmount || 0);
+  const resolvedIds = [];
+  for (const h of pendingHolds) {
+    const amt = Number(h.amount || 0);
+    if (remainingPending <= 0 || amt <= left) {
+      h.status = 'REJECTED';
+      h.adminNotes = adminNotes;
+      const inState = dbState.transactions.find(t => t.id === h.id);
+      if (inState) {
+        inState.status = 'REJECTED';
+        inState.adminNotes = adminNotes;
+      }
+      resolvedIds.push(h.id);
+      left = Math.max(0, left - amt);
+    }
+  }
+
+  if (resolvedIds.length > 0) {
+    if (sqlTablesAvailable) {
+      try {
+        await supabase
+          .from('transactions')
+          .update({ status: 'REJECTED', admin_notes: adminNotes })
+          .in('id', resolvedIds);
+      } catch (err) {
+        console.warn('SQL resolvePendingHoldTransactions error:', err.message);
+      }
+    }
+    invalidateCache('transactions');
+    await persistStateToSupabase();
+  }
+  return resolvedIds;
 }
 
 // ==========================================

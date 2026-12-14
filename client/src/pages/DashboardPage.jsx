@@ -4,7 +4,6 @@ import { AppShell } from '../components/layout/AppShell';
 import { BalanceCard } from '../components/dashboard/BalanceCard';
 import { ReferralHomeCard } from '../components/dashboard/ReferralHomeCard';
 import { QuickActions } from '../components/dashboard/QuickActions';
-import { MyOverviewCard } from '../components/dashboard/MyOverviewCard';
 import { EarningsPeriodCard } from '../components/dashboard/EarningsPeriodCard';
 import { DailyLadderCard } from '../components/dashboard/DailyLadderCard';
 import { PendingOrderAlert } from '../components/dashboard/PendingOrderAlert';
@@ -41,9 +40,6 @@ export const DashboardPage = () => {
 
         {/* 4. PENDING RESERVATION ORDER ALERT (Shown only if user has active order) */}
         <PendingOrderAlert />
-
-        {/* 5. MY OVERVIEW CARDS (Total Deposits & Total Earnings) */}
-        <MyOverviewCard />
 
         {/* 6. INVITE & EARN CARD (Live Referral Commission Rates) */}
         <ReferralHomeCard />
