@@ -116,8 +116,9 @@ export const AssetsPage = () => {
               </div>
             </div>
 
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-400/15 text-amber-200 border border-amber-400/30 whitespace-nowrap shrink-0">
-              ● VERIFIED
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-400/15 text-amber-200 border border-amber-400/30 whitespace-nowrap shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>VERIFIED</span>
             </span>
           </div>
 
@@ -162,7 +163,7 @@ export const AssetsPage = () => {
             </div>
             <div>
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                Telegram Handle (Tg.No)
+                Telegram Handle
               </span>
               <span className={`text-xs font-black ${user?.telegramHandle ? (isDark ? 'text-white' : 'text-slate-900') : 'text-slate-500 italic'}`}>
                 {user?.telegramHandle || 'Not bound yet'}

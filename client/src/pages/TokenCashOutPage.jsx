@@ -198,15 +198,15 @@ export const TokenCashOutPage = () => {
                 {user?.pinLocked
                   ? 'Security PIN Locked'
                   : !user?.hasPin
-                  ? 'Set Security PIN Required'
+                  ? 'Set Your Security PIN'
                   : 'Security PIN Required'}
               </h3>
               <p className={`text-xs mt-1 leading-relaxed ${themeTokens.mutedText}`}>
                 {user?.pinLocked
                   ? 'Your PIN is locked due to 3 wrong attempts in 24 hours. Contact Admin to reset.'
                   : !user?.hasPin
-                  ? 'Set up your 4-digit Security PIN first to access Selling ON.'
-                  : 'Enter your 4-digit Security PIN to access Selling ON.'}
+                  ? 'Set up your 4-digit Security PIN first to access Auto Selling.'
+                  : 'Enter your 4-digit Security PIN to access Auto Selling.'}
               </p>
             </div>
             {!user?.pinLocked && (
