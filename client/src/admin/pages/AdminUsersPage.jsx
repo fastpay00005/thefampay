@@ -32,6 +32,10 @@ export const AdminUsersPage = () => {
   const [modalTab, setModalTab] = useState('GIFT'); // 'GIFT' or 'DIRECT'
   const [editInr, setEditInr] = useState('');
   const [editUsdt, setEditUsdt] = useState('');
+  const [editFullName, setEditFullName] = useState('');
+  const [editReferralCode, setEditReferralCode] = useState('');
+  const [editReferredBy, setEditReferredBy] = useState('');
+  const [editReferralEarnings, setEditReferralEarnings] = useState('');
   const [giftAmount, setGiftAmount] = useState('500');
   const [giftNote, setGiftNote] = useState('Special Surprise Gift 🎁');
 
@@ -166,6 +170,10 @@ export const AdminUsersPage = () => {
     setModalTab(defaultTab);
     setEditInr(u.inrBalance || 0);
     setEditUsdt(u.usdtBalance || 0);
+    setEditFullName(u.fullName || '');
+    setEditReferralCode(u.referralCode || '');
+    setEditReferredBy(u.referredBy || '');
+    setEditReferralEarnings(u.referralEarnings || 0);
     setGiftAmount('500');
     setGiftNote('Special Surprise Gift 🎁');
   };
@@ -176,6 +184,10 @@ export const AdminUsersPage = () => {
     const success = await adminAdjustBalance(editingUser.id, {
       inrBalance: Number(editInr),
       usdtBalance: Number(editUsdt),
+      fullName: editFullName.trim() || undefined,
+      referralCode: editReferralCode.trim().toUpperCase() || undefined,
+      referredBy: editReferredBy.trim().toUpperCase(),
+      referralEarnings: Number(editReferralEarnings || 0),
       giftNote: giftNote.trim() || undefined
     });
     if (success) {
@@ -1019,6 +1031,57 @@ export const AdminUsersPage = () => {
                       value={editUsdt}
                       onChange={(e) => setEditUsdt(e.target.value)}
                       className={`w-full px-3 py-2.5 rounded-xl border text-sm font-black focus:ring-2 focus:ring-blue-500 ${
+                        isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-extrabold block mb-1">Full Name</label>
+                    <input
+                      type="text"
+                      value={editFullName}
+                      onChange={(e) => setEditFullName(e.target.value)}
+                      className={`w-full px-3 py-2 rounded-xl border text-xs font-bold focus:ring-2 focus:ring-blue-500 ${
+                        isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-extrabold block mb-1">Own Referral Code</label>
+                      <input
+                        type="text"
+                        value={editReferralCode}
+                        onChange={(e) => setEditReferralCode(e.target.value.toUpperCase())}
+                        className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold uppercase focus:ring-2 focus:ring-blue-500 ${
+                          isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                        }`}
+                      />
+                    </div>
+                    <div>
+                      <label className="font-extrabold block mb-1">Referred By (Upline)</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. FP123456"
+                        value={editReferredBy}
+                        onChange={(e) => setEditReferredBy(e.target.value.toUpperCase())}
+                        className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold uppercase focus:ring-2 focus:ring-blue-500 ${
+                          isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-extrabold block mb-1">Referral Earnings (₹)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={editReferralEarnings}
+                      onChange={(e) => setEditReferralEarnings(e.target.value)}
+                      className={`w-full px-3 py-2 rounded-xl border text-xs font-bold focus:ring-2 focus:ring-blue-500 ${
                         isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
                       }`}
                     />

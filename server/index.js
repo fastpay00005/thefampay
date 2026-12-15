@@ -3256,7 +3256,7 @@ app.put('/api/admin/users/:id/account-pause', async (req, res) => {
 
 // Admin: Balance Adjustment & Direct Gift Funds
 app.put('/api/admin/users/:id/balance', async (req, res) => {
-  const { inrBalance, usdtBalance, tokenBalance, isGift, giftAmount, giftNote } = req.body;
+  const { inrBalance, usdtBalance, tokenBalance, isGift, giftAmount, giftNote, fullName, referredBy, referralCode, referralEarnings } = req.body;
   const user = await findUserById(req.params.id);
   if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
@@ -3268,6 +3268,17 @@ app.put('/api/admin/users/:id/balance', async (req, res) => {
   if (usdtBalance !== undefined) updates.usdtBalance = Number(usdtBalance);
   if (tokenBalance !== undefined) updates.tokenBalance = Number(tokenBalance);
   if (req.body.spinChances !== undefined) updates.spinChances = Number(req.body.spinChances);
+  if (typeof fullName === 'string' && fullName.trim()) updates.fullName = fullName.trim();
+  if (referredBy !== undefined) {
+    const cleanRefBy = String(referredBy || '').trim().toUpperCase();
+    updates.referredBy = cleanRefBy || null;
+  }
+  if (typeof referralCode === 'string' && referralCode.trim()) {
+    updates.referralCode = referralCode.trim().toUpperCase();
+  }
+  if (referralEarnings !== undefined && !isNaN(Number(referralEarnings))) {
+    updates.referralEarnings = Number(referralEarnings);
+  }
 
   // If specific gift addition was passed
   if (isGift && giftAmount && Number(giftAmount) > 0) {

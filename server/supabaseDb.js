@@ -992,53 +992,75 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
             const l2Rate = Number(settings?.referral?.l2Percent ?? 10);
             const l3Rate = Number(settings?.referral?.l3Percent ?? 5);
             
+            const findReferrerByCode = (code) => {
+              const clean = String(code || '').trim().toUpperCase();
+              if (!clean) return null;
+              return allUsersList.find(
+                (u) =>
+                  (u.referralCode && u.referralCode.toUpperCase() === clean) ||
+                  (u.uid && u.uid.toUpperCase() === clean)
+              );
+            };
+
+            const creditReferralLevel = async (referrer, rate, levelNum, msg) => {
+              const commission = Number(((depositInr * rate) / 100).toFixed(2));
+              if (commission <= 0) return;
+              const nextBal = Number(referrer.inrBalance || 0) + commission;
+              const nextEarn = Number(referrer.referralEarnings || 0) + commission;
+              await updateUserRecord(referrer.id, { inrBalance: nextBal, referralEarnings: nextEarn });
+              await addTransaction({
+                userId: referrer.id,
+                userName: referrer.fullName || 'FamPay User',
+                userEmail: referrer.email || '',
+                type: 'REFERRAL_BONUS',
+                amount: commission,
+                currency: 'INR',
+                method: 'REFERRAL',
+                status: 'COMPLETED',
+                refNumber: `REF-L${levelNum}-${Date.now().toString().slice(-6)}`,
+                channelLabel: `Level ${levelNum} Referral Bonus`,
+                adminNotes: `${rate}% commission from ${user.uid || user.fullName || 'downline'} deposit ₹${depositInr}`
+              });
+              await addNotification({
+                targetType: 'SPECIFIC',
+                targetUserId: referrer.id,
+                title: `🎉 Level ${levelNum} Commission Earned!`,
+                message: msg(commission)
+              });
+            };
+
             // Level 1 Referrer
             if (user.referredBy && l1Rate > 0) {
-              const l1User = allUsersList.find(u => u.referralCode && u.referralCode.toUpperCase() === user.referredBy.toUpperCase());
-              if (l1User) {
-                const l1Commission = Number(((depositInr * l1Rate) / 100).toFixed(2));
-                const l1Bal = Number(l1User.inrBalance || 0) + l1Commission;
-                const l1Earnings = Number(l1User.referralEarnings || 0) + l1Commission;
-                await updateUserRecord(l1User.id, { inrBalance: l1Bal, referralEarnings: l1Earnings });
-
-                await addNotification({
-                  targetType: 'SPECIFIC',
-                  targetUserId: l1User.id,
-                  title: '🎉 Level 1 Commission Earned!',
-                  message: `You earned ₹${l1Commission.toLocaleString('en-IN')} (${l1Rate}% Commission) from ${user.fullName || 'a member'}'s deposit of ₹${depositInr.toLocaleString('en-IN')}!`
-                });
+              const l1User = findReferrerByCode(user.referredBy);
+              if (l1User && l1User.id !== user.id) {
+                await creditReferralLevel(
+                  l1User,
+                  l1Rate,
+                  1,
+                  (c) => `You earned ₹${c.toLocaleString('en-IN')} (${l1Rate}% Commission) from ${user.fullName || 'a member'}'s deposit of ₹${depositInr.toLocaleString('en-IN')}!`
+                );
 
                 // Level 2 Referrer
                 if (l1User.referredBy && l2Rate > 0) {
-                  const l2User = allUsersList.find(u => u.referralCode && u.referralCode.toUpperCase() === l1User.referredBy.toUpperCase());
-                  if (l2User) {
-                    const l2Commission = Number(((depositInr * l2Rate) / 100).toFixed(2));
-                    const l2Bal = Number(l2User.inrBalance || 0) + l2Commission;
-                    const l2Earnings = Number(l2User.referralEarnings || 0) + l2Commission;
-                    await updateUserRecord(l2User.id, { inrBalance: l2Bal, referralEarnings: l2Earnings });
-
-                    await addNotification({
-                      targetType: 'SPECIFIC',
-                      targetUserId: l2User.id,
-                      title: '🎉 Level 2 Commission Earned!',
-                      message: `You earned ₹${l2Commission.toLocaleString('en-IN')} (${l2Rate}% Commission) from downline deposit of ₹${depositInr.toLocaleString('en-IN')}!`
-                    });
+                  const l2User = findReferrerByCode(l1User.referredBy);
+                  if (l2User && l2User.id !== user.id && l2User.id !== l1User.id) {
+                    await creditReferralLevel(
+                      l2User,
+                      l2Rate,
+                      2,
+                      (c) => `You earned ₹${c.toLocaleString('en-IN')} (${l2Rate}% Commission) from downline deposit of ₹${depositInr.toLocaleString('en-IN')}!`
+                    );
 
                     // Level 3 Referrer
                     if (l2User.referredBy && l3Rate > 0) {
-                      const l3User = allUsersList.find(u => u.referralCode && u.referralCode.toUpperCase() === l2User.referredBy.toUpperCase());
-                      if (l3User) {
-                        const l3Commission = Number(((depositInr * l3Rate) / 100).toFixed(2));
-                        const l3Bal = Number(l3User.inrBalance || 0) + l3Commission;
-                        const l3Earnings = Number(l3User.referralEarnings || 0) + l3Commission;
-                        await updateUserRecord(l3User.id, { inrBalance: l3Bal, referralEarnings: l3Earnings });
-
-                        await addNotification({
-                          targetType: 'SPECIFIC',
-                          targetUserId: l3User.id,
-                          title: '🎉 Level 3 Commission Earned!',
-                          message: `You earned ₹${l3Commission.toLocaleString('en-IN')} (${l3Rate}% Commission) from Level 3 downline deposit!`
-                        });
+                      const l3User = findReferrerByCode(l2User.referredBy);
+                      if (l3User && l3User.id !== user.id && l3User.id !== l1User.id && l3User.id !== l2User.id) {
+                        await creditReferralLevel(
+                          l3User,
+                          l3Rate,
+                          3,
+                          (c) => `You earned ₹${c.toLocaleString('en-IN')} (${l3Rate}% Commission) from Level 3 downline deposit!`
+                        );
                       }
                     }
                   }
