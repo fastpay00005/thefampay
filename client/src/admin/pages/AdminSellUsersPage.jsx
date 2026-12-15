@@ -3,13 +3,14 @@ import { useApp } from '../../context/AppContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
-import { RefreshCw, Search, Copy, Loader2, Zap, IndianRupee } from 'lucide-react';
+import { RefreshCw, Search, Copy, Loader2, Zap, IndianRupee, Ban } from 'lucide-react';
 
 export const AdminSellUsersPage = () => {
   const { isDark } = useAdminTheme();
   const { showToast } = useApp();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [minBalanceFilter, setMinBalanceFilter] = useState('');
 
@@ -66,6 +67,21 @@ export const AdminSellUsersPage = () => {
     if (!val) return;
     navigator.clipboard.writeText(val);
     showToast(`${label} copied!`, 'info');
+  };
+
+  const handleDisableSell = async (user) => {
+    setBusyId(user.id);
+    try {
+      const res = await apiService.adminDisableUserSell(user.id);
+      if (res?.success) {
+        showToast(res.message || 'User sell access disabled!', 'success');
+        await loadSellUsers();
+      } else {
+        showToast(res?.message || 'Failed to disable sell', 'error');
+      }
+    } finally {
+      setBusyId('');
+    }
   };
 
   return (
@@ -170,13 +186,24 @@ export const AdminSellUsersPage = () => {
                   )}
                 </div>
 
-                <div className="text-left sm:text-right shrink-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Available Balance
-                  </span>
-                  <span className="text-base font-black text-emerald-500 tabular-nums">
-                    ₹{Number(u.inrBalance || 0).toLocaleString('en-IN')}
-                  </span>
+                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                  <div className="text-left sm:text-right">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Available Balance
+                    </span>
+                    <span className="text-base font-black text-emerald-500 tabular-nums">
+                      ₹{Number(u.inrBalance || 0).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busyId === u.id}
+                    onClick={() => handleDisableSell(u)}
+                    className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 active:scale-95 transition-all"
+                  >
+                    <Ban className="w-3.5 h-3.5" />
+                    <span>{busyId === u.id ? 'Disabling...' : 'Disable'}</span>
+                  </button>
                 </div>
               </div>
             ))}
