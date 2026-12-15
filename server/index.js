@@ -481,12 +481,12 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
 
   const isForgot = type === 'FORGOT_PASSWORD';
   const is2FA = type === 'TWO_FACTOR';
-  const emailTitle = isForgot ? 'Password Reset Verification' : is2FA ? 'Two-Factor Authentication Code' : 'Verify Your Email Address';
+  const emailTitle = isForgot ? 'Password Reset Code' : is2FA ? 'Sign-in Confirmation' : 'Email Confirmation';
   const emailDesc = isForgot 
-    ? 'You recently requested to reset the password for your The FamPay account. Please use the secure 6-digit code below to proceed.'
+    ? 'Enter this 6-digit code to set a new password for your account.'
     : is2FA 
-    ? 'A two-factor authentication security checkpoint was requested for your account. Enter this code to verify your identity.'
-    : 'Welcome to The FamPay. Please verify your email address to complete your account registration and unlock full wallet access.';
+    ? 'Enter this 6-digit code to finish signing in.'
+    : 'Enter this 6-digit code to finish creating your account.';
 
   const htmlContent = `<!DOCTYPE html>
 <html lang="en">
@@ -495,29 +495,26 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${emailTitle}</title>
 </head>
-<body style="margin:0;padding:24px 16px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#111827;">
-  <div style="max-width:460px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;padding:28px 24px;">
-    <p style="margin:0 0 16px 0;font-size:16px;font-weight:700;color:#111827;">${senderName}</p>
-    <p style="margin:0 0 12px 0;font-size:14px;line-height:1.5;color:#374151;">Hi ${toName || 'there'},</p>
-    <p style="margin:0 0 20px 0;font-size:14px;line-height:1.5;color:#374151;">${emailDesc}</p>
-    <div style="background-color:#f3f4f6;border-radius:8px;padding:16px;text-align:center;margin:0 0 20px 0;">
-      <span style="font-family:'Courier New',Courier,monospace;font-size:30px;font-weight:700;letter-spacing:8px;color:#111827;">${otp}</span>
-    </div>
-    <p style="margin:0 0 8px 0;font-size:13px;color:#6b7280;">This code expires in 10 minutes. Do not share it with anyone.</p>
-    <p style="margin:0;font-size:12px;color:#9ca3af;">If you did not request this, you can safely ignore this email.</p>
+<body style="margin:0;padding:20px 16px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#111827;">
+  <div style="max-width:440px;margin:0 auto;padding:20px 16px;">
+    <p style="margin:0 0 12px 0;font-size:15px;font-weight:700;color:#111827;">${senderName}</p>
+    <p style="margin:0 0 10px 0;font-size:14px;line-height:1.5;color:#374151;">Hi ${toName || 'there'},</p>
+    <p style="margin:0 0 16px 0;font-size:14px;line-height:1.5;color:#374151;">${emailDesc}</p>
+    <p style="margin:0 0 16px 0;font-size:28px;font-weight:700;letter-spacing:6px;color:#111827;font-family:'Courier New',Courier,monospace;">${otp}</p>
+    <p style="margin:0;font-size:12px;color:#6b7280;">Valid for 10 minutes.</p>
   </div>
 </body>
 </html>`;
 
   const textContent = `Hi ${toName || 'there'},\n\n` +
-    `Your ${senderName} verification code is: ${otp}\n\n` +
-    `This code expires in 10 minutes. Do not share it with anyone.\n\n` +
-    `If you did not request this, you can safely ignore this email.`;
+    `${emailDesc}\n\n` +
+    `${otp}\n\n` +
+    `Valid for 10 minutes.`;
 
   return dispatchTransactionalEmail({
     toEmail,
     toName,
-    subject: subject || `${otp} is your ${senderName} verification code`,
+    subject: subject || `${otp} is your ${senderName} code`,
     htmlContent,
     textContent,
     tag: 'transactional-otp',
@@ -802,7 +799,7 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
   const brevoResult = await sendBrevoEmail({
     toEmail: email,
     toName: fullName || 'User',
-    subject: `Your The FamPay Verification Code: ${otp}`,
+    subject: `${otp} is your The FamPay code`,
     otp,
     type,
   });
