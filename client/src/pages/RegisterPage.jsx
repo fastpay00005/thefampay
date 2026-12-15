@@ -33,7 +33,11 @@ export const RegisterPage = () => {
   const [searchParams] = useSearchParams();
   const { appName, appTagline, marketSettings, showToast, isFamApp } = useApp();
 
-  const refCodeFromUrl = searchParams.get('ref') || searchParams.get('invite') || '';
+  const refCodeFromUrl =
+    searchParams.get('ref') ||
+    searchParams.get('invite') ||
+    (typeof window !== 'undefined' ? localStorage.getItem('fampay_pending_ref') : '') ||
+    '';
 
   const [formData, setFormData] = useState({
     fullName: '',

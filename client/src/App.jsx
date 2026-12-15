@@ -82,6 +82,14 @@ const ThemeSync = () => {
     }
   }, [location.pathname, theme, isDark, isFamApp]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const ref = (params.get('ref') || params.get('invite') || '').trim();
+    if (ref) {
+      localStorage.setItem('fampay_pending_ref', ref);
+    }
+  }, [location.search]);
+
   return null;
 };
 
