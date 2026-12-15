@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import multer from 'multer';
 import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 import {
   supabase,
   initStorage,
@@ -458,6 +459,65 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
     `This code expires in 10 minutes. Do not share it with anyone.\n\n` +
     `If you did not request this, you can safely ignore this email.`;
 
+  return dispatchTransactionalEmail({
+    toEmail,
+    toName,
+    subject: subject || `${otp} is your ${senderName} verification code`,
+    htmlContent,
+    textContent,
+    tag: 'transactional-otp',
+    apiKey,
+    senderEmail,
+    senderName,
+  });
+}
+
+// Helper: Dispatch Transactional Email (Direct Gmail/SMTP first for Primary Inbox, Brevo API fallback)
+async function dispatchTransactionalEmail({
+  toEmail,
+  toName,
+  subject,
+  htmlContent,
+  textContent,
+  tag = 'transactional',
+  apiKey = process.env.BREVO_API_KEY,
+  senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com',
+  senderName = process.env.SENDER_NAME || 'The FamPay',
+}) {
+  const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
+  const smtpUser = (process.env.SMTP_USER || senderEmail || '').trim();
+  const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const smtpPort = Number(process.env.SMTP_PORT || 465);
+
+  if (smtpPass && smtpUser) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpUser, pass: smtpPass },
+      });
+      const info = await transporter.sendMail({
+        from: `"${senderName}" <${smtpUser}>`,
+        to: toName ? `"${toName}" <${toEmail}>` : toEmail,
+        replyTo: smtpUser,
+        subject,
+        text: textContent,
+        html: htmlContent,
+      });
+      return { ok: true, transport: 'smtp', data: { messageId: info.messageId } };
+    } catch (err) {
+      console.error(`[SMTP EMAIL ERROR]:`, err.message);
+      if (!apiKey) {
+        return { ok: false, transport: 'smtp', data: { message: err.message }, error: err.message };
+      }
+    }
+  }
+
+  if (!apiKey) {
+    return { ok: false, data: { message: 'No email transport configured (set SMTP_PASS or BREVO_API_KEY)' } };
+  }
+
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -470,19 +530,19 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
         sender: { name: senderName, email: senderEmail },
         to: [{ email: toEmail, name: toName || 'The FamPay User' }],
         replyTo: { email: senderEmail, name: senderName },
-        subject: subject || `${otp} is your ${senderName} verification code`,
+        subject,
         htmlContent,
         textContent,
         headers: {
-          'X-Mailin-Tag': 'transactional-otp'
+          'X-Mailin-Tag': tag
         }
       }),
     });
 
     const data = await res.json();
-    return { ok: res.ok, data };
+    return { ok: res.ok, transport: 'brevo', data };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, transport: 'brevo', error: err.message };
   }
 }
 
@@ -567,33 +627,19 @@ async function sendBrevoWelcomeEmail({ toEmail, toName, uid }) {
     </html>
   `;
 
-  try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': apiKey,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify({
-        sender: { name: senderName, email: senderEmail },
-        to: [{ email: toEmail, name: toName || 'The FamPay User' }],
-        replyTo: { email: senderEmail, name: senderName },
-        subject: `Welcome to The FamPay - Your Account is Ready`,
-        htmlContent,
-        textContent,
-        headers: {
-          'X-Mailin-Tag': 'transactional-welcome'
-        }
-      }),
-    });
-    const data = await res.json();
-    console.log(`[BREVO WELCOME EMAIL] To: ${toEmail} | Status:`, res.ok ? 'Delivered' : data?.message);
-    return { ok: res.ok, data };
-  } catch (err) {
-    console.error(`[BREVO WELCOME ERROR]:`, err.message);
-    return { ok: false, error: err.message };
-  }
+  const result = await dispatchTransactionalEmail({
+    toEmail,
+    toName,
+    subject: `Welcome to The FamPay - Your Account is Ready`,
+    htmlContent,
+    textContent,
+    tag: 'transactional-welcome',
+    apiKey,
+    senderEmail,
+    senderName,
+  });
+  console.log(`[WELCOME EMAIL] To: ${toEmail} | Transport: ${result.transport || 'none'} | Status:`, result.ok ? 'Delivered' : result.data?.message || result.error);
+  return result;
 }
 
 // Root Welcome / Health Landing Page
@@ -907,8 +953,8 @@ app.post('/api/auth/admin-forgot-password/send-otp', authRateLimiter, async (req
       type: 'FORGOT_PASSWORD'
     });
 
-    if (!brevoResult.success) {
-      return res.status(500).json({ success: false, message: 'Failed to send reset OTP via Brevo.' });
+    if (!brevoResult.ok) {
+      return res.status(500).json({ success: false, message: brevoResult.data?.message || 'Failed to send reset OTP.' });
     }
 
     const settings = await getAppSettings();

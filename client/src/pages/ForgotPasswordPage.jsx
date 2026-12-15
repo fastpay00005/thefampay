@@ -49,7 +49,7 @@ export const ForgotPasswordPage = () => {
           <div>
             <h1 className={`text-2xl font-black tracking-tight ${isFamApp ? 'fam-metallic-text' : 'text-slate-900'}`}>Recover Password</h1>
             <p className={`text-xs mt-1 max-w-[80%] mx-auto font-medium ${isFamApp ? 'text-[#A6A6A6]' : 'text-slate-500'}`}>
-              Enter your registered email address to receive an official 6-digit password reset code via Brevo.
+              Enter your registered email address to receive an official 6-digit password reset code.
             </p>
           </div>
         </div>
