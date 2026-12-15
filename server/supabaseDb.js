@@ -539,7 +539,9 @@ export async function findUserById(id) {
     if (found) return found;
   }
   const users = await getAllUsers();
-  return users.find(u => u.id === id || u.uid === id);
+  const fromList = users.find(u => u.id === id || u.uid === id);
+  if (fromList) return fromList;
+  return (dbState.users || []).find(u => u.id === id || u.uid === id) || null;
 }
 
 export async function createNewUser(userData) {
@@ -657,7 +659,34 @@ export async function createNewUser(userData) {
       };
       const { error: insertErr } = await supabase.from('users').insert(sqlUserData);
       if (insertErr) {
-        console.warn('SQL insert user error:', insertErr.message);
+        console.warn('SQL insert user error (retrying core columns):', insertErr.message);
+        const coreSqlUserData = {
+          id: newUser.id,
+          uid: newUser.uid,
+          full_name: newUser.fullName,
+          email: newUser.email,
+          mobile: newUser.mobile,
+          password: newUser.password,
+          role: newUser.role,
+          inr_balance: newUser.inrBalance || 0,
+          usdt_balance: newUser.usdtBalance || 0,
+          trading_volume: newUser.tradingVolume || 0,
+          spin_chances: newUser.spinChances || 0,
+          fund_locked: Boolean(newUser.fundLocked),
+          sell_allowed: newUser.sellAllowed !== false,
+          pin_locked: Boolean(newUser.pinLocked),
+          transaction_pin: newUser.transactionPin || '',
+          pin_attempts: newUser.pinAttempts || 0,
+          referral_code: newUser.referralCode,
+          referred_by: newUser.referredBy,
+          status: newUser.status || 'active'
+        };
+        const { error: retryErr } = await supabase.from('users').insert(coreSqlUserData);
+        if (retryErr) {
+          console.error('SQL core insert user error:', retryErr.message);
+        } else {
+          console.log(`✅ Saved new user ${newUser.id} (${newUser.fullName}) via core columns!`);
+        }
       } else {
         console.log(`✅ Saved new user ${newUser.id} (${newUser.fullName}) to Supabase PostgreSQL table!`);
       }
@@ -684,7 +713,12 @@ export async function createNewUser(userData) {
   }
 
   dbState.users.push(newUser);
-  invalidateCache('users');
+  if (Array.isArray(cache.users.data)) {
+    cache.users.data = [...cache.users.data.filter(u => u.id !== newUser.id), newUser];
+    cache.users.lastFetched = Date.now();
+  } else {
+    invalidateCache('users');
+  }
   await persistStateToSupabase();
   return newUser;
 }
