@@ -773,7 +773,7 @@ export const AdminUsersPage = () => {
 
       {/* Modal: Change / Reset Security PIN */}
       {pinModalUser && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
           <div
             className={`w-full max-w-sm rounded-3xl p-5 sm:p-6 shadow-2xl border space-y-4 my-auto transition-all ${
               isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
@@ -857,7 +857,7 @@ export const AdminUsersPage = () => {
 
       {/* Modal: Gift Funds & Balance Control */}
       {editingUser && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
           <div 
             className={`w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border space-y-4 my-auto transition-all ${
               isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
@@ -1145,7 +1145,7 @@ export const AdminUsersPage = () => {
 
       {/* Modal: Pending Hold / Release Balance */}
       {holdUser && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setHoldUser(null)}>
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setHoldUser(null)}>
           <div className={`w-full max-w-sm rounded-3xl p-5 sm:p-6 shadow-2xl border space-y-4 ${
             isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
           }`} onClick={(e) => e.stopPropagation()}>
@@ -1218,7 +1218,7 @@ export const AdminUsersPage = () => {
 
       {/* Modal: User Referral Team (L1 / L2 / L3) */}
       {teamData && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setTeamData(null)}>
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={() => setTeamData(null)}>
           <div className={`w-full max-w-lg max-h-[85vh] flex flex-col rounded-3xl p-5 sm:p-6 shadow-2xl border space-y-4 ${
             isDark ? 'bg-[#0D1527] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
           }`} onClick={(e) => e.stopPropagation()}>
@@ -1405,6 +1405,13 @@ export const AdminUsersPage = () => {
                     className="px-3 py-1.5 rounded-xl bg-blue-500/15 text-blue-500 border border-blue-500/30 text-[11px] font-bold flex items-center gap-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit Balance
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setHoldUser(currentUserObj); setHoldAction('ADD'); setHoldAmount(''); setHoldReason(''); }}
+                    className="px-3 py-1.5 rounded-xl bg-orange-500/15 text-orange-500 border border-orange-500/30 text-[11px] font-bold flex items-center gap-1"
+                  >
+                    <Clock className="w-3.5 h-3.5" /> Hold
                   </button>
                   <button
                     type="button"

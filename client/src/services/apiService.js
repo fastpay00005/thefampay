@@ -714,6 +714,22 @@ export const apiService = {
     });
   },
 
+  async adminGetSessions() {
+    return await safeFetchJson(`${BASE_URL}/admin/sessions`);
+  },
+
+  async adminLogoutAllSessions() {
+    return await safeFetchJson(`${BASE_URL}/admin/sessions/logout-all`, {
+      method: 'POST',
+    });
+  },
+
+  async adminRevokeSession(jti) {
+    return await safeFetchJson(`${BASE_URL}/admin/sessions/${encodeURIComponent(jti)}`, {
+      method: 'DELETE',
+    });
+  },
+
   // Partner Tools (Dynamic Provider List + PNG Logo)
   async getPartnerTools() {
     return await safeFetchJson(`${BASE_URL}/partner-tools`);

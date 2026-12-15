@@ -235,11 +235,66 @@ function verifyOtpChallenge({ email, otp, otpToken }) {
   return { ok: true };
 }
 
+function getClientIp(req) {
+  const fwd = req?.headers?.['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  return req?.headers?.['x-real-ip'] || req?.socket?.remoteAddress || req?.ip || 'Unknown';
+}
+
+function parseDeviceName(ua = '') {
+  const s = String(ua);
+  const browser = /Edg\//i.test(s) ? 'Edge'
+    : /OPR\//i.test(s) ? 'Opera'
+    : /Chrome\//i.test(s) ? 'Chrome'
+    : /Safari\//i.test(s) && !/Chrome/i.test(s) ? 'Safari'
+    : /Firefox\//i.test(s) ? 'Firefox'
+    : 'Browser';
+  const os = /Android/i.test(s) ? 'Android'
+    : /iPhone|iPad|iPod/i.test(s) ? 'iOS'
+    : /Windows/i.test(s) ? 'Windows'
+    : /Mac OS X/i.test(s) ? 'macOS'
+    : /Linux/i.test(s) ? 'Linux'
+    : 'Device';
+  return `${browser} on ${os}`;
+}
+
+async function recordAdminSession(user, token, req) {
+  try {
+    if (!user || !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role)) return;
+    const payload = verifyAuthToken(token);
+    if (!payload?.jti) return;
+    const settings = await getAppSettings();
+    const store = settings?.admin_sessions || { sessions: [], revokedBefore: 0, revokedJtis: [] };
+    const ua = req?.headers?.['user-agent'] || 'Unknown';
+    const nowIso = new Date().toISOString();
+    const nextSessions = [
+      {
+        jti: payload.jti,
+        userId: user.id,
+        email: user.email || '',
+        role: user.role,
+        ip: getClientIp(req),
+        device: parseDeviceName(ua),
+        userAgent: ua.slice(0, 180),
+        createdAt: nowIso,
+        lastActiveAt: nowIso
+      },
+      ...(Array.isArray(store.sessions) ? store.sessions : []).filter(s => s && s.jti !== payload.jti)
+    ].slice(0, 25);
+    await updateAppSetting('admin_sessions', { ...store, sessions: nextSessions });
+  } catch (err) {
+    console.warn('[AdminSession Record]:', err.message);
+  }
+}
+
 function issueAuthToken(user) {
   const payload = {
     sub: user.id,
     uid: user.uid,
     role: user.role || 'USER',
+    jti: crypto.randomBytes(12).toString('hex'),
     iat: Date.now(),
     exp: Date.now() + 7 * 24 * 60 * 60 * 1000
   };
@@ -921,11 +976,16 @@ app.post('/api/auth/login', authRateLimiter, async (req, res) => {
     }
   }
 
+  const token = issueAuthToken(user);
+  if (['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role)) {
+    await recordAdminSession(user, token, req);
+  }
+
   return res.json({
     success: true,
     message: 'Signed in successfully!',
     user: sanitizeUser(user),
-    token: issueAuthToken(user),
+    token,
   });
 });
 
@@ -2549,9 +2609,32 @@ async function requireAdminAuth(req, res, next) {
 
   const payload = verifyAuthToken(cleanToken);
   if (payload && ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(payload.role)) {
+    const settings = await getAppSettings();
+    const sessionStore = settings?.admin_sessions || {};
+    const revokedBefore = Number(sessionStore.revokedBefore || 0);
+    const revokedJtis = Array.isArray(sessionStore.revokedJtis) ? sessionStore.revokedJtis : [];
+    if ((revokedBefore && payload.iat < revokedBefore) || (payload.jti && revokedJtis.includes(payload.jti))) {
+      return res.status(401).json({
+        success: false,
+        message: 'Session was logged out from another device. Please sign in again.'
+      });
+    }
+
     const adminUser = await findUserById(payload.sub);
     if (adminUser && ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(adminUser.role) && adminUser.status !== 'blocked') {
       req.authUser = adminUser;
+      req.authPayload = payload;
+      if (payload.jti && Array.isArray(sessionStore.sessions)) {
+        const idx = sessionStore.sessions.findIndex(s => s.jti === payload.jti);
+        if (idx >= 0) {
+          const lastMs = new Date(sessionStore.sessions[idx].lastActiveAt || 0).getTime();
+          if (Date.now() - lastMs > 60000) {
+            const updated = [...sessionStore.sessions];
+            updated[idx] = { ...updated[idx], lastActiveAt: new Date().toISOString(), ip: getClientIp(req) };
+            updateAppSetting('admin_sessions', { ...sessionStore, sessions: updated }).catch(() => {});
+          }
+        }
+      }
       return next();
     }
   }
@@ -3536,14 +3619,66 @@ app.put('/api/admin/account', async (req, res) => {
       adminCredentialsCustomized: true,
     });
 
+    const token = issueAuthToken(updatedAdmin);
+    await recordAdminSession(updatedAdmin, token, req);
+
     return res.json({
       success: true,
       message: 'Admin credentials updated successfully!',
       admin: sanitizeUser(updatedAdmin),
-      token: issueAuthToken(updatedAdmin),
+      token,
     });
   } catch (err) {
     console.error('Update admin account error:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin: Active Sessions / Devices List
+app.get('/api/admin/sessions', async (req, res) => {
+  try {
+    const settings = await getAppSettings();
+    const store = settings?.admin_sessions || {};
+    const currentJti = req.authPayload?.jti || null;
+    const sessions = (Array.isArray(store.sessions) ? store.sessions : []).map(s => ({
+      ...s,
+      isCurrent: Boolean(currentJti && s.jti === currentJti),
+    }));
+    return res.json({ success: true, currentJti, sessions });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin: Logout All Devices
+app.post('/api/admin/sessions/logout-all', async (req, res) => {
+  try {
+    await updateAppSetting('admin_sessions', {
+      sessions: [],
+      revokedBefore: Date.now(),
+      revokedJtis: [],
+    });
+    return res.json({ success: true, message: 'All active admin devices have been logged out.' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// Admin: Revoke Single Device Session
+app.delete('/api/admin/sessions/:jti', async (req, res) => {
+  try {
+    const { jti } = req.params;
+    const settings = await getAppSettings();
+    const store = settings?.admin_sessions || { sessions: [], revokedBefore: 0, revokedJtis: [] };
+    const nextSessions = (Array.isArray(store.sessions) ? store.sessions : []).filter(s => s.jti !== jti);
+    const nextRevoked = [...new Set([...(Array.isArray(store.revokedJtis) ? store.revokedJtis : []), jti])].slice(-100);
+    await updateAppSetting('admin_sessions', {
+      ...store,
+      sessions: nextSessions,
+      revokedJtis: nextRevoked,
+    });
+    return res.json({ success: true, message: 'Device session logged out.' });
+  } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
 });
