@@ -481,12 +481,17 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
 
   const isForgot = type === 'FORGOT_PASSWORD';
   const is2FA = type === 'TWO_FACTOR';
-  const emailTitle = isForgot ? 'Password Reset Code' : is2FA ? 'Sign-in Confirmation' : 'Email Confirmation';
+  const emailTitle = isForgot ? 'Password Reset' : is2FA ? 'Sign-In Verification' : 'Email Verification';
   const emailDesc = isForgot 
-    ? 'Enter this 6-digit code to set a new password for your account.'
+    ? 'Use the 6-digit code below to reset your password:'
     : is2FA 
-    ? 'Enter this 6-digit code to finish signing in.'
-    : 'Enter this 6-digit code to finish creating your account.';
+    ? 'Use the 6-digit code below to confirm your sign-in:'
+    : 'Use the 6-digit code below to verify your email and complete registration:';
+  const defaultSubject = isForgot
+    ? `${otp} — ${senderName} Password Reset Code`
+    : is2FA
+    ? `${otp} — ${senderName} Sign-In Code`
+    : `${otp} — ${senderName} Verification Code`;
 
   const htmlContent = `<!DOCTYPE html>
 <html lang="en">
@@ -495,26 +500,33 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${emailTitle}</title>
 </head>
-<body style="margin:0;padding:20px 16px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#111827;">
-  <div style="max-width:440px;margin:0 auto;padding:20px 16px;">
-    <p style="margin:0 0 12px 0;font-size:15px;font-weight:700;color:#111827;">${senderName}</p>
+<body style="margin:0;padding:24px 16px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#111827;">
+  <div style="max-width:440px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;padding:24px;">
+    <p style="margin:0 0 14px 0;font-size:15px;font-weight:700;color:#111827;">${senderName} — ${emailTitle}</p>
     <p style="margin:0 0 10px 0;font-size:14px;line-height:1.5;color:#374151;">Hi ${toName || 'there'},</p>
-    <p style="margin:0 0 16px 0;font-size:14px;line-height:1.5;color:#374151;">${emailDesc}</p>
-    <p style="margin:0 0 16px 0;font-size:28px;font-weight:700;letter-spacing:6px;color:#111827;font-family:'Courier New',Courier,monospace;">${otp}</p>
-    <p style="margin:0;font-size:12px;color:#6b7280;">Valid for 10 minutes.</p>
+    <p style="margin:0 0 18px 0;font-size:14px;line-height:1.5;color:#374151;">${emailDesc}</p>
+    <div style="background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center;margin:0 0 18px 0;">
+      <span style="font-size:28px;font-weight:700;letter-spacing:6px;color:#111827;font-family:'Courier New',Courier,monospace;">${otp}</span>
+    </div>
+    <p style="margin:0 0 6px 0;font-size:12px;color:#6b7280;">This code is valid for 10 minutes.</p>
+    <p style="margin:0 0 14px 0;font-size:12px;color:#9ca3af;">If you did not request this code, no action is needed.</p>
+    <p style="margin:0;font-size:12px;color:#6b7280;">— ${senderName} Team</p>
   </div>
 </body>
 </html>`;
 
-  const textContent = `Hi ${toName || 'there'},\n\n` +
+  const textContent = `${senderName} — ${emailTitle}\n\n` +
+    `Hi ${toName || 'there'},\n\n` +
     `${emailDesc}\n\n` +
-    `${otp}\n\n` +
-    `Valid for 10 minutes.`;
+    `    ${otp}\n\n` +
+    `This code is valid for 10 minutes.\n` +
+    `If you did not request this code, no action is needed.\n\n` +
+    `— ${senderName} Team`;
 
   return dispatchTransactionalEmail({
     toEmail,
     toName,
-    subject: subject || `${otp} is your ${senderName} code`,
+    subject: subject || defaultSubject,
     htmlContent,
     textContent,
     tag: 'transactional-otp',
@@ -660,7 +672,7 @@ async function sendBrevoWelcomeEmail({ toEmail, toName, uid }) {
     .replace(/\{app\}/gi, senderName);
 
   const defaultSubject = `Welcome to ${senderName}`;
-  const defaultBody = `Hi {name},\n\nYour account ({email}) is now active. You can sign in anytime to access your dashboard.`;
+  const defaultBody = `Hi {name},\n\nYour ${senderName} account ({email}) is ready.\nYou can sign in anytime to manage your wallet, orders, and payouts.\n\nNeed help? Reach out to official support inside the app.\n\n— ${senderName} Team`;
 
   const finalSubject = applyVars(welcomeCfg.subject?.trim() || defaultSubject);
   const textContent = applyVars(welcomeCfg.message?.trim() || defaultBody);
@@ -774,7 +786,6 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
   const brevoResult = await sendBrevoEmail({
     toEmail: email,
     toName: fullName || 'User',
-    subject: `${otp} is your The FamPay code`,
     otp,
     type,
   });
