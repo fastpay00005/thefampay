@@ -663,7 +663,7 @@ export const AdminUsersPage = () => {
                         }`}
                       >
                         <ShoppingCart className="w-3 h-3 shrink-0" />
-                        <span>Sell: {u.sellAllowed !== false ? 'ON' : 'OFF'}</span>
+                        <span>Sell: {u.sellAllowed !== false ? 'ALLOWED' : 'PAUSED'}</span>
                       </button>
 
                       <button

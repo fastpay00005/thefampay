@@ -132,8 +132,10 @@ export const RegisterPage = () => {
     setLoading(false);
 
     if (res.success) {
-      // Store temporary registration state in session
-      sessionStorage.setItem('pending_registration', JSON.stringify(formData));
+      // Store temporary registration state in both localStorage & sessionStorage so mobile tab switches to Gmail never wipe it
+      const serialized = JSON.stringify(formData);
+      localStorage.setItem('pending_registration', serialized);
+      sessionStorage.setItem('pending_registration', serialized);
       
       showToast(`Verification code sent to ${formData.email}! Check your email inbox.`, 'success');
       navigate(`/verify-otp?email=${encodeURIComponent(formData.email)}&type=REGISTRATION`);

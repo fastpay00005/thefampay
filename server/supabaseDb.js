@@ -603,6 +603,7 @@ export async function createNewUser(userData) {
     welcomeSpinGranted: true,
     fundLocked: false,
     sellAllowed: true,
+    autoSellEnabled: false,
     depositAllowed: true,
     accountPaused: false,
     pinLocked: false,

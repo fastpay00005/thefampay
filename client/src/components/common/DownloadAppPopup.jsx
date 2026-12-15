@@ -11,6 +11,15 @@ export const DownloadAppPopup = () => {
   useEffect(() => {
     if (!user?.id || ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role)) return;
 
+    const isInstalled =
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(display-mode: standalone)')?.matches ||
+        window.navigator?.standalone === true ||
+        localStorage.getItem('fampay_app_installed') === '1' ||
+        document.referrer?.includes('android-app://') ||
+        /fampayapp|\bwv\b/i.test(navigator.userAgent || ''));
+    if (isInstalled) return;
+
     const today = new Date().toISOString().slice(0, 10);
     const storageKey = `fampay_dl_popup_${user.id}`;
     const sessionKey = `fampay_dl_popup_seen_session_${user.id}`;

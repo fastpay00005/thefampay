@@ -45,6 +45,7 @@ export const authService = {
       body: JSON.stringify({ email, fullName, type }),
     });
     if (data?.success && data.otpToken) {
+      localStorage.setItem('fampay_otp_token', data.otpToken);
       sessionStorage.setItem('fampay_otp_token', data.otpToken);
     }
     return data;
@@ -52,7 +53,10 @@ export const authService = {
 
   // Verify OTP
   async verifyOtp(email, otp) {
-    const otpToken = sessionStorage.getItem('fampay_otp_token') || undefined;
+    const otpToken =
+      localStorage.getItem('fampay_otp_token') ||
+      sessionStorage.getItem('fampay_otp_token') ||
+      undefined;
     return await safeFetchJson(`${API_BASE}/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -62,14 +66,20 @@ export const authService = {
 
   // Complete Registration
   async register(payload) {
-    const otpToken = sessionStorage.getItem('fampay_otp_token') || undefined;
+    const otpToken =
+      localStorage.getItem('fampay_otp_token') ||
+      sessionStorage.getItem('fampay_otp_token') ||
+      undefined;
     const data = await safeFetchJson(`${API_BASE}/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, otpToken }),
     });
     if (data.success && data.token) {
+      localStorage.removeItem('fampay_otp_token');
       sessionStorage.removeItem('fampay_otp_token');
+      localStorage.removeItem('pending_registration');
+      sessionStorage.removeItem('pending_registration');
       localStorage.setItem('fampay_token', data.token);
       localStorage.setItem('fampay_user', JSON.stringify(data.user));
     }

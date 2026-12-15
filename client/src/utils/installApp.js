@@ -12,6 +12,7 @@ export async function triggerAppInstallOrDownload(apkDownloadUrl, showToast) {
       const choice = await deferred.userChoice;
       window.__fampayInstallPrompt = null;
       if (choice?.outcome === 'accepted') {
+        localStorage.setItem('fampay_app_installed', '1');
         showToast?.('Installing official app...', 'success');
         return true;
       }
@@ -32,3 +33,4 @@ export async function triggerAppInstallOrDownload(apkDownloadUrl, showToast) {
   showToast?.('Tap browser menu (⋮ or Share) → "Add to Home Screen" to install!', 'info');
   return false;
 }
+

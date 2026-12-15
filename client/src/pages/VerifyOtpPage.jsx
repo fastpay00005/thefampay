@@ -119,7 +119,9 @@ export const VerifyOtpPage = () => {
     setLoading(true);
 
     if (type === 'REGISTRATION') {
-      const pendingRaw = sessionStorage.getItem('pending_registration');
+      const pendingRaw =
+        localStorage.getItem('pending_registration') ||
+        sessionStorage.getItem('pending_registration');
       const pending = pendingRaw ? JSON.parse(pendingRaw) : null;
 
       if (!pending) {
@@ -137,6 +139,7 @@ export const VerifyOtpPage = () => {
       setLoading(false);
 
       if (res.success) {
+        localStorage.removeItem('pending_registration');
         sessionStorage.removeItem('pending_registration');
         loginUser(res.user);
         showToast('Account verified and registered successfully!', 'success');
