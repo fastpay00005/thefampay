@@ -551,6 +551,9 @@ async function dispatchTransactionalEmail({
         port: smtpPort,
         secure: smtpPort === 465,
         auth: { user: smtpUser, pass: smtpPass },
+        connectionTimeout: 4000,
+        greetingTimeout: 4000,
+        socketTimeout: 5000,
       });
       const info = await transporter.sendMail({
         from: `"${senderName}" <${smtpUser}>`,
