@@ -43,7 +43,7 @@ export const LoginPage = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     if (!identifier || !password) {
-      showToast('Please enter both identifier and password', 'error');
+      showToast('Please enter both email and password', 'error');
       return;
     }
 
@@ -215,12 +215,12 @@ export const LoginPage = () => {
 
           <form onSubmit={handleLogin} className="space-y-3">
             <div>
-              <label className={`text-[11px] font-bold block mb-1 ${isFamApp ? 'text-[#CECECE]' : 'text-slate-700'}`}>Email or Mobile Number</label>
+              <label className={`text-[11px] font-bold block mb-1 ${isFamApp ? 'text-[#CECECE]' : 'text-slate-700'}`}>Email Address</label>
               <div className="relative">
                 <input
-                  type="text"
+                  type="email"
                   required
-                  placeholder="name@thefampay.com"
+                  placeholder="name@gmail.com"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   className={`w-full border rounded-2xl pl-10 pr-4 py-2.5 sm:py-3 text-xs font-semibold shadow-xs focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
