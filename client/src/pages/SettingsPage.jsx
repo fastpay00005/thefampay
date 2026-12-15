@@ -99,14 +99,14 @@ export const SettingsPage = () => {
               <button
                 type="button"
                 onClick={() => {
-                  const uid = user?.uid || user?.id;
-                  if (!uid) return;
-                  navigator.clipboard.writeText(uid);
-                  showToast('UID copied!', 'info');
+                  const rawDigits = String(user?.uid || user?.id || '10089').replace(/\D/g, '');
+                  const shortUserId = (rawDigits.slice(-5) || '10089').padStart(5, '0');
+                  navigator.clipboard.writeText(shortUserId);
+                  showToast('User ID copied!', 'info');
                 }}
                 className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/30 border border-amber-400/25 text-[10px] font-mono font-bold text-amber-200"
               >
-                <span>UID: {user?.uid || user?.id}</span>
+                <span>ID: {(String(user?.uid || user?.id || '10089').replace(/\D/g, '').slice(-5) || '10089').padStart(5, '0')}</span>
                 <Copy className="w-2.5 h-2.5" />
               </button>
             </div>

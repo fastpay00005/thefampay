@@ -15,6 +15,7 @@ export const AdminUsersPage = () => {
 
   const { 
     allUsers, 
+    transactions,
     loadAdminData, 
     adminResetPin, 
     adminToggleFundLock, 
@@ -25,6 +26,14 @@ export const AdminUsersPage = () => {
     adminAdjustBalance,
     showToast 
   } = useApp();
+
+  const getUserDisplayId = (u) => {
+    const rawDigits = String(u?.uid || u?.id || '10089').replace(/\D/g, '');
+    return (rawDigits.slice(-5) || '10089').padStart(5, '0');
+  };
+
+  const [inspectedUser, setInspectedUser] = useState(null);
+  const [historyFilter, setHistoryFilter] = useState('ALL');
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -149,6 +158,7 @@ export const AdminUsersPage = () => {
     const term = searchTerm.toLowerCase();
     const matchesSearch = 
       u.fullName?.toLowerCase().includes(term) ||
+      getUserDisplayId(u).includes(term) ||
       u.uid?.toLowerCase().includes(term) ||
       u.email?.toLowerCase().includes(term) ||
       u.mobile?.includes(term) ||
@@ -307,16 +317,20 @@ export const AdminUsersPage = () => {
             <div key={u.id} className={`p-4 rounded-2xl border space-y-3 ${cardStyle}`}>
               {/* Header: User Info & Balance */}
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 font-black text-sm flex items-center justify-center shrink-0">
+                <button
+                  type="button"
+                  onClick={() => { setInspectedUser(u); setHistoryFilter('ALL'); }}
+                  className="flex items-center gap-2.5 min-w-0 text-left group"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 font-black text-sm flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 transition-colors">
                     {(u.fullName || 'U').slice(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <span className="font-black text-sm block truncate">{u.fullName}</span>
-                    <span className="text-[10px] text-blue-500 font-mono font-bold block">UID: {u.uid}</span>
+                    <span className="font-black text-sm block truncate group-hover:text-blue-500 transition-colors">{u.fullName}</span>
+                    <span className="text-[10px] text-blue-500 font-mono font-bold block">ID: {getUserDisplayId(u)}</span>
                     <span className="text-[10px] text-slate-400 block truncate">{u.email}</span>
                   </div>
-                </div>
+                </button>
 
                 <div className="text-right shrink-0">
                   <span className="text-sm font-black text-emerald-500 block">
@@ -531,22 +545,26 @@ export const AdminUsersPage = () => {
                   
                   {/* User Details */}
                   <td className="py-3 px-2 xl:px-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 font-black text-xs flex items-center justify-center shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => { setInspectedUser(u); setHistoryFilter('ALL'); }}
+                      className="flex items-center gap-2 text-left group w-full"
+                    >
+                      <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 font-black text-xs flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 transition-colors">
                         {(u.fullName || 'U').slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0 max-w-[130px] xl:max-w-[160px]">
-                        <span className={`font-black block truncate text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        <span className={`font-black block truncate text-xs group-hover:text-blue-500 transition-colors ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           {u.fullName}
                         </span>
                         <span className="text-[10px] text-blue-500 font-mono font-bold block whitespace-nowrap">
-                          UID: {u.uid}
+                          ID: {getUserDisplayId(u)}
                         </span>
                         <span className="text-[10px] text-slate-400 truncate block">
                           {u.email}
                         </span>
                       </div>
-                    </div>
+                    </button>
                   </td>
 
                   {/* Referral & Team Network */}
@@ -1240,7 +1258,7 @@ export const AdminUsersPage = () => {
                         <div key={m.id} className="flex items-center justify-between py-1 border-t border-slate-500/10">
                           <div>
                             <span className="font-bold block">{m.fullName}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{m.uid} • {m.email}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">ID: {getUserDisplayId(m)} • {m.email}</span>
                           </div>
                           <span className="font-mono font-bold text-emerald-500">₹{Number(m.inrBalance || 0).toLocaleString('en-IN')}</span>
                         </div>
@@ -1253,6 +1271,248 @@ export const AdminUsersPage = () => {
           </div>
         </div>
       )}
+
+      {/* User Full Profile & History Pop-Up Modal */}
+      {inspectedUser && (() => {
+        const currentUserObj = allUsers.find(x => x.id === inspectedUser.id) || inspectedUser;
+        const userTxs = (transactions || [])
+          .filter(tx => tx.userId === currentUserObj.id || (currentUserObj.uid && tx.userUid === currentUserObj.uid))
+          .sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0));
+
+        const filteredUserTxs = userTxs.filter(tx => {
+          const t = String(tx.type || '').toUpperCase();
+          if (historyFilter === 'ALL') return true;
+          if (historyFilter === 'DEPOSIT') return t.includes('DEPOSIT') || t === 'BUY' || t === 'BUY_ORDER';
+          if (historyFilter === 'WITHDRAW') return t.includes('WITHDRAW');
+          if (historyFilter === 'SELL') return t.includes('SELL') || t.includes('TRADE');
+          if (historyFilter === 'REWARD') return t.includes('SPIN') || t.includes('REWARD') || t.includes('BONUS') || t.includes('REFERRAL') || t.includes('GIFT');
+          return true;
+        });
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+            <div className={`w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden ${
+              isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}>
+              {/* Modal Header */}
+              <div className={`p-4 sm:p-5 border-b flex items-center justify-between gap-3 shrink-0 ${
+                isDark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-100 bg-slate-50/80'
+              }`}>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-500 font-black text-base flex items-center justify-center shrink-0">
+                    {(currentUserObj.fullName || 'U').slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-black text-base truncate">{currentUserObj.fullName || 'User'}</h3>
+                      <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-500 font-mono font-black text-[11px]">
+                        ID: {getUserDisplayId(currentUserObj)}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-md font-black text-[10px] ${
+                        currentUserObj.status === 'blocked'
+                          ? 'bg-rose-500/15 text-rose-500'
+                          : currentUserObj.accountPaused
+                          ? 'bg-amber-500/15 text-amber-500'
+                          : 'bg-emerald-500/15 text-emerald-500'
+                      }`}>
+                        {currentUserObj.status === 'blocked' ? 'BLOCKED' : currentUserObj.accountPaused ? 'PAUSED' : 'ACTIVE'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                      {currentUserObj.email || 'No email'} {currentUserObj.mobile ? `• ${currentUserObj.mobile}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectedUser(null)}
+                  className={`p-2 rounded-xl border transition-colors ${
+                    isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Scrollable Body */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+                {/* Wallet Balances */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className={`p-3 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Available INR</span>
+                    <span className="text-base font-black text-emerald-500">₹{Number(currentUserObj.inrBalance || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className={`p-3 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Pending Hold</span>
+                    <span className="text-base font-black text-amber-500">₹{Number(currentUserObj.pendingBalance || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className={`p-3 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">USDT Balance</span>
+                    <span className="text-base font-black text-blue-500">{Number(currentUserObj.usdtBalance || 0).toFixed(2)} USDT</span>
+                  </div>
+                  <div className={`p-3 rounded-2xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block">Ref Earnings</span>
+                    <span className="text-base font-black text-purple-500">₹{Number(currentUserObj.referralEarnings || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+
+                {/* Full Account Details */}
+                <div className={`p-3.5 rounded-2xl border grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs ${
+                  isDark ? 'bg-slate-900/40 border-slate-800' : 'bg-slate-50/70 border-slate-200'
+                }`}>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Payout UPI</span>
+                    <span className="font-mono font-bold break-all">{currentUserObj.payoutUpi || 'Not set'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Telegram</span>
+                    <span className="font-mono font-bold">{currentUserObj.telegramHandle || 'Not set'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Referral Code</span>
+                    <span className="font-mono font-bold text-purple-500">{currentUserObj.referralCode || 'N/A'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Invited By</span>
+                    <span className="font-mono font-bold">{currentUserObj.referredBy || 'Direct'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Security PIN</span>
+                    <span className={`font-bold ${currentUserObj.pinLocked ? 'text-rose-500' : currentUserObj.hasPin ? 'text-emerald-500' : 'text-amber-500'}`}>
+                      {currentUserObj.pinLocked ? 'LOCKED' : currentUserObj.hasPin ? 'Configured' : 'Not Set'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Auto Sell / Funds</span>
+                    <span className="font-bold">
+                      {currentUserObj.sellingActive ? 'Selling ON' : 'Selling OFF'} • {currentUserObj.fundLocked ? 'Locked' : 'Unlocked'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Quick Admin Actions */}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openBalanceModal(currentUserObj, 'GIFT')}
+                    className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[11px] font-bold flex items-center gap-1"
+                  >
+                    <Gift className="w-3.5 h-3.5" /> Gift
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openBalanceModal(currentUserObj, 'DIRECT')}
+                    className="px-3 py-1.5 rounded-xl bg-blue-500/15 text-blue-500 border border-blue-500/30 text-[11px] font-bold flex items-center gap-1"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Edit Balance
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openPinModal(currentUserObj)}
+                    className="px-3 py-1.5 rounded-xl bg-purple-500/15 text-purple-500 border border-purple-500/30 text-[11px] font-bold flex items-center gap-1"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" /> PIN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenTeamModal(currentUserObj)}
+                    className="px-3 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-500 border border-indigo-500/30 text-[11px] font-bold flex items-center gap-1"
+                  >
+                    <Users className="w-3.5 h-3.5" /> Team
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => adminUpdateUserStatus(currentUserObj.id, currentUserObj.status === 'blocked' ? 'active' : 'blocked')}
+                    className={`px-3 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 ${
+                      currentUserObj.status === 'blocked'
+                        ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
+                        : 'bg-rose-500/15 text-rose-500 border-rose-500/30'
+                    }`}
+                  >
+                    {currentUserObj.status === 'blocked' ? <UserCheck className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
+                    {currentUserObj.status === 'blocked' ? 'Unblock' : 'Block'}
+                  </button>
+                </div>
+
+                {/* User Full Transaction History */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h4 className="font-black text-xs uppercase tracking-wider text-slate-400">
+                      User History ({filteredUserTxs.length})
+                    </h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { key: 'ALL', label: 'All' },
+                        { key: 'DEPOSIT', label: 'Deposits' },
+                        { key: 'WITHDRAW', label: 'Withdraws' },
+                        { key: 'SELL', label: 'Sell' },
+                        { key: 'REWARD', label: 'Rewards' }
+                      ].map(tab => (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          onClick={() => setHistoryFilter(tab.key)}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-colors ${
+                            historyFilter === tab.key
+                              ? 'bg-blue-600 text-white'
+                              : isDark ? 'bg-slate-800 text-slate-400 hover:text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {filteredUserTxs.length === 0 ? (
+                    <div className={`p-6 rounded-2xl border text-center text-xs text-slate-400 ${
+                      isDark ? 'border-slate-800 bg-slate-900/30' : 'border-slate-200 bg-slate-50'
+                    }`}>
+                      No history records found for this filter.
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      {filteredUserTxs.map((tx, idx) => {
+                        const st = String(tx.status || '').toUpperCase();
+                        const stColor = ['COMPLETED', 'SUCCESS', 'APPROVED'].includes(st)
+                          ? 'bg-emerald-500/15 text-emerald-500'
+                          : ['FAILED', 'REJECTED', 'CANCELLED'].includes(st)
+                          ? 'bg-rose-500/15 text-rose-500'
+                          : 'bg-amber-500/15 text-amber-500';
+                        return (
+                          <div
+                            key={tx.id || idx}
+                            className={`p-3 rounded-2xl border flex items-center justify-between gap-3 text-xs ${
+                              isDark ? 'bg-slate-900/50 border-slate-800' : 'bg-slate-50 border-slate-200'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-black">{tx.type || 'TRANSACTION'}</span>
+                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-black ${stColor}`}>{st || 'PENDING'}</span>
+                                {tx.orderCode && (
+                                  <span className="text-[10px] font-mono text-slate-400">#{tx.orderCode}</span>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                                {tx.utr ? `UTR: ${tx.utr}` : tx.upiId ? `UPI: ${tx.upiId}` : tx.description || tx.details || 'Wallet operation'}
+                                {tx.createdAt ? ` • ${new Date(tx.createdAt).toLocaleString('en-IN')}` : ''}
+                              </p>
+                            </div>
+                            <span className="font-mono font-black text-sm shrink-0">
+                              ₹{Number(tx.inrAmount || tx.amount || 0).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );
