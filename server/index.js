@@ -629,30 +629,46 @@ async function dispatchTransactionalEmail({
   }
 }
 
-// Helper: Send Welcome Email via Brevo REST API
+// Helper: Send Welcome Email (Admin-configurable subject & message)
 async function sendBrevoWelcomeEmail({ toEmail, toName, uid }) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com';
   const senderName = process.env.SENDER_NAME || 'The FamPay';
 
-  const textContent = `Hi ${toName || 'there'},\n\n` +
-    `Your account on ${senderName} (${toEmail}) is now active.\n\n` +
-    `You can sign in anytime to access your dashboard.\n\n` +
-    `If you have any questions, reply to this email.`;
+  const settings = await getAppSettings().catch(() => ({}));
+  const welcomeCfg = settings?.welcome_email || {};
+  if (welcomeCfg.enabled === false) {
+    return { ok: true, skipped: true };
+  }
+
+  const displayName = toName || 'there';
+  const applyVars = (str) => String(str || '')
+    .replace(/\{name\}/gi, displayName)
+    .replace(/\{email\}/gi, toEmail || '')
+    .replace(/\{app\}/gi, senderName);
+
+  const defaultSubject = `Welcome to ${senderName}`;
+  const defaultBody = `Hi {name},\n\nYour account ({email}) is now active. You can sign in anytime to access your dashboard.`;
+
+  const finalSubject = applyVars(welcomeCfg.subject?.trim() || defaultSubject);
+  const textContent = applyVars(welcomeCfg.message?.trim() || defaultBody);
+  const htmlSafeBody = textContent
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br>');
 
   const htmlContent = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome to ${senderName}</title>
+  <title>${finalSubject}</title>
 </head>
 <body style="margin:0;padding:20px 16px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#111827;">
   <div style="max-width:440px;margin:0 auto;padding:20px 16px;">
     <p style="margin:0 0 12px 0;font-size:15px;font-weight:700;color:#111827;">${senderName}</p>
-    <p style="margin:0 0 10px 0;font-size:14px;line-height:1.5;color:#374151;">Hi ${toName || 'there'},</p>
-    <p style="margin:0 0 12px 0;font-size:14px;line-height:1.5;color:#374151;">Your account (${toEmail}) is now active. You can sign in anytime to access your dashboard.</p>
-    <p style="margin:0;font-size:12px;color:#6b7280;">If you need help, simply reply to this email.</p>
+    <p style="margin:0;font-size:14px;line-height:1.6;color:#374151;">${htmlSafeBody}</p>
   </div>
 </body>
 </html>`;
@@ -660,7 +676,7 @@ async function sendBrevoWelcomeEmail({ toEmail, toName, uid }) {
   const result = await dispatchTransactionalEmail({
     toEmail,
     toName,
-    subject: `Welcome to ${senderName}`,
+    subject: finalSubject,
     htmlContent,
     textContent,
     tag: 'transactional-welcome',

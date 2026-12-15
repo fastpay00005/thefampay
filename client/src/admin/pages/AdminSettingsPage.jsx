@@ -49,6 +49,9 @@ export const AdminSettingsPage = () => {
   const [tgEnabled, setTgEnabled] = useState(supportLinks.telegramEnabled !== false);
   const [waEnabled, setWaEnabled] = useState(supportLinks.whatsappEnabled !== false);
   const [emailEnabled, setEmailEnabled] = useState(supportLinks.emailEnabled !== false);
+  const [welcomeEnabled, setWelcomeEnabled] = useState(true);
+  const [welcomeSubject, setWelcomeSubject] = useState('Welcome to The FamPay');
+  const [welcomeMessage, setWelcomeMessage] = useState('Hi {name},\n\nYour account ({email}) is now active. You can sign in anytime to access your dashboard.');
   const [isSaving, setIsSaving] = useState(false);
 
   // Admin Account Credentials State
@@ -231,6 +234,12 @@ export const AdminSettingsPage = () => {
             setBankOnlyForUsdtSellers(res.settings.rates.bankOnlyForUsdtSellers !== false);
           }
         }
+        if (res.settings.welcome_email) {
+          const we = res.settings.welcome_email;
+          if (we.enabled !== undefined) setWelcomeEnabled(we.enabled !== false);
+          if (we.subject !== undefined) setWelcomeSubject(we.subject);
+          if (we.message !== undefined) setWelcomeMessage(we.message);
+        }
         if (res.settings.support) {
           const sup = res.settings.support;
           setTgChannel(sup.telegramChannel ?? 'https://t.me/thefampayofficial');
@@ -335,7 +344,12 @@ export const AdminSettingsPage = () => {
         general: updatedGeneral,
         rates: updatedRates,
         support: updatedSupport,
-        referral: updatedReferral
+        referral: updatedReferral,
+        welcome_email: {
+          enabled: welcomeEnabled,
+          subject: welcomeSubject.trim() || 'Welcome to The FamPay',
+          message: welcomeMessage.trim() || 'Hi {name},\n\nYour account ({email}) is now active. You can sign in anytime to access your dashboard.',
+        },
       });
 
       setIsSaving(false);
@@ -869,6 +883,55 @@ export const AdminSettingsPage = () => {
                   className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
                 />
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Welcome Email Editor */}
+        <div className={`p-4 sm:p-6 rounded-2xl border space-y-4 ${cardStyle}`}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Mail className="w-4 h-4 text-emerald-500" />
+              <div>
+                <h2 className="text-sm font-black">Welcome Email Message (New User)</h2>
+                <p className="text-[11px] text-slate-400">
+                  Customize the email sent after registration. Variables: <code>{'{name}'}</code>, <code>{'{email}'}</code>, <code>{'{app}'}</code>
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setWelcomeEnabled(v => !v)}
+              className={`px-3 py-1.5 rounded-xl text-[11px] font-black border transition-colors ${
+                welcomeEnabled
+                  ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
+                  : 'bg-slate-500/10 text-slate-400 border-slate-500/20'
+              }`}
+            >
+              {welcomeEnabled ? 'ON' : 'OFF'}
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-bold block mb-1 text-slate-400">Email Subject</label>
+              <input
+                type="text"
+                value={welcomeSubject}
+                onChange={(e) => setWelcomeSubject(e.target.value)}
+                placeholder="Welcome to The FamPay"
+                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-semibold ${inputStyle}`}
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold block mb-1 text-slate-400">Email Body Message</label>
+              <textarea
+                rows={4}
+                value={welcomeMessage}
+                onChange={(e) => setWelcomeMessage(e.target.value)}
+                placeholder="Hi {name}, your account ({email}) is now active."
+                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-medium leading-relaxed ${inputStyle}`}
+              />
             </div>
           </div>
         </div>
