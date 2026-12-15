@@ -635,85 +635,32 @@ async function sendBrevoWelcomeEmail({ toEmail, toName, uid }) {
   const senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com';
   const senderName = process.env.SENDER_NAME || 'The FamPay';
 
-  const textContent = `Welcome to The FamPay, ${toName || 'Trader'}!\n\n` +
-    `Your digital wallet and account have been successfully created.\n` +
-    `Your Fast Pay User ID is: ${uid || 'FP-ACCOUNT'}\n` +
-    `Registered Email: ${toEmail}\n\n` +
-    `What you can do now:\n` +
-    `- Instant Token Buy & Sell with +2% bonus rewards\n` +
-    `- Fast UPI & Bank Deposits with 24/7 withdrawals\n` +
-    `- Lucky Spin Wheel with cash prizes\n\n` +
-    `Support contact: ${senderEmail}\n\n` +
-    `---\n© 2026 ${senderName} Technologies. All rights reserved.`;
+  const textContent = `Hi ${toName || 'there'},\n\n` +
+    `Your account on ${senderName} (${toEmail}) is now active.\n\n` +
+    `You can sign in anytime to access your dashboard.\n\n` +
+    `If you have any questions, reply to this email.`;
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Welcome to The FamPay</title>
-    </head>
-    <body style="margin: 0; padding: 0; background-color: #F8FAFC; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
-      <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #F8FAFC; padding: 36px 16px;">
-        <tr>
-          <td align="center">
-            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width: 480px; background-color: #FFFFFF; border-radius: 20px; border: 1px solid #E2E8F0; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05); overflow: hidden;">
-              <tr>
-                <td style="padding: 28px 32px 20px 32px; border-bottom: 1px solid #F1F5F9;">
-                  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
-                    <tr>
-                      <td>
-                        <span style="font-size: 21px; font-weight: 900; color: #1E1B4B; letter-spacing: -0.5px;">⚡ The FamPay</span>
-                        <span style="display: block; font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px;">Instant Fast Exchange</span>
-                      </td>
-                      <td align="right">
-                        <span style="display: inline-block; background-color: #ECFDF5; color: #047857; font-size: 10px; font-weight: 800; padding: 5px 11px; border-radius: 999px; border: 1px solid #A7F3D0; letter-spacing: 0.5px;">ACCOUNT READY</span>
-                      </td>
-                    </tr>
-                  </table>
-                </td>
-              </tr>
-              <tr>
-                <td style="padding: 32px 32px 24px 32px; text-align: left;">
-                  <h1 style="margin: 0 0 12px 0; font-size: 20px; font-weight: 800; color: #0F172A; letter-spacing: -0.3px;">
-                    Welcome to The FamPay, ${toName || 'Trader'}! 🎉
-                  </h1>
-                  <p style="margin: 0 0 16px 0; font-size: 13.5px; line-height: 1.6; color: #475569;">
-                    Your account has been successfully created and your digital wallet is ready for instant transactions.
-                  </p>
-                  
-                  <div style="background-color: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 18px 20px; margin: 20px 0;">
-                    <div style="font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px;">Your Fast Pay User ID</div>
-                    <div style="font-size: 18px; font-weight: 900; color: #6D28D9; font-family: monospace;">${uid || 'FP-ACCOUNT'}</div>
-                    <div style="font-size: 11px; color: #94A3B8; margin-top: 4px;">Registered Email: ${toEmail}</div>
-                  </div>
-
-                  <div style="margin: 20px 0; font-size: 13px; line-height: 1.8; color: #334155;">
-                    <strong style="color: #0F172A;">What you can do now:</strong><br>
-                    ⚡ <strong>Instant Token Buy & Sell</strong> with +2% bonus rewards<br>
-                    💳 <strong>Fast UPI & Bank Deposits</strong> with 24/7 withdrawals<br>
-                    🎡 <strong>Lucky Spin Wheel</strong> with cash prizes up to ₹1,000<br>
-                    🛡️ <strong>PIN Security Protection</strong> for maximum safety
-                  </div>
-
-                  <p style="margin: 24px 0 0 0; font-size: 12px; color: #94A3B8; border-top: 1px solid #F1F5F9; padding-top: 16px;">
-                    If you have any questions, our support team is available at ${senderEmail}.
-                  </p>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>
-    </body>
-    </html>
-  `;
+  const htmlContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to ${senderName}</title>
+</head>
+<body style="margin:0;padding:20px 16px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#111827;">
+  <div style="max-width:440px;margin:0 auto;padding:20px 16px;">
+    <p style="margin:0 0 12px 0;font-size:15px;font-weight:700;color:#111827;">${senderName}</p>
+    <p style="margin:0 0 10px 0;font-size:14px;line-height:1.5;color:#374151;">Hi ${toName || 'there'},</p>
+    <p style="margin:0 0 12px 0;font-size:14px;line-height:1.5;color:#374151;">Your account (${toEmail}) is now active. You can sign in anytime to access your dashboard.</p>
+    <p style="margin:0;font-size:12px;color:#6b7280;">If you need help, simply reply to this email.</p>
+  </div>
+</body>
+</html>`;
 
   const result = await dispatchTransactionalEmail({
     toEmail,
     toName,
-    subject: `Welcome to The FamPay - Your Account is Ready`,
+    subject: `Welcome to ${senderName}`,
     htmlContent,
     textContent,
     tag: 'transactional-welcome',
