@@ -539,6 +539,34 @@ async function dispatchTransactionalEmail({
   senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com',
   senderName = process.env.SENDER_NAME || 'The FamPay',
 }) {
+  const mailWebhookUrl = (process.env.MAIL_WEBHOOK_URL || '').trim();
+  if (mailWebhookUrl) {
+    try {
+      const hookRes = await fetch(mailWebhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: toEmail,
+          toName: toName || 'User',
+          subject,
+          text: textContent,
+          html: htmlContent,
+          senderName,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const hookText = await hookRes.text();
+      let hookData = {};
+      try { hookData = JSON.parse(hookText); } catch {}
+      if (hookRes.ok && hookData.ok !== false) {
+        return { ok: true, transport: 'webhook', data: hookData };
+      }
+      console.error('[MAIL WEBHOOK ERROR]:', hookRes.status, hookText);
+    } catch (err) {
+      console.error('[MAIL WEBHOOK ERROR]:', err.message);
+    }
+  }
+
   const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
   const smtpUser = (process.env.SMTP_USER || senderEmail || '').trim();
   const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
