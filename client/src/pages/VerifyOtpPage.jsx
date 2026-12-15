@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { authService } from '../services/authService';
-import { ShieldCheck, ArrowRight, RotateCw, Loader2, Mail, Sparkles, ArrowLeft, AlertCircle } from 'lucide-react';
+import { ShieldCheck, ArrowRight, RotateCw, Loader2, Sparkles, ArrowLeft, AlertCircle } from 'lucide-react';
 
 export const VerifyOtpPage = () => {
   const navigate = useNavigate();
@@ -266,16 +266,6 @@ export const VerifyOtpPage = () => {
                   }`}
                 />
               ))}
-            </div>
-
-            {/* Spam Folder Advisory Note */}
-            <div className={`border rounded-2xl p-3 text-left text-[11px] flex items-start gap-2.5 ${
-              isFamApp ? 'bg-[#1F1F21] border-[#F5A623]/30 text-[#CECECE]' : 'bg-amber-50/80 border-amber-200/70 text-amber-900'
-            }`}>
-              <Mail className={`w-4 h-4 shrink-0 mt-0.5 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-600'}`} />
-              <div className="leading-snug">
-                <strong>Not in Primary inbox?</strong> Check your <strong>Spam</strong> or <strong>Promotions</strong> folder and mark as <em>&quot;Not Spam&quot;</em>.
-              </div>
             </div>
 
             {/* Resend Timer */}
