@@ -806,27 +806,31 @@ export async function getAllTransactions() {
   }
 
   if (sqlTablesAvailable) {
-    const { data, error } = await supabase.from('transactions').select('*').order('created_at', { ascending: false });
-    if (!error && data) {
-      const mapped = data.map(t => ({
-        id: t.id,
-        userId: t.user_id,
-        userName: t.user_name,
-        userEmail: t.user_email,
-        type: t.type,
-        amount: Number(t.amount),
-        currency: t.currency,
-        method: t.method,
-        status: t.status,
-        refNumber: t.ref_number,
-        proofUrl: t.proof_url,
-        channelLabel: t.channel_label,
-        adminNotes: t.admin_notes,
-        createdAt: t.created_at
-      }));
-      cache.transactions.data = mapped;
-      cache.transactions.lastFetched = Date.now();
-      return mapped;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, error } = await supabase.from('transactions').select('*').order('created_at', { ascending: false });
+      if (!error && data) {
+        const mapped = data.map(t => ({
+          id: t.id,
+          userId: t.user_id,
+          userName: t.user_name,
+          userEmail: t.user_email,
+          type: t.type,
+          amount: Number(t.amount),
+          currency: t.currency,
+          method: t.method,
+          status: t.status,
+          refNumber: t.ref_number,
+          proofUrl: t.proof_url,
+          channelLabel: t.channel_label,
+          adminNotes: t.admin_notes,
+          createdAt: t.created_at
+        }));
+        dbState.transactions = mapped;
+        cache.transactions.data = mapped;
+        cache.transactions.lastFetched = Date.now();
+        return mapped;
+      }
+      if (error) console.warn(`getAllTransactions SQL attempt ${attempt + 1} error:`, error.message);
     }
   }
   return dbState.transactions;

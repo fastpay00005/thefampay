@@ -54,15 +54,27 @@ export const AdminOverviewPage = () => {
     });
   }, [marketSettings]);
 
-  // Real Metric Computations (ZERO FAKE DATA)
+  // Real Metric Computations (Real Non-Admin Users Only)
   const realUsers = allUsers.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
+  const realUserIds = useMemo(() => {
+    const ids = new Set();
+    realUsers.forEach(u => {
+      if (u.id) ids.add(u.id);
+      if (u.uid) ids.add(u.uid);
+    });
+    return ids;
+  }, [realUsers]);
+  const realTransactions = useMemo(
+    () => (realUserIds.size > 0 ? transactions.filter(t => !t.userId || realUserIds.has(t.userId)) : transactions),
+    [transactions, realUserIds]
+  );
   const activeCount = realUsers.filter(u => u.status === 'active' && !u.accountPaused).length;
   const blockedCount = realUsers.filter(u => u.status === 'blocked' || u.accountPaused).length;
 
-  const buyOrders = transactions.filter(t => ['BUY', 'TOKEN_BUY'].includes(String(t.type || '').toUpperCase()));
-  const sellOrders = transactions.filter(t => ['SELL', 'TOKEN_SELL'].includes(String(t.type || '').toUpperCase()));
-  const deposits = transactions.filter(t => String(t.type || '').toUpperCase() === 'DEPOSIT');
-  const withdrawals = transactions.filter(t => ['WITHDRAWAL', 'WITHDRAW'].includes(String(t.type || '').toUpperCase()));
+  const buyOrders = realTransactions.filter(t => ['BUY', 'TOKEN_BUY'].includes(String(t.type || '').toUpperCase()));
+  const sellOrders = realTransactions.filter(t => ['SELL', 'TOKEN_SELL'].includes(String(t.type || '').toUpperCase()));
+  const deposits = realTransactions.filter(t => String(t.type || '').toUpperCase() === 'DEPOSIT');
+  const withdrawals = realTransactions.filter(t => ['WITHDRAWAL', 'WITHDRAW'].includes(String(t.type || '').toUpperCase()));
   const pendingDepositsCount = deposits.filter(t => t.status === 'PENDING').length;
   const pendingWithdrawalsCount = withdrawals.filter(t => t.status === 'PENDING').length;
 
@@ -116,7 +128,7 @@ export const AdminOverviewPage = () => {
       });
     }
     const dayMap = new Map(days.map((d) => [d.key, d]));
-    for (const tx of transactions) {
+    for (const tx of realTransactions) {
       if (tx.status === 'REJECTED' || tx.status === 'CANCELLED') continue;
       const rawDate = tx.createdAt || tx.updatedAt;
       if (!rawDate) continue;
@@ -143,44 +155,45 @@ export const AdminOverviewPage = () => {
       ...days.map((d) => Math.max(d.deposits, d.withdrawals, d.trades))
     );
     return { days, maxVal };
-  }, [transactions]);
+  }, [realTransactions]);
 
   // Real Status Breakdown for Donut Ring
   const statusStats = useMemo(() => {
-    const completed = transactions.filter((t) => t.status === 'COMPLETED').length;
-    const pending = transactions.filter((t) => t.status === 'PENDING').length;
-    const rejected = transactions.filter((t) => t.status === 'REJECTED').length;
-    const total = transactions.length || 1;
-    const completedArc = (completed / total) * 88;
-    const pendingArc = (pending / total) * 88;
-    const rejectedArc = (rejected / total) * 88;
+    const completed = realTransactions.filter((t) => t.status === 'COMPLETED').length;
+    const pending = realTransactions.filter((t) => t.status === 'PENDING').length;
+    const rejected = realTransactions.filter((t) => t.status === 'REJECTED').length;
+    const totalCount = completed + pending + rejected;
+    const arcBase = totalCount || 1;
+    const completedArc = (completed / arcBase) * 88;
+    const pendingArc = (pending / arcBase) * 88;
+    const rejectedArc = (rejected / arcBase) * 88;
     return {
       completed,
       pending,
       rejected,
-      total: transactions.length,
-      completedPct: Math.round((completed / total) * 100),
-      pendingPct: Math.round((pending / total) * 100),
-      rejectedPct: Math.round((rejected / total) * 100),
+      total: totalCount,
+      completedPct: totalCount ? Math.round((completed / totalCount) * 100) : 0,
+      pendingPct: totalCount ? Math.round((pending / totalCount) * 100) : 0,
+      rejectedPct: totalCount ? Math.round((rejected / totalCount) * 100) : 0,
       completedArc,
       pendingArc,
       rejectedArc,
     };
-  }, [transactions]);
+  }, [realTransactions]);
 
   // Filter transactions based on query params (e.g. ?filter=buy, ?filter=sell, ?filter=deposit, ?filter=withdrawal, ?filter=reward)
   const searchFilter = new URLSearchParams(location.search).get('filter');
-  let filteredTransactions = transactions;
+  let filteredTransactions = realTransactions;
   if (searchFilter === 'buy') {
-    filteredTransactions = transactions.filter(t => t.type === 'BUY' || t.type === 'TOKEN_BUY');
+    filteredTransactions = realTransactions.filter(t => t.type === 'BUY' || t.type === 'TOKEN_BUY');
   } else if (searchFilter === 'sell') {
-    filteredTransactions = transactions.filter(t => t.type === 'SELL' || t.type === 'TOKEN_SELL');
+    filteredTransactions = realTransactions.filter(t => t.type === 'SELL' || t.type === 'TOKEN_SELL');
   } else if (searchFilter === 'deposit') {
-    filteredTransactions = transactions.filter(t => t.type === 'DEPOSIT');
+    filteredTransactions = realTransactions.filter(t => t.type === 'DEPOSIT');
   } else if (searchFilter === 'withdrawal') {
-    filteredTransactions = transactions.filter(t => t.type === 'WITHDRAWAL');
+    filteredTransactions = realTransactions.filter(t => t.type === 'WITHDRAWAL');
   } else if (searchFilter === 'reward') {
-    filteredTransactions = transactions.filter(t => ['REWARD', 'REFERRAL_BONUS', 'SPIN_WIN', 'SPIN_BUY', 'GIFT', 'TASK_REWARD'].includes(t.type));
+    filteredTransactions = realTransactions.filter(t => ['REWARD', 'REFERRAL_BONUS', 'SPIN_WIN', 'SPIN_BUY', 'GIFT', 'TASK_REWARD'].includes(t.type));
   }
   const displayTxs = filteredTransactions.slice(0, 10);
 
@@ -505,21 +518,27 @@ export const AdminOverviewPage = () => {
                 </div>
               </div>
 
-              {/* Hover Tooltip */}
-              {hoveredDayIdx !== null && dailySeries.days[hoveredDayIdx] && (
-                <div className={`mb-2 px-3 py-1.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 ${
-                  isDark ? 'bg-slate-950 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800 shadow-xs'
-                }`}>
-                  <span className="font-black">
-                    {dailySeries.days[hoveredDayIdx].dateLabel} ({dailySeries.days[hoveredDayIdx].count} tx)
+              {/* Fixed-height Breakdown Bar (never shifts layout on hover/tap) */}
+              <div className={`mb-2 min-h-[34px] px-3 py-1.5 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+                isDark ? 'bg-slate-950 border-slate-700 text-slate-200' : 'bg-white border-slate-200 text-slate-800 shadow-xs'
+              }`}>
+                {hoveredDayIdx !== null && dailySeries.days[hoveredDayIdx] ? (
+                  <>
+                    <span className="font-black">
+                      {dailySeries.days[hoveredDayIdx].dateLabel} ({dailySeries.days[hoveredDayIdx].count} tx)
+                    </span>
+                    <div className="flex items-center gap-3 font-mono font-bold tabular-nums">
+                      <span className="text-emerald-500">Dep: ₹{dailySeries.days[hoveredDayIdx].deposits.toLocaleString('en-IN')}</span>
+                      <span className="text-amber-500">Wdr: ₹{dailySeries.days[hoveredDayIdx].withdrawals.toLocaleString('en-IN')}</span>
+                      <span className="text-blue-500">Trd: ₹{dailySeries.days[hoveredDayIdx].trades.toLocaleString('en-IN')}</span>
+                    </div>
+                  </>
+                ) : (
+                  <span className="text-[10.5px] font-semibold text-slate-400">
+                    Hover or tap any day bar to inspect volume breakdown
                   </span>
-                  <div className="flex items-center gap-3 font-mono font-bold tabular-nums">
-                    <span className="text-emerald-500">Dep: ₹{dailySeries.days[hoveredDayIdx].deposits.toLocaleString('en-IN')}</span>
-                    <span className="text-amber-500">Wdr: ₹{dailySeries.days[hoveredDayIdx].withdrawals.toLocaleString('en-IN')}</span>
-                    <span className="text-blue-500">Trd: ₹{dailySeries.days[hoveredDayIdx].trades.toLocaleString('en-IN')}</span>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
 
               <div className="h-40 flex items-end justify-between gap-1 sm:gap-2 pt-3 border-b border-slate-200 dark:border-slate-800 pb-1">
                 {dailySeries.days.map((d, idx) => {
@@ -532,6 +551,7 @@ export const AdminOverviewPage = () => {
                       key={d.key}
                       onMouseEnter={() => setHoveredDayIdx(idx)}
                       onMouseLeave={() => setHoveredDayIdx(null)}
+                      onClick={() => setHoveredDayIdx(isHovered ? null : idx)}
                       className={`flex-1 min-w-0 h-full flex flex-col justify-end items-center gap-1 rounded-lg px-0.5 sm:px-1 transition-colors cursor-pointer ${
                         isHovered ? (isDark ? 'bg-slate-800/60' : 'bg-slate-200/50') : ''
                       }`}
