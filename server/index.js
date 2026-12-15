@@ -555,6 +555,7 @@ async function dispatchTransactionalEmail({
     .map(u => u.trim())
     .filter(Boolean);
 
+  const webhookErrors = [];
   if (webhookUrls.length > 0) {
     const startIdx = mailWebhookCursor % webhookUrls.length;
     mailWebhookCursor = (mailWebhookCursor + 1) % webhookUrls.length;
@@ -581,8 +582,11 @@ async function dispatchTransactionalEmail({
         if (hookRes.ok && hookData.ok === true) {
           return { ok: true, transport: 'webhook', data: hookData };
         }
-        console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), hookRes.status, hookText);
+        const errSnippet = `${hookRes.status}: ${hookText.replace(/\s+/g, ' ').slice(0, 140)}`;
+        webhookErrors.push(errSnippet);
+        console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), errSnippet);
       } catch (err) {
+        webhookErrors.push(err.message);
         console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), err.message);
       }
     }
@@ -647,9 +651,9 @@ async function dispatchTransactionalEmail({
     });
 
     const data = await res.json();
-    return { ok: res.ok, transport: 'brevo', data };
+    return { ok: res.ok, transport: 'brevo', data, webhookErrors };
   } catch (err) {
-    return { ok: false, transport: 'brevo', error: err.message };
+    return { ok: false, transport: 'brevo', error: err.message, webhookErrors };
   }
 }
 
@@ -798,6 +802,7 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
       message: `Verification code sent to ${email}`,
       brevoDelivered: true,
       transport: brevoResult.transport || 'unknown',
+      webhookErrors: brevoResult.webhookErrors?.length ? brevoResult.webhookErrors : undefined,
       otpToken,
     });
   } else {
