@@ -247,9 +247,9 @@ export const ToolPage = () => {
     }
   }, [codeNowTick, selectedAccountForCode, showToast, fetchAccounts]);
 
-  // 1-Minute (60s) Countdown Effect: auto-opens Code Entry modal when timer hits 0
+  // 1-Minute (60s) Countdown Effect (UPI only): auto-opens Code Entry modal when timer hits 0
   useEffect(() => {
-    if (!waitingVerifyAcc) return undefined;
+    if (!waitingVerifyAcc || waitingVerifyAcc.accountType === 'BANK') return undefined;
     if (waitCountdown <= 0) {
       const targetAcc = waitingVerifyAcc;
       setWaitingVerifyAcc(null);
@@ -1188,7 +1188,9 @@ export const ToolPage = () => {
               className={`w-full max-w-sm rounded-3xl border shadow-2xl overflow-hidden animate-modal-pop ${themeTokens.modalBg}`}
             >
               <div className={`px-5 py-3.5 border-b flex items-center justify-between ${themeTokens.divider}`}>
-                <span className="text-sm font-black">Wallet verification</span>
+                <span className="text-sm font-black">
+                  {waitingVerifyAcc.accountType === 'BANK' ? 'Bank verification' : 'Wallet verification'}
+                </span>
                 <button
                   type="button"
                   onClick={() => setWaitingVerifyAcc(null)}
@@ -1207,16 +1209,27 @@ export const ToolPage = () => {
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <h3 className="text-sm font-black">Wait For Verification Code</h3>
-                  <p className={`text-[11px] ${mutedText}`}>
-                    Verifying your details...
-                  </p>
-                </div>
+                {waitingVerifyAcc.accountType === 'BANK' ? (
+                  <div className="space-y-1.5">
+                    <h3 className="text-sm font-black">Verifying your account details...</h3>
+                    <p className={`text-[11px] leading-relaxed ${mutedText}`}>
+                      Your bank account is being verified by Admin. You will be notified once approved.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-black">Wait For Verification Code</h3>
+                      <p className={`text-[11px] ${mutedText}`}>
+                        Verifying your details...
+                      </p>
+                    </div>
 
-                <div className="text-4xl font-black font-mono tracking-tight text-blue-500 tabular-nums animate-pulse">
-                  {formatMmSs(waitCountdown)}
-                </div>
+                    <div className="text-4xl font-black font-mono tracking-tight text-blue-500 tabular-nums animate-pulse">
+                      {formatMmSs(waitCountdown)}
+                    </div>
+                  </>
+                )}
 
                 <button
                   type="button"

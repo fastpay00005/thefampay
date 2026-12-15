@@ -712,16 +712,6 @@ export const DepositPage = () => {
                             {copiedField === 'UPI ID' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setShowGoPaySheet(true)}
-                          className={`w-full py-3 text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] ${accentBtn}`}
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Open {activeOrder.selectedTool || 'UPI App'} to Pay</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </button>
                       </div>
                     </div>
                   </div>
