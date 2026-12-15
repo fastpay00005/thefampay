@@ -8,7 +8,7 @@ import { apiService } from '../services/apiService';
 import { 
   Smartphone, ShieldCheck, FileText, ChevronRight,
   LogOut, MessageCircle, Laptop,
-  Mail, KeyRound, Copy
+  Mail, KeyRound
 } from 'lucide-react';
 import { TelegramLogo, WhatsAppLogo, GoldenBannerWatermark } from '../components/common/BrandIcons';
 
@@ -96,19 +96,6 @@ export const SettingsPage = () => {
                 </span>
               </div>
               <p className="text-[11px] text-amber-100/85 truncate mt-0.5">{user?.email || 'No email linked'}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  const rawDigits = String(user?.uid || user?.id || '10089').replace(/\D/g, '');
-                  const shortUserId = (rawDigits.slice(-5) || '10089').padStart(5, '0');
-                  navigator.clipboard.writeText(shortUserId);
-                  showToast('User ID copied!', 'info');
-                }}
-                className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/30 border border-amber-400/25 text-[10px] font-mono font-bold text-amber-200"
-              >
-                <span>ID: {(String(user?.uid || user?.id || '10089').replace(/\D/g, '').slice(-5) || '10089').padStart(5, '0')}</span>
-                <Copy className="w-2.5 h-2.5" />
-              </button>
             </div>
           </div>
         </div>

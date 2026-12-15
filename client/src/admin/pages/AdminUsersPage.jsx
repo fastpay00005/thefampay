@@ -327,7 +327,7 @@ export const AdminUsersPage = () => {
                   </div>
                   <div className="min-w-0">
                     <span className="font-black text-sm block truncate group-hover:text-blue-500 transition-colors">{u.fullName}</span>
-                    <span className="text-[10px] text-blue-500 font-mono font-bold block">ID: {getUserDisplayId(u)}</span>
+                    <span className="text-[10px] text-blue-500 font-mono font-bold block">UID: {u.uid || u.id}</span>
                     <span className="text-[10px] text-slate-400 block truncate">{u.email}</span>
                   </div>
                 </button>
@@ -558,7 +558,7 @@ export const AdminUsersPage = () => {
                           {u.fullName}
                         </span>
                         <span className="text-[10px] text-blue-500 font-mono font-bold block whitespace-nowrap">
-                          ID: {getUserDisplayId(u)}
+                          UID: {u.uid || u.id}
                         </span>
                         <span className="text-[10px] text-slate-400 truncate block">
                           {u.email}
@@ -1258,7 +1258,7 @@ export const AdminUsersPage = () => {
                         <div key={m.id} className="flex items-center justify-between py-1 border-t border-slate-500/10">
                           <div>
                             <span className="font-bold block">{m.fullName}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">ID: {getUserDisplayId(m)} • {m.email}</span>
+                            <span className="text-[10px] text-slate-400 font-mono">{m.uid} • {m.email}</span>
                           </div>
                           <span className="font-mono font-bold text-emerald-500">₹{Number(m.inrBalance || 0).toLocaleString('en-IN')}</span>
                         </div>
@@ -1306,7 +1306,7 @@ export const AdminUsersPage = () => {
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-black text-base truncate">{currentUserObj.fullName || 'User'}</h3>
                       <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-500 font-mono font-black text-[11px]">
-                        ID: {getUserDisplayId(currentUserObj)}
+                        UID: {currentUserObj.uid || currentUserObj.id}
                       </span>
                       <span className={`px-2 py-0.5 rounded-md font-black text-[10px] ${
                         currentUserObj.status === 'blocked'

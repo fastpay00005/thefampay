@@ -7,8 +7,6 @@ import {
   ShieldCheck, 
   FileText, 
   ChevronRight, 
-  Copy, 
-  Check, 
   ExternalLink,
   CircleDollarSign,
   Coins,
@@ -29,15 +27,11 @@ import { useNavigate } from 'react-router-dom';
 export const AssetsPage = () => {
   const { user, portfolio, transactions, sellRequests, marketSettings, appName, apkDownloadUrl, isDark, isFamApp, themeTokens, showToast, refreshUserData, supportLinks } = useApp();
   const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
   const [showTgModal, setShowTgModal] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
   const [tgInput, setTgInput] = useState(user?.telegramHandle || '');
   const [savingTg, setSavingTg] = useState(false);
 
-  // Clean 5-digit User ID (no duplicate ID / W33 prefix)
-  const rawDigits = String(user?.uid || user?.id || '10089').replace(/\D/g, '');
-  const shortUserId = (rawDigits.slice(-5) || '10089').padStart(5, '0');
   const {
     spendableBalance: inrBal,
     inTransactionTotal: pendingHoldInr,
@@ -47,13 +41,6 @@ export const AssetsPage = () => {
   const l1Rate = Number(marketSettings?.l1Percent ?? 30);
   const l2Rate = Number(marketSettings?.l2Percent ?? 10);
   const l3Rate = Number(marketSettings?.l3Percent ?? 5);
-
-  const copyIdentity = () => {
-    navigator.clipboard.writeText(shortUserId);
-    setCopied(true);
-    showToast('User ID copied!', 'success');
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const handleSaveTelegram = async (e) => {
     e.preventDefault();
@@ -101,18 +88,11 @@ export const AssetsPage = () => {
                 <h2 className="text-base font-black text-amber-50 leading-tight">
                   {user?.fullName || 'The FamPay Member'}
                 </h2>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-xs font-mono font-black text-amber-200/90">
-                    ID: {shortUserId}
-                  </span>
-                  <button 
-                    onClick={copyIdentity}
-                    className="px-2 py-0.5 rounded-md bg-black/40 hover:bg-black/55 text-[10px] font-black tracking-wider text-amber-100 flex items-center gap-1 border border-amber-400/25 active:scale-95 transition-all cursor-pointer"
-                  >
-                    {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-amber-300" />}
-                    <span>{copied ? 'Copied' : 'Copy'}</span>
-                  </button>
-                </div>
+                {user?.email && (
+                  <p className="text-[11px] font-medium text-amber-200/80 truncate mt-0.5 max-w-[180px]">
+                    {user.email}
+                  </p>
+                )}
               </div>
             </div>
 
