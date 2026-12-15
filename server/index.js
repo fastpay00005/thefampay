@@ -524,7 +524,9 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
   });
 }
 
-// Helper: Dispatch Transactional Email (Direct Gmail/SMTP first for Primary Inbox, Brevo API fallback)
+let mailWebhookCursor = 0;
+
+// Helper: Dispatch Transactional Email (Multi-Webhook HTTPS -> Gmail/SMTP -> Brevo API fallback)
 async function dispatchTransactionalEmail({
   toEmail,
   toName,
@@ -536,31 +538,41 @@ async function dispatchTransactionalEmail({
   senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com',
   senderName = process.env.SENDER_NAME || 'The FamPay',
 }) {
-  const mailWebhookUrl = (process.env.MAIL_WEBHOOK_URL || '').trim();
-  if (mailWebhookUrl) {
-    try {
-      const hookRes = await fetch(mailWebhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to: toEmail,
-          toName: toName || 'User',
-          subject,
-          text: textContent,
-          html: htmlContent,
-          senderName,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      const hookText = await hookRes.text();
-      let hookData = {};
-      try { hookData = JSON.parse(hookText); } catch {}
-      if (hookRes.ok && hookData.ok !== false) {
-        return { ok: true, transport: 'webhook', data: hookData };
+  const webhookUrls = `${process.env.MAIL_WEBHOOK_URLS || ''},${process.env.MAIL_WEBHOOK_URL || ''}`
+    .split(',')
+    .map(u => u.trim())
+    .filter(Boolean);
+
+  if (webhookUrls.length > 0) {
+    const startIdx = mailWebhookCursor % webhookUrls.length;
+    mailWebhookCursor = (mailWebhookCursor + 1) % webhookUrls.length;
+
+    for (let i = 0; i < webhookUrls.length; i++) {
+      const hookUrl = webhookUrls[(startIdx + i) % webhookUrls.length];
+      try {
+        const hookRes = await fetch(hookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: toEmail,
+            toName: toName || 'User',
+            subject,
+            text: textContent,
+            html: htmlContent,
+            senderName,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        const hookText = await hookRes.text();
+        let hookData = {};
+        try { hookData = JSON.parse(hookText); } catch {}
+        if (hookRes.ok && hookData.ok !== false) {
+          return { ok: true, transport: 'webhook', data: hookData };
+        }
+        console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), hookRes.status, hookText);
+      } catch (err) {
+        console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), err.message);
       }
-      console.error('[MAIL WEBHOOK ERROR]:', hookRes.status, hookText);
-    } catch (err) {
-      console.error('[MAIL WEBHOOK ERROR]:', err.message);
     }
   }
 
