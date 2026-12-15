@@ -1288,20 +1288,21 @@ app.get('/api/user/referrals/:userId', requireUserAuth, async (req, res) => {
     getAppSettings()
   ]);
   const myCode = (user.referralCode || user.uid || '').toUpperCase();
+  const myCodes = new Set([user.referralCode, user.uid].filter(Boolean).map(c => String(c).toUpperCase()));
   const l1Rate = Number(appSettings?.referral?.l1Percent ?? 30);
   const l2Rate = Number(appSettings?.referral?.l2Percent ?? 10);
   const l3Rate = Number(appSettings?.referral?.l3Percent ?? 5);
 
   // 1. Level 1 (Direct Downline)
-  const l1Users = allUsersList.filter(u => u.referredBy && u.referredBy.toUpperCase() === myCode);
-  const l1Codes = new Set(l1Users.map(u => (u.referralCode || u.uid || '').toUpperCase()));
+  const l1Users = allUsersList.filter(u => u.id !== user.id && u.referredBy && myCodes.has(u.referredBy.toUpperCase()));
+  const l1Codes = new Set(l1Users.flatMap(u => [u.referralCode, u.uid].filter(Boolean).map(c => String(c).toUpperCase())));
 
   // 2. Level 2 (Indirect Downline)
-  const l2Users = allUsersList.filter(u => u.referredBy && l1Codes.has(u.referredBy.toUpperCase()));
-  const l2Codes = new Set(l2Users.map(u => (u.referralCode || u.uid || '').toUpperCase()));
+  const l2Users = allUsersList.filter(u => u.id !== user.id && u.referredBy && l1Codes.has(u.referredBy.toUpperCase()));
+  const l2Codes = new Set(l2Users.flatMap(u => [u.referralCode, u.uid].filter(Boolean).map(c => String(c).toUpperCase())));
 
   // 3. Level 3 (Network Downline)
-  const l3Users = allUsersList.filter(u => u.referredBy && l2Codes.has(u.referredBy.toUpperCase()));
+  const l3Users = allUsersList.filter(u => u.id !== user.id && u.referredBy && l2Codes.has(u.referredBy.toUpperCase()));
 
   const maskPhone = (phone) => {
     if (!phone || phone.length < 6) return '••••••';
@@ -2904,12 +2905,12 @@ app.get('/api/admin/users/:id/team', requireAdminAuth, async (req, res) => {
     const user = await findUserById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
     const [allUsers, appSettings] = await Promise.all([getAllUsers(), getAppSettings()]);
-    const myCode = String(user.referralCode || '').toUpperCase();
-    const l1 = myCode ? allUsers.filter(u => u.referredBy && u.referredBy.toUpperCase() === myCode).map(sanitizeUser) : [];
-    const l1Codes = new Set(l1.map(u => String(u.referralCode || '').toUpperCase()).filter(Boolean));
-    const l2 = l1Codes.size > 0 ? allUsers.filter(u => u.referredBy && l1Codes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
-    const l2Codes = new Set(l2.map(u => String(u.referralCode || '').toUpperCase()).filter(Boolean));
-    const l3 = l2Codes.size > 0 ? allUsers.filter(u => u.referredBy && l2Codes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
+    const myCodes = new Set([user.referralCode, user.uid].filter(Boolean).map(c => String(c).toUpperCase()));
+    const l1 = myCodes.size > 0 ? allUsers.filter(u => u.id !== user.id && u.referredBy && myCodes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
+    const l1Codes = new Set(l1.flatMap(u => [u.referralCode, u.uid].filter(Boolean).map(c => String(c).toUpperCase())));
+    const l2 = l1Codes.size > 0 ? allUsers.filter(u => u.id !== user.id && u.referredBy && l1Codes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
+    const l2Codes = new Set(l2.flatMap(u => [u.referralCode, u.uid].filter(Boolean).map(c => String(c).toUpperCase())));
+    const l3 = l2Codes.size > 0 ? allUsers.filter(u => u.id !== user.id && u.referredBy && l2Codes.has(u.referredBy.toUpperCase())).map(sanitizeUser) : [];
     const rates = {
       l1Percent: Number(appSettings?.referral?.l1Percent ?? 30),
       l2Percent: Number(appSettings?.referral?.l2Percent ?? 10),

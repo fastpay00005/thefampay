@@ -802,6 +802,8 @@ export async function updateUserRecord(id, updates) {
       if (updates.pinLocked !== undefined) sqlUpdates.pin_locked = Boolean(updates.pinLocked);
       if (updates.transactionPin !== undefined) sqlUpdates.transaction_pin = updates.transactionPin;
       if (updates.pinAttempts !== undefined) sqlUpdates.pin_attempts = updates.pinAttempts;
+      if (updates.referralCode !== undefined) sqlUpdates.referral_code = updates.referralCode;
+      if (updates.referredBy !== undefined) sqlUpdates.referred_by = updates.referredBy;
       if (user.status !== undefined) sqlUpdates.status = user.status;
       if (updates.password !== undefined) sqlUpdates.password = updates.password;
 

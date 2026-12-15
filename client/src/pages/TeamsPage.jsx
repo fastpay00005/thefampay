@@ -31,10 +31,11 @@ export const TeamsPage = () => {
   const referralUrl = `${baseUrl}/register?ref=${referralCode}`;
 
   useEffect(() => {
+    let initial = true;
     const fetchReferralDownline = async () => {
       if (!user?.id) return;
       try {
-        setLoading(true);
+        if (initial) setLoading(true);
         const res = await apiService.getUserReferrals(user.id);
         if (res.success && res.data) {
           setRefData(res.data);
@@ -42,11 +43,21 @@ export const TeamsPage = () => {
       } catch (err) {
         console.warn('Referrals fetch notice:', err.message);
       } finally {
-        setLoading(false);
+        if (initial) {
+          initial = false;
+          setLoading(false);
+        }
       }
     };
 
     fetchReferralDownline();
+    const interval = setInterval(fetchReferralDownline, 10000);
+    const onFocus = () => fetchReferralDownline();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [user?.id]);
 
   const copyCodeOnly = () => {
