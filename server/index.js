@@ -476,7 +476,7 @@ function verifyTotpCode(secret, code, window = 1) {
 // Helper: Send Email via Brevo REST API
 async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
   const apiKey = process.env.BREVO_API_KEY;
-  const senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com';
+  const senderEmail = process.env.SENDER_EMAIL || 'thefampay1@gmail.com';
   const senderName = process.env.SENDER_NAME || 'The FamPay';
 
   const isForgot = type === 'FORGOT_PASSWORD';
@@ -535,7 +535,7 @@ async function dispatchTransactionalEmail({
   textContent,
   tag = 'transactional',
   apiKey = process.env.BREVO_API_KEY,
-  senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com',
+  senderEmail = process.env.SENDER_EMAIL || 'thefampay1@gmail.com',
   senderName = process.env.SENDER_NAME || 'The FamPay',
 }) {
   const webhookUrls = `${process.env.MAIL_WEBHOOK_URLS || ''},${process.env.MAIL_WEBHOOK_URL || ''}`
@@ -566,7 +566,7 @@ async function dispatchTransactionalEmail({
         const hookText = await hookRes.text();
         let hookData = {};
         try { hookData = JSON.parse(hookText); } catch {}
-        if (hookRes.ok && hookData.ok !== false) {
+        if (hookRes.ok && hookData.ok === true) {
           return { ok: true, transport: 'webhook', data: hookData };
         }
         console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), hookRes.status, hookText);
@@ -644,7 +644,7 @@ async function dispatchTransactionalEmail({
 // Helper: Send Welcome Email (Admin-configurable subject & message)
 async function sendBrevoWelcomeEmail({ toEmail, toName, uid }) {
   const apiKey = process.env.BREVO_API_KEY;
-  const senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com';
+  const senderEmail = process.env.SENDER_EMAIL || 'thefampay1@gmail.com';
   const senderName = process.env.SENDER_NAME || 'The FamPay';
 
   const settings = await getAppSettings().catch(() => ({}));
@@ -5032,7 +5032,7 @@ app.listen(PORT, '0.0.0.0', async () => {
   console.log(`===================================================`);
   console.log(`🚀 [The FamPay Node/Express Backend] Running on port ${PORT}`);
   console.log(`🔥 Supabase Storage: proofs & data buckets ACTIVE`);
-  console.log(`🔥 Brevo API: fastpay00005@gmail.com OTP Engine Ready`);
+  console.log(`🔥 Email Engine Ready (${process.env.SENDER_EMAIL || 'thefampay1@gmail.com'})`);
   console.log(`===================================================`);
 
   try {
