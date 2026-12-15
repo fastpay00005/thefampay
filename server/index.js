@@ -797,6 +797,7 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
       success: true,
       message: `Verification code sent to ${email}`,
       brevoDelivered: true,
+      transport: brevoResult.transport || 'unknown',
       otpToken,
     });
   } else {
