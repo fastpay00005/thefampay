@@ -21,7 +21,7 @@ export const VerifyOtpPage = () => {
 
   useEffect(() => {
     if (!showSpamHint) return;
-    const t = setTimeout(() => setShowSpamHint(false), 6000);
+    const t = setTimeout(() => setShowSpamHint(false), 15000);
     return () => clearTimeout(t);
   }, [showSpamHint, spamHintKey]);
 
