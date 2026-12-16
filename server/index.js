@@ -559,9 +559,27 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
   });
 }
 
-let mailWebhookCursor = 0;
+const webhookCooldowns = new Map(); // url -> timestamp until skipped
 
-// Helper: Dispatch Transactional Email (Google Apps Script Webhook ONLY)
+function getConfiguredMailWebhooks() {
+  const numbered = [];
+  for (let i = 1; i <= 10; i++) {
+    const val = (process.env[`MAIL_WEBHOOK_URL_${i}`] || '').trim();
+    if (val) numbered.push(val);
+  }
+  const combined = [
+    process.env.MAIL_WEBHOOK_URL || '',
+    process.env.MAIL_WEBHOOK_URLS || '',
+    ...numbered,
+  ]
+    .join(',')
+    .split(/[\n,]+/)
+    .map(u => u.trim())
+    .filter(u => /^https?:\/\//i.test(u));
+  return [...new Set(combined)];
+}
+
+// Helper: Dispatch Transactional Email (Sequential Multi-Webhook Failover: 1 -> 2 -> 3 -> 4 -> 5)
 async function dispatchTransactionalEmail({
   toEmail,
   toName,
@@ -570,21 +588,22 @@ async function dispatchTransactionalEmail({
   textContent,
   senderName = process.env.SENDER_NAME || 'The FamPay',
 }) {
-  const webhookUrls = `${process.env.MAIL_WEBHOOK_URLS || ''},${process.env.MAIL_WEBHOOK_URL || ''}`
-    .split(',')
-    .map(u => u.trim())
-    .filter(Boolean);
+  const webhookUrls = getConfiguredMailWebhooks();
 
   if (webhookUrls.length === 0) {
     return { ok: false, transport: 'none', data: { message: 'MAIL_WEBHOOK_URL is not configured on server.' } };
   }
 
-  const webhookErrors = [];
-  const startIdx = mailWebhookCursor % webhookUrls.length;
-  mailWebhookCursor = (mailWebhookCursor + 1) % webhookUrls.length;
+  const now = Date.now();
+  const readyUrls = webhookUrls.filter(u => (webhookCooldowns.get(u) || 0) <= now);
+  const cooldownUrls = webhookUrls.filter(u => (webhookCooldowns.get(u) || 0) > now);
+  const orderedUrls = [...readyUrls, ...cooldownUrls];
 
-  for (let i = 0; i < webhookUrls.length; i++) {
-    const hookUrl = webhookUrls[(startIdx + i) % webhookUrls.length];
+  const webhookErrors = [];
+
+  for (let i = 0; i < orderedUrls.length; i++) {
+    const hookUrl = orderedUrls[i];
+    const slotNum = webhookUrls.indexOf(hookUrl) + 1;
     try {
       const hookRes = await fetch(hookUrl, {
         method: 'POST',
@@ -602,25 +621,34 @@ async function dispatchTransactionalEmail({
       const hookText = await hookRes.text();
       let hookData = {};
       try { hookData = JSON.parse(hookText); } catch {}
+
       if (hookRes.ok && hookData.ok === true) {
-        return { ok: true, transport: 'webhook', data: hookData };
+        webhookCooldowns.delete(hookUrl);
+        return { ok: true, transport: `webhook#${slotNum}`, data: hookData };
       }
+
+      const rawMsg = String(hookData.error || hookText || '');
+      const isQuotaOrAuth = hookRes.status === 401 || hookRes.status === 403 || /too many times|quota|limit|exceeded/i.test(rawMsg);
+      webhookCooldowns.set(hookUrl, Date.now() + (isQuotaOrAuth ? 60 * 60 * 1000 : 3 * 60 * 1000));
+
       const cleanSnippet = hookText.trim().startsWith('<')
-        ? `HTTP ${hookRes.status} (Apps Script returned HTML — check Execute as: Me & Who has access: Anyone)`
-        : hookText.replace(/\s+/g, ' ').slice(0, 140);
-      const errSnippet = `${hookRes.status}: ${cleanSnippet}`;
+        ? `HTTP ${hookRes.status} (Check Apps Script Execute as: Me & Who has access: Anyone)`
+        : (hookData.error || hookText.replace(/\s+/g, ' ')).slice(0, 140);
+      const errSnippet = `#${slotNum} (${hookRes.status}): ${cleanSnippet}`;
       webhookErrors.push(errSnippet);
-      console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), errSnippet);
+      console.error('[MAIL WEBHOOK ERROR]:', errSnippet);
     } catch (err) {
-      webhookErrors.push(err.message);
-      console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), err.message);
+      webhookCooldowns.set(hookUrl, Date.now() + 3 * 60 * 1000);
+      const errSnippet = `#${slotNum}: ${err.message}`;
+      webhookErrors.push(errSnippet);
+      console.error('[MAIL WEBHOOK ERROR]:', errSnippet);
     }
   }
 
   return {
     ok: false,
     transport: 'webhook',
-    data: { message: `Mail webhook failed: ${webhookErrors.join(' | ')}` },
+    data: { message: `All ${webhookUrls.length} mail webhook(s) failed: ${webhookErrors.join(' | ')}` },
     webhookErrors,
   };
 }
