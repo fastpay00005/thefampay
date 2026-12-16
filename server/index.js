@@ -605,7 +605,10 @@ async function dispatchTransactionalEmail({
       if (hookRes.ok && hookData.ok === true) {
         return { ok: true, transport: 'webhook', data: hookData };
       }
-      const errSnippet = `${hookRes.status}: ${hookText.replace(/\s+/g, ' ').slice(0, 140)}`;
+      const cleanSnippet = hookText.trim().startsWith('<')
+        ? `HTTP ${hookRes.status} (Apps Script returned HTML — check Execute as: Me & Who has access: Anyone)`
+        : hookText.replace(/\s+/g, ' ').slice(0, 140);
+      const errSnippet = `${hookRes.status}: ${cleanSnippet}`;
       webhookErrors.push(errSnippet);
       console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), errSnippet);
     } catch (err) {
@@ -780,7 +783,7 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
       success: false,
       message: isIpBlocked
         ? 'Brevo API requires your IP 2401:4900:8952:4ed5:a177:262c:5e2e:3156 to be added in https://app.brevo.com/security/authorised_ips or disable Authorised IPs in Brevo.'
-        : `Brevo email error: ${brevoResult.data?.message || 'Check Brevo settings'}`,
+        : `Email dispatch error: ${brevoResult.data?.message || 'Check mail webhook settings'}`,
       brevoDelivered: false
     });
   }
