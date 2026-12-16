@@ -562,16 +562,16 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
 const webhookCooldowns = new Map(); // url -> timestamp until skipped
 
 function getConfiguredMailWebhooks() {
-  const numbered = [];
-  for (let i = 1; i <= 10; i++) {
-    const val = (process.env[`MAIL_WEBHOOK_URL_${i}`] || '').trim();
-    if (val) numbered.push(val);
-  }
-  const combined = [
-    process.env.MAIL_WEBHOOK_URL || '',
-    process.env.MAIL_WEBHOOK_URLS || '',
-    ...numbered,
-  ]
+  const envKeys = Object.keys(process.env)
+    .filter(k => /^MAIL_WEBHOOK_URLS?(?:_\d+)?$/i.test(k))
+    .sort((a, b) => {
+      const na = parseInt(a.match(/\d+$/)?.[0] || '0', 10);
+      const nb = parseInt(b.match(/\d+$/)?.[0] || '0', 10);
+      return na - nb;
+    });
+
+  const combined = envKeys
+    .map(k => process.env[k] || '')
     .join(',')
     .split(/[\n,]+/)
     .map(u => u.trim())
