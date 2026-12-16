@@ -42,9 +42,9 @@ export const AdminLayout = ({ children }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [bgPushEnabled, setBgPushEnabled] = useState(
-    () => typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted'
-  );
+  const [bgPushEnabled, setBgPushEnabled] = useState(false);
+  const [enablingBgPush, setEnablingBgPush] = useState(false);
+  const [testingBgPush, setTestingBgPush] = useState(false);
   const sidebarNavRef = useRef(null);
 
   // Live Admin Order & Deposit Notification Center
@@ -87,9 +87,6 @@ export const AdminLayout = ({ children }) => {
         if (newest && latestNotifIdRef.current && newest.id !== latestNotifIdRef.current && !newest.read) {
           setLivePushToast(newest);
           playAdminAlertTone();
-          setTimeout(() => {
-            setLivePushToast(prev => (prev?.id === newest.id ? null : prev));
-          }, 9000);
         }
         if (newest) {
           latestNotifIdRef.current = newest.id;
@@ -147,16 +144,184 @@ export const AdminLayout = ({ children }) => {
   };
 
   const handleEnableBgPush = async () => {
-    const res = await subscribeToWebPush({ role: 'ADMIN', requestPermission: true });
-    if (res?.success) {
-      setBgPushEnabled(true);
-      showToast?.('Background lockscreen alerts enabled for Admin!', 'success');
-    } else if (res?.reason === 'denied') {
-      showToast?.('Notification permission blocked in browser settings.', 'error');
-    } else {
-      showToast?.('Could not enable background push on this browser.', 'info');
+    setEnablingBgPush(true);
+    try {
+      const res = await subscribeToWebPush({ role: 'ADMIN', requestPermission: true });
+      if (res?.success) {
+        setBgPushEnabled(true);
+        showToast?.('Background lockscreen alerts enabled for Admin!', 'success');
+      } else if (res?.reason === 'denied') {
+        setBgPushEnabled(false);
+        showToast?.('Notification permission blocked in browser/app settings.', 'error');
+      } else if (res?.reason === 'missing_vapid') {
+        showToast?.('Server push key missing — check VAPID config on backend.', 'error');
+      } else {
+        showToast?.('Could not enable background push on this browser.', 'info');
+      }
+    } finally {
+      setEnablingBgPush(false);
     }
   };
+
+  const handleTestBgPush = async () => {
+    setTestingBgPush(true);
+    try {
+      const r = await apiService.testPush({ role: 'ADMIN' });
+      if (r?.sent > 0) {
+        showToast?.(`Test alert sent to ${r.sent} device(s)!`, 'success');
+      } else {
+        showToast?.('No active push subscription found — tap Re-sync BG Push.', 'info');
+        setBgPushEnabled(false);
+      }
+    } catch {
+      showToast?.('Failed to send test push alert.', 'error');
+    } finally {
+      setTestingBgPush(false);
+    }
+  };
+
+  const renderNotifPopupInner = () => (
+    <>
+      <div className={`px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0 ${
+        isDark ? 'border-slate-800 bg-[#0D1527]/70' : 'border-slate-100 bg-slate-50/80'
+      }`}>
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0">
+            <Bell className="w-4 h-4" />
+          </div>
+          <span className="text-xs font-black tracking-tight">Live Alerts</span>
+          {unreadNotifCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">
+              {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {unreadNotifCount > 0 && (
+            <button
+              type="button"
+              onClick={handleMarkAllNotifsRead}
+              className="px-2 py-1 rounded-lg bg-blue-500/12 hover:bg-blue-500/20 text-blue-500 text-[10px] font-extrabold transition-colors"
+            >
+              Mark all read
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setNotifDropdownOpen(false)}
+            className={`p-1.5 rounded-lg border transition-colors ${
+              isDark ? 'border-slate-700/80 text-slate-400 hover:text-white hover:bg-slate-800' : 'border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+            aria-label="Close alerts popup"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {isWebPushSupported() && (
+        <div className={`px-3.5 py-2.5 border-b flex items-center justify-between gap-2 shrink-0 ${
+          bgPushEnabled
+            ? (isDark ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-emerald-50/80 border-emerald-200/80')
+            : (isDark ? 'bg-amber-500/10 border-amber-500/20' : 'bg-amber-50/80 border-amber-200/80')
+        }`}>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${bgPushEnabled ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`} />
+              <span className="text-[11px] font-black truncate">
+                {bgPushEnabled ? 'Background Push: Active' : 'Background Push: Off'}
+              </span>
+            </div>
+            <p className={`text-[10px] truncate mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              {bgPushEnabled ? 'Lockscreen alerts active on this device' : 'Enable to get alerts even when app is closed'}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {bgPushEnabled ? (
+              <button
+                type="button"
+                disabled={testingBgPush}
+                onClick={handleTestBgPush}
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-black transition-all active:scale-95 disabled:opacity-50"
+              >
+                {testingBgPush ? 'Sending...' : 'Test Alert'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={enablingBgPush}
+                onClick={handleEnableBgPush}
+                className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-black text-[10px] font-black transition-all active:scale-95 disabled:opacity-50"
+              >
+                {enablingBgPush ? 'Enabling...' : 'Enable BG Push'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className={`flex-1 min-h-0 max-h-72 sm:max-h-80 overflow-y-auto divide-y ${
+        isDark ? 'divide-slate-800/80' : 'divide-slate-100'
+      }`}>
+        {adminNotifs.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-400">
+            No notifications yet.
+          </div>
+        ) : (
+          adminNotifs.slice(0, 15).map((n) => {
+            const badgeMeta = getNotifBadgeMeta(n.type);
+            return (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => handleOpenNotifDetail(n)}
+                className={`w-full text-left p-3 transition-colors flex items-start gap-2.5 ${
+                  !n.read
+                    ? (isDark ? 'bg-blue-500/10 hover:bg-blue-500/15' : 'bg-blue-50/70 hover:bg-blue-50')
+                    : (isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50')
+                }`}
+              >
+                <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${!n.read ? 'bg-amber-500' : 'bg-transparent'}`} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${badgeMeta.cls}`}>
+                        {badgeMeta.label}
+                      </span>
+                      {n.selectedTool && (
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
+                          {n.selectedTool}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] text-slate-400 shrink-0">
+                      {new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  <p className="text-xs font-bold mt-1 line-clamp-2 leading-snug">{n.message}</p>
+                </div>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-1" />
+              </button>
+            );
+          })
+        )}
+      </div>
+
+      <div className={`px-3 py-2.5 border-t shrink-0 ${isDark ? 'border-slate-800 bg-[#0D1527]/50' : 'border-slate-100 bg-slate-50/60'}`}>
+        <button
+          type="button"
+          onClick={() => {
+            setNotifDropdownOpen(false);
+            navigate('/admin/notifications');
+          }}
+          className="w-full py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-95"
+        >
+          <Bell className="w-3.5 h-3.5" />
+          <span>Open Notifications Center</span>
+        </button>
+      </div>
+    </>
+  );
 
   // Preserve sidebar scroll position across navigation and clicks
   useEffect(() => {
@@ -632,112 +797,20 @@ export const AdminLayout = ({ children }) => {
             </button>
 
             {notifDropdownOpen && (
-              <div className={`fixed left-3 right-3 top-16 rounded-2xl border shadow-2xl z-50 overflow-hidden animate-modal-pop lg:hidden ${
-                isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-              }`}>
-                <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Bell className="w-4 h-4 text-amber-500" />
-                    <span className="text-xs font-black">Alerts</span>
-                    {unreadNotifCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">
-                        {unreadNotifCount}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    {isWebPushSupported() && (
-                      bgPushEnabled ? (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const r = await apiService.testPush({ role: 'ADMIN' });
-                            showToast?.(r?.sent > 0 ? `Test alert sent to ${r.sent} device(s)!` : 'No active push devices found — click Enable BG Push first.', r?.sent > 0 ? 'success' : 'info');
-                          }}
-                          className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 text-[10px] font-black"
-                        >
-                          Test Alert
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleEnableBgPush}
-                          className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black"
-                        >
-                          Enable BG Push
-                        </button>
-                      )
-                    )}
-                    {unreadNotifCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleMarkAllNotifsRead}
-                        className="text-[11px] font-bold text-blue-500 hover:underline"
-                      >
-                        Mark all read
-                      </button>
-                    )}
-                    <button type="button" onClick={() => setNotifDropdownOpen(false)} className="p-1 rounded-lg opacity-70 hover:opacity-100">
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
+              <>
+                <div
+                  className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] lg:hidden"
+                  onClick={() => setNotifDropdownOpen(false)}
+                />
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className={`fixed left-3 right-3 top-[max(calc(env(safe-area-inset-top,0px)+58px),64px)] max-h-[calc(100dvh-140px)] flex flex-col rounded-2xl border shadow-2xl z-50 overflow-hidden animate-modal-pop lg:hidden ${
+                    isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                  }`}
+                >
+                  {renderNotifPopupInner()}
                 </div>
-                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
-                  {adminNotifs.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-slate-400">
-                      No notifications yet.
-                    </div>
-                  ) : (
-                    adminNotifs.slice(0, 12).map((n) => {
-                      const badgeMeta = getNotifBadgeMeta(n.type);
-                      return (
-                        <button
-                          key={n.id}
-                          type="button"
-                          onClick={() => handleOpenNotifDetail(n)}
-                          className={`w-full text-left p-3 transition-colors flex items-start gap-2.5 ${
-                            !n.read ? (isDark ? 'bg-blue-500/10 hover:bg-blue-500/15' : 'bg-blue-50/70 hover:bg-blue-50') : (isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50')
-                          }`}
-                        >
-                          <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${!n.read ? 'bg-amber-500' : 'bg-transparent'}`} />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${badgeMeta.cls}`}>
-                                  {badgeMeta.label}
-                                </span>
-                                {n.selectedTool && (
-                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
-                                    {n.selectedTool}
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-[10px] text-slate-400 shrink-0">
-                                {new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
-                              </span>
-                            </div>
-                            <p className="text-xs font-bold mt-1 line-clamp-2 leading-snug">{n.message}</p>
-                          </div>
-                          <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-1" />
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-                <div className={`px-3 py-2 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNotifDropdownOpen(false);
-                      navigate('/admin/notifications');
-                    }}
-                    className="w-full py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <Bell className="w-3.5 h-3.5" />
-                    <span>Open Notifications Center</span>
-                  </button>
-                </div>
-              </div>
+              </>
             )}
           </div>
 
@@ -895,108 +968,10 @@ export const AdminLayout = ({ children }) => {
               </button>
 
               {notifDropdownOpen && (
-                <div className={`absolute right-0 mt-2 w-96 max-w-[90vw] rounded-2xl border shadow-2xl z-50 overflow-hidden animate-fade-up ${
+                <div className={`absolute right-0 mt-2.5 w-[400px] max-w-[92vw] flex flex-col rounded-2xl border shadow-2xl z-50 overflow-hidden animate-fade-up ${
                   isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
                 }`}>
-                  <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Bell className="w-4 h-4 text-amber-500" />
-                      <span className="text-xs font-black">Alerts</span>
-                      {unreadNotifCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">
-                          {unreadNotifCount}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      {isWebPushSupported() && (
-                        bgPushEnabled ? (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const r = await apiService.testPush({ role: 'ADMIN' });
-                              showToast?.(r?.sent > 0 ? `Test alert sent to ${r.sent} device(s)!` : 'No active push devices found.', r?.sent > 0 ? 'success' : 'info');
-                            }}
-                            className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 text-[10px] font-black"
-                          >
-                            Test Alert
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={handleEnableBgPush}
-                            className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black"
-                          >
-                            Enable BG Push
-                          </button>
-                        )
-                      )}
-                      {unreadNotifCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleMarkAllNotifsRead}
-                          className="text-[11px] font-bold text-blue-500 hover:underline"
-                        >
-                          Mark all read
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
-                    {adminNotifs.length === 0 ? (
-                      <div className="p-6 text-center text-xs text-slate-400">
-                        No notifications yet.
-                      </div>
-                    ) : (
-                      adminNotifs.slice(0, 12).map((n) => {
-                        const badgeMeta = getNotifBadgeMeta(n.type);
-                        return (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => handleOpenNotifDetail(n)}
-                            className={`w-full text-left p-3 transition-colors flex items-start gap-2.5 ${
-                              !n.read ? (isDark ? 'bg-blue-500/10 hover:bg-blue-500/15' : 'bg-blue-50/70 hover:bg-blue-50') : (isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50')
-                            }`}
-                          >
-                            <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${!n.read ? 'bg-amber-500' : 'bg-transparent'}`} />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${badgeMeta.cls}`}>
-                                    {badgeMeta.label}
-                                  </span>
-                                  {n.selectedTool && (
-                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-400">
-                                      {n.selectedTool}
-                                    </span>
-                                  )}
-                                </div>
-                                <span className="text-[10px] text-slate-400 shrink-0">
-                                  {new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
-                                </span>
-                              </div>
-                              <p className="text-xs font-bold mt-1 line-clamp-2 leading-snug">{n.message}</p>
-                            </div>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-1" />
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                  <div className={`px-3 py-2 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNotifDropdownOpen(false);
-                        navigate('/admin/notifications');
-                      }}
-                      className="w-full py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all"
-                    >
-                      <Bell className="w-3.5 h-3.5" />
-                      <span>Open Notifications Center</span>
-                    </button>
-                  </div>
+                  {renderNotifPopupInner()}
                 </div>
               )}
             </div>
