@@ -32,7 +32,8 @@ import {
   IndianRupee,
   AlertTriangle,
   Loader2,
-  Download
+  Download,
+  RefreshCw
 } from 'lucide-react';
 
 export const DepositPage = () => {
@@ -45,6 +46,7 @@ export const DepositPage = () => {
   const [usdtBonusPercent, setUsdtBonusPercent] = useState(0);
   const [selectedChain, setSelectedChain] = useState(null); // null | 'TRC20' | 'BEP20'
   const [usdtAmount, setUsdtAmount] = useState('');
+  const [manualRefreshing, setManualRefreshing] = useState(false);
 
   const [packages, setPackages] = useState([]);
   const [allowedPayTools, setAllowedPayTools] = useState([]);
@@ -168,8 +170,8 @@ export const DepositPage = () => {
     loadDepositData(true);
 
     const interval = setInterval(() => {
-      loadDepositData(false);
-    }, 10000);
+      if (document.visibilityState !== 'hidden') loadDepositData(false);
+    }, 4000);
 
     const handleFocus = () => loadDepositData(true);
     const handleVisibility = () => {
@@ -494,16 +496,35 @@ export const DepositPage = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowHistory((prev) => !prev)}
-            className={`px-3 py-1.5 rounded-xl border text-[11px] font-black flex items-center gap-1.5 shrink-0 transition-all active:scale-95 ${
-              showHistory ? themeTokens.accentBadge : cardBg
-            }`}
-          >
-            <History className={`w-3.5 h-3.5 ${themeTokens.accentText}`} />
-            <span>{showHistory ? 'Live Orders' : `History (${depositHistory.length})`}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={manualRefreshing}
+              onClick={async () => {
+                setManualRefreshing(true);
+                try {
+                  await Promise.all([loadDepositData(true), refreshUserData?.()]);
+                } finally {
+                  setManualRefreshing(false);
+                }
+              }}
+              className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-black flex items-center gap-1 shrink-0 transition-all active:scale-95 ${cardBg}`}
+              title="Refresh Deposit Orders & Balance"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${themeTokens.accentText} ${manualRefreshing ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowHistory((prev) => !prev)}
+              className={`px-3 py-1.5 rounded-xl border text-[11px] font-black flex items-center gap-1.5 shrink-0 transition-all active:scale-95 ${
+                showHistory ? themeTokens.accentBadge : cardBg
+              }`}
+            >
+              <History className={`w-3.5 h-3.5 ${themeTokens.accentText}`} />
+              <span>{showHistory ? 'Live Orders' : `History (${depositHistory.length})`}</span>
+            </button>
+          </div>
         </div>
 
         {/* Deposit History View */}

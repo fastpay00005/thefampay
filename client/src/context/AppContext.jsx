@@ -464,15 +464,16 @@ export const AppProvider = ({ children }) => {
       refreshUserData(user.id);
     }
 
-    // Auto-sync admin configuration & user data every 10 seconds
+    // Auto-sync admin configuration & user data every 4 seconds while visible
     const syncInterval = setInterval(() => {
+      if (document.visibilityState === 'hidden') return;
       fetchGlobalConfig();
       if (window.location.pathname.startsWith('/admin') && localStorage.getItem('fampay_admin_token')) {
         loadAdminData();
       } else if (user?.id) {
         refreshUserData(user.id);
       }
-    }, 10000);
+    }, 4000);
 
     // Instant sync when tab gains focus or mobile app is reopened
     const handleVisibility = () => {
