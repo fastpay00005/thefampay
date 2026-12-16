@@ -163,12 +163,12 @@ export const HistoryPage = ({ mode }) => {
                     </span>
                     {isDeposit && commissionAmount > 0 && (
                       <span className="block text-[10.5px] font-bold text-emerald-400 tabular-nums">
-                        Comm: +₹{commissionAmount.toLocaleString('en-IN')}
+                        Commission: +₹{commissionAmount.toLocaleString('en-IN')}
                       </span>
                     )}
                     {isDeposit && extraReward > 0 && (
                       <span className="block text-[10.5px] font-bold text-amber-400 tabular-nums">
-                        Extra: +₹{extraReward.toLocaleString('en-IN')}
+                        Extra Reward: +₹{extraReward.toLocaleString('en-IN')}
                       </span>
                     )}
                     {isDeposit && commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (

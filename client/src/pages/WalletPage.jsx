@@ -4,6 +4,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { useApp } from '../context/AppContext';
 import { ArrowDownLeft, ArrowUpRight, Copy, Check, QrCode, Building2, ShieldCheck, Upload, Image, Sparkles, Download } from 'lucide-react';
 import { downloadQrImage } from '../utils/downloadQr';
+import { parseDepositBreakdown } from '../utils/balanceUtils';
 
 export const WalletPage = () => {
   const [searchParams] = useSearchParams();
@@ -556,6 +557,10 @@ export const WalletPage = () => {
               ) : (
                 filteredTxns.map(txn => {
                   const isCredit = txn.type === 'DEPOSIT' || txn.type === 'REFERRAL_BONUS';
+                  const isDeposit = txn.type === 'DEPOSIT';
+                  const { baseAmount, commissionAmount, extraReward, rewardAmount } = isDeposit
+                    ? parseDepositBreakdown(txn)
+                    : { baseAmount: Number(txn.amount || 0), commissionAmount: 0, extraReward: 0, rewardAmount: 0 };
                   return (
                     <div key={txn.id} className={`p-3 rounded-2xl border flex justify-between items-center text-xs ${subBoxStyle}`}>
                       <div>
@@ -574,10 +579,25 @@ export const WalletPage = () => {
                         </span>
                       </div>
 
-                      <div className="text-right">
-                        <span className={`text-xs font-black ${isCredit ? 'text-emerald-500' : isDark ? 'text-white' : 'text-slate-900'}`}>
-                          {isCredit ? '+' : '-'}₹{Number(txn.amount || 0).toLocaleString('en-IN')}
+                      <div className="text-right space-y-0.5 shrink-0">
+                        <span className={`text-xs font-black block ${isCredit ? 'text-emerald-500' : isDark ? 'text-white' : 'text-slate-900'}`}>
+                          {isCredit ? '+' : '-'}₹{baseAmount.toLocaleString('en-IN')}
                         </span>
+                        {isDeposit && commissionAmount > 0 && (
+                          <span className="block text-[10px] font-bold text-emerald-400">
+                            Commission: +₹{commissionAmount.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                        {isDeposit && extraReward > 0 && (
+                          <span className="block text-[10px] font-bold text-amber-400">
+                            Extra Reward: +₹{extraReward.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                        {isDeposit && commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (
+                          <span className="block text-[10px] font-bold text-emerald-400">
+                            Reward: +₹{rewardAmount.toLocaleString('en-IN')}
+                          </span>
+                        )}
                       </div>
                     </div>
                   );

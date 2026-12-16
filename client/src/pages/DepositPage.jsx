@@ -587,19 +587,19 @@ export const DepositPage = () => {
                           )}
                         </div>
                         {(commissionAmount > 0 || extraReward > 0 || rewardAmount > 0) && (
-                          <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-bold">
+                          <div className="space-y-0.5 text-[11px] font-bold">
                             {commissionAmount > 0 && (
-                              <span className="text-emerald-500">
-                                Comm: +₹{commissionAmount.toLocaleString('en-IN')}
+                              <span className="block text-emerald-500">
+                                Commission: +₹{commissionAmount.toLocaleString('en-IN')}
                               </span>
                             )}
                             {extraReward > 0 && (
-                              <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-[10px] font-black">
-                                Extra: +₹{extraReward.toLocaleString('en-IN')}
+                              <span className="block text-amber-400">
+                                Extra Reward: +₹{extraReward.toLocaleString('en-IN')}
                               </span>
                             )}
                             {commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (
-                              <span className="text-emerald-500">
+                              <span className="block text-emerald-500">
                                 Reward: +₹{rewardAmount.toLocaleString('en-IN')}
                               </span>
                             )}

@@ -861,8 +861,12 @@ export async function getAllTransactions() {
             o => (o.orderId && String(t.channel_label || '').includes(o.orderId)) || (t.ref_number && o.utr === t.ref_number)
           );
           const baseAmount = orderMatch?.packageAmount !== undefined ? Number(orderMatch.packageAmount) : undefined;
+          const commissionAmount = orderMatch
+            ? Number(((Number(orderMatch.packageAmount || 0) * Number(orderMatch.bonusPercent || 0)) / 100).toFixed(2))
+            : undefined;
+          const extraReward = orderMatch ? Number(orderMatch.extraReward || 0) : undefined;
           const rewardAmount = orderMatch
-            ? Number((((Number(orderMatch.packageAmount || 0) * Number(orderMatch.bonusPercent || 0)) / 100) + Number(orderMatch.extraReward || 0)).toFixed(2))
+            ? Number(((commissionAmount || 0) + (extraReward || 0)).toFixed(2))
             : undefined;
           return {
             id: t.id,
@@ -871,7 +875,7 @@ export async function getAllTransactions() {
             userEmail: t.user_email,
             type: t.type,
             amount: Number(t.amount),
-            ...(baseAmount !== undefined ? { baseAmount, rewardAmount } : {}),
+            ...(baseAmount !== undefined ? { baseAmount, commissionAmount, extraReward, rewardAmount } : {}),
             ...(orderMatch?.orderId ? { orderId: orderMatch.orderId } : {}),
             currency: t.currency,
             method: t.method,
