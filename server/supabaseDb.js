@@ -547,7 +547,12 @@ export async function findUserById(id) {
 export async function createNewUser(userData) {
   const allUsersList = await getAllUsers();
   const existingCodes = new Set(allUsersList.map(u => (u.referralCode || '').toUpperCase()).filter(Boolean));
-  const existingUids = new Set(allUsersList.map(u => (u.uid || '').toUpperCase()).filter(Boolean));
+  const existingUids = new Set(
+    allUsersList.flatMap(u => {
+      const raw = (u.uid || '').toUpperCase();
+      return raw ? [raw, raw.replace(/-/g, '')] : [];
+    })
+  );
 
   // Generate unique permanent referral code (Format: FP + 6 Digits, e.g. FP892401)
   let ownReferralCode = '';
@@ -749,7 +754,12 @@ export async function updateUserRecord(id, updates) {
     updates.accountPaused = false;
   }
 
-  Object.assign(user, updates);
+  // UID and primary ID are permanent and immutable once created
+  const safeUpdates = { ...updates };
+  delete safeUpdates.id;
+  delete safeUpdates.uid;
+
+  Object.assign(user, safeUpdates);
 
   if (
     updates.permissions !== undefined ||
