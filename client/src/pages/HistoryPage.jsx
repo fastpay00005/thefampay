@@ -119,6 +119,75 @@ export const HistoryPage = ({ mode }) => {
                 ? parseDepositBreakdown(tx)
                 : { baseAmount: Number(tx.amountInr ?? tx.amount ?? 0), commissionAmount: 0, extraReward: 0, rewardAmount: 0 };
 
+              if (isDeposit) {
+                const timeStr = tx.createdAt
+                  ? new Date(tx.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+                  : '';
+                const dateStr = tx.createdAt
+                  ? new Date(tx.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                  : '';
+                return (
+                  <div key={tx.id} className="px-4 py-3.5 flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className={`text-base font-black tabular-nums leading-none ${themeTokens.positiveText}`}>
+                          {tx.currency === 'USDT' ? `+$${baseAmount} USDT` : `+₹${baseAmount.toLocaleString('en-IN')}`}
+                        </span>
+                        {tx.selectedTool && (
+                          <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-black ${themeTokens.accentBadge}`}>
+                            {tx.selectedTool}
+                          </span>
+                        )}
+                      </div>
+                      {(commissionAmount > 0 || extraReward > 0 || rewardAmount > 0) && (
+                        <div className="space-y-0.5 text-[11px] font-bold">
+                          {commissionAmount > 0 && (
+                            <span className="block text-emerald-500">
+                              Commission: +₹{commissionAmount.toLocaleString('en-IN')}
+                            </span>
+                          )}
+                          {extraReward > 0 && (
+                            <span className="block text-amber-400">
+                              Extra Reward: +₹{extraReward.toLocaleString('en-IN')}
+                            </span>
+                          )}
+                          {commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (
+                            <span className="block text-emerald-500">
+                              Reward: +₹{rewardAmount.toLocaleString('en-IN')}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {cleanOrderCode && (
+                        <div className="flex items-center gap-1.5 pt-0.5">
+                          <span className={`text-[10.5px] font-mono truncate ${themeTokens.mutedText}`}>
+                            Order Code: {cleanOrderCode}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(cleanOrderCode);
+                              setCopiedId(tx.id);
+                              showToast?.('Order code copied!', 'info');
+                              setTimeout(() => setCopiedId(''), 1500);
+                            }}
+                            aria-label="Copy Order Code"
+                            className="p-0.5 rounded hover:bg-slate-500/20 text-slate-400 hover:text-amber-400 shrink-0"
+                          >
+                            {copiedId === tx.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0 text-right">
+                      <div>{getStatusChip(tx.status)}</div>
+                      {timeStr && <span className={`text-[10px] tabular-nums ${themeTokens.mutedText}`}>{timeStr}</span>}
+                      {dateStr && <span className={`text-[10px] tabular-nums ${themeTokens.mutedText}`}>{dateStr}</span>}
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <div key={tx.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
                   <div className="flex items-start gap-3 min-w-0">
@@ -161,21 +230,6 @@ export const HistoryPage = ({ mode }) => {
                     }`}>
                       {isCredit ? '+' : '-'}₹{baseAmount.toLocaleString('en-IN')}
                     </span>
-                    {isDeposit && commissionAmount > 0 && (
-                      <span className="block text-[10.5px] font-bold text-emerald-400 tabular-nums">
-                        Commission: +₹{commissionAmount.toLocaleString('en-IN')}
-                      </span>
-                    )}
-                    {isDeposit && extraReward > 0 && (
-                      <span className="block text-[10.5px] font-bold text-amber-400 tabular-nums">
-                        Extra Reward: +₹{extraReward.toLocaleString('en-IN')}
-                      </span>
-                    )}
-                    {isDeposit && commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (
-                      <span className="block text-[10.5px] font-bold text-emerald-400 tabular-nums">
-                        Reward: +₹{rewardAmount.toLocaleString('en-IN')}
-                      </span>
-                    )}
                     <div className="pt-0.5">{getStatusChip(tx.status)}</div>
                   </div>
                 </div>

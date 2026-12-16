@@ -11,6 +11,7 @@ import { downloadQrImage } from '../utils/downloadQr';
 import { parseDepositBreakdown } from '../utils/balanceUtils';
 import {
   ArrowDownLeft,
+  ArrowLeft,
   Clock,
   Copy,
   Check,
@@ -549,11 +550,21 @@ export const DepositPage = () => {
         {/* Deposit History View */}
         {showHistory ? (
           <div className={`p-4 rounded-3xl border space-y-3 animate-fade-up ${cardBg}`}>
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
-                <History className={`w-3.5 h-3.5 ${themeTokens.accentText}`} />
-                <span>Deposit History</span>
-              </h2>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowHistory(false)}
+                  className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-black flex items-center gap-1 transition-all active:scale-95 ${subBox}`}
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Back</span>
+                </button>
+                <h2 className="text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                  <History className={`w-3.5 h-3.5 ${themeTokens.accentText}`} />
+                  <span>Deposit History</span>
+                </h2>
+              </div>
               <span className={`text-[10px] font-bold ${mutedText}`}>{depositHistory.length} records</span>
             </div>
 
