@@ -561,16 +561,13 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
 
 let mailWebhookCursor = 0;
 
-// Helper: Dispatch Transactional Email (Webhook HTTPS -> Mailjet API -> Brevo API -> SMTP fallback)
+// Helper: Dispatch Transactional Email (Google Apps Script Webhook ONLY)
 async function dispatchTransactionalEmail({
   toEmail,
   toName,
   subject,
   htmlContent,
   textContent,
-  tag = 'transactional',
-  apiKey = process.env.BREVO_API_KEY,
-  senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com',
   senderName = process.env.SENDER_NAME || 'The FamPay',
 }) {
   const webhookUrls = `${process.env.MAIL_WEBHOOK_URLS || ''},${process.env.MAIL_WEBHOOK_URL || ''}`
@@ -578,219 +575,51 @@ async function dispatchTransactionalEmail({
     .map(u => u.trim())
     .filter(Boolean);
 
+  if (webhookUrls.length === 0) {
+    return { ok: false, transport: 'none', data: { message: 'MAIL_WEBHOOK_URL is not configured on server.' } };
+  }
+
   const webhookErrors = [];
-  if (webhookUrls.length > 0) {
-    const startIdx = mailWebhookCursor % webhookUrls.length;
-    mailWebhookCursor = (mailWebhookCursor + 1) % webhookUrls.length;
+  const startIdx = mailWebhookCursor % webhookUrls.length;
+  mailWebhookCursor = (mailWebhookCursor + 1) % webhookUrls.length;
 
-    for (let i = 0; i < webhookUrls.length; i++) {
-      const hookUrl = webhookUrls[(startIdx + i) % webhookUrls.length];
-      try {
-        const hookRes = await fetch(hookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to: toEmail,
-            toName: toName || 'User',
-            subject,
-            text: textContent,
-            html: htmlContent,
-            senderName,
-          }),
-          signal: AbortSignal.timeout(10000),
-        });
-        const hookText = await hookRes.text();
-        let hookData = {};
-        try { hookData = JSON.parse(hookText); } catch {}
-        if (hookRes.ok && hookData.ok === true) {
-          return { ok: true, transport: 'webhook', data: hookData };
-        }
-        const errSnippet = `${hookRes.status}: ${hookText.replace(/\s+/g, ' ').slice(0, 140)}`;
-        webhookErrors.push(errSnippet);
-        console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), errSnippet);
-      } catch (err) {
-        webhookErrors.push(err.message);
-        console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), err.message);
-      }
-    }
-  }
-
-  const mjKey = (process.env.MAILJET_API_KEY || '').trim();
-  const mjSecret = (process.env.MAILJET_SECRET_KEY || '').trim();
-  if (mjKey && mjSecret) {
+  for (let i = 0; i < webhookUrls.length; i++) {
+    const hookUrl = webhookUrls[(startIdx + i) % webhookUrls.length];
     try {
-      const auth = Buffer.from(`${mjKey}:${mjSecret}`).toString('base64');
-      const mjRes = await fetch('https://api.mailjet.com/v3.1/send', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Basic ${auth}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          Messages: [
-            {
-              From: { Email: senderEmail, Name: senderName },
-              To: [{ Email: toEmail, Name: toName || 'User' }],
-              Subject: subject,
-              TextPart: textContent,
-              HTMLPart: htmlContent,
-            }
-          ]
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      const mjData = await mjRes.json();
-      if (mjRes.ok) {
-        return { ok: true, transport: 'mailjet', data: mjData, webhookErrors };
-      }
-      console.error('[MAILJET EMAIL ERROR]:', mjRes.status, JSON.stringify(mjData));
-    } catch (err) {
-      console.error('[MAILJET EMAIL ERROR]:', err.message);
-    }
-  }
-
-  const spApiKey = (process.env.SENDPULSE_API_KEY || '').trim();
-  const spSender = (process.env.SENDPULSE_FROM_EMAIL || senderEmail).trim();
-  if (spApiKey) {
-    try {
-      const spRes = await fetch('https://api.sendpulse.com/smtp/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${spApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: {
-            html: Buffer.from(htmlContent, 'utf8').toString('base64'),
-            text: textContent,
-            subject,
-            from: { name: senderName, email: spSender },
-            to: [{ name: toName || 'User', email: toEmail }],
-          },
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      const spData = await spRes.json();
-      if (spRes.ok && spData.result !== false) {
-        return { ok: true, transport: 'sendpulse', data: spData, webhookErrors };
-      }
-      console.error('[SENDPULSE API ERROR]:', spRes.status, JSON.stringify(spData));
-    } catch (err) {
-      console.error('[SENDPULSE API ERROR]:', err.message);
-    }
-  }
-
-  const spId = (process.env.SENDPULSE_CLIENT_ID || '').trim();
-  const spSecret = (process.env.SENDPULSE_CLIENT_SECRET || '').trim();
-  if (spId && spSecret) {
-    try {
-      const tokRes = await fetch('https://api.sendpulse.com/oauth/access_token', {
+      const hookRes = await fetch(hookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          grant_type: 'client_credentials',
-          client_id: spId,
-          client_secret: spSecret,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      const tokData = await tokRes.json();
-      if (tokRes.ok && tokData.access_token) {
-        const spRes = await fetch('https://api.sendpulse.com/smtp/emails', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${tokData.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: {
-              html: Buffer.from(htmlContent, 'utf8').toString('base64'),
-              text: textContent,
-              subject,
-              from: { name: senderName, email: spSender },
-              to: [{ name: toName || 'User', email: toEmail }],
-            },
-          }),
-          signal: AbortSignal.timeout(10000),
-        });
-        const spData = await spRes.json();
-        if (spRes.ok && spData.result !== false) {
-          return { ok: true, transport: 'sendpulse', data: spData, webhookErrors };
-        }
-        console.error('[SENDPULSE EMAIL ERROR]:', spRes.status, JSON.stringify(spData));
-      } else {
-        console.error('[SENDPULSE AUTH ERROR]:', tokRes.status, JSON.stringify(tokData));
-      }
-    } catch (err) {
-      console.error('[SENDPULSE EMAIL ERROR]:', err.message);
-    }
-  }
-
-  if (apiKey) {
-    try {
-      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: {
-          'api-key': apiKey,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({
-          sender: { name: senderName, email: senderEmail },
-          to: [{ email: toEmail, name: toName || 'The FamPay User' }],
-          replyTo: { email: senderEmail, name: senderName },
+          to: toEmail,
+          toName: toName || 'User',
           subject,
-          htmlContent,
-          textContent,
-          headers: {
-            'X-Mailin-Tag': tag
-          }
+          text: textContent,
+          html: htmlContent,
+          senderName,
         }),
         signal: AbortSignal.timeout(10000),
       });
-
-      const data = await res.json();
-      if (res.ok) {
-        return { ok: true, transport: 'brevo', data, webhookErrors };
+      const hookText = await hookRes.text();
+      let hookData = {};
+      try { hookData = JSON.parse(hookText); } catch {}
+      if (hookRes.ok && hookData.ok === true) {
+        return { ok: true, transport: 'webhook', data: hookData };
       }
-      console.error('[BREVO EMAIL ERROR]:', res.status, data?.message || data);
+      const errSnippet = `${hookRes.status}: ${hookText.replace(/\s+/g, ' ').slice(0, 140)}`;
+      webhookErrors.push(errSnippet);
+      console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), errSnippet);
     } catch (err) {
-      console.error('[BREVO EMAIL ERROR]:', err.message);
+      webhookErrors.push(err.message);
+      console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), err.message);
     }
   }
 
-  const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
-  const smtpUser = (process.env.SMTP_USER || senderEmail || '').trim();
-  const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
-  const smtpPort = Number(process.env.SMTP_PORT || 465);
-
-  if (smtpPass && smtpUser) {
-    try {
-      const transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port: smtpPort,
-        secure: smtpPort === 465,
-        auth: { user: smtpUser, pass: smtpPass },
-        connectionTimeout: 4000,
-        greetingTimeout: 4000,
-        socketTimeout: 5000,
-      });
-      const info = await transporter.sendMail({
-        from: `"${senderName}" <${smtpUser}>`,
-        to: toName ? `"${toName}" <${toEmail}>` : toEmail,
-        replyTo: smtpUser,
-        subject,
-        text: textContent,
-        html: htmlContent,
-      });
-      return { ok: true, transport: 'smtp', data: { messageId: info.messageId } };
-    } catch (err) {
-      console.error(`[SMTP EMAIL ERROR]:`, err.message);
-      return { ok: false, transport: 'smtp', data: { message: err.message }, error: err.message, webhookErrors };
-    }
-  }
-
-  return { ok: false, transport: 'none', data: { message: 'Email dispatch failed. Check BREVO_API_KEY.' }, webhookErrors };
+  return {
+    ok: false,
+    transport: 'webhook',
+    data: { message: `Mail webhook failed: ${webhookErrors.join(' | ')}` },
+    webhookErrors,
+  };
 }
 
 // Helper: Send Welcome Email (Admin-configurable subject & message)
