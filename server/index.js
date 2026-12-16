@@ -500,18 +500,41 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${emailTitle}</title>
 </head>
-<body style="margin:0;padding:24px 16px;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#111827;">
-  <div style="max-width:440px;margin:0 auto;border:1px solid #e5e7eb;border-radius:12px;padding:24px;">
-    <p style="margin:0 0 14px 0;font-size:15px;font-weight:700;color:#111827;">${senderName} — ${emailTitle}</p>
-    <p style="margin:0 0 10px 0;font-size:14px;line-height:1.5;color:#374151;">Hi ${toName || 'there'},</p>
-    <p style="margin:0 0 18px 0;font-size:14px;line-height:1.5;color:#374151;">${emailDesc}</p>
-    <div style="background-color:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px;text-align:center;margin:0 0 18px 0;">
-      <span style="font-size:28px;font-weight:700;letter-spacing:6px;color:#111827;font-family:'Courier New',Courier,monospace;">${otp}</span>
-    </div>
-    <p style="margin:0 0 6px 0;font-size:12px;color:#6b7280;">This code is valid for 10 minutes.</p>
-    <p style="margin:0 0 14px 0;font-size:12px;color:#9ca3af;">If you did not request this code, no action is needed.</p>
-    <p style="margin:0;font-size:12px;color:#6b7280;">— ${senderName} Team</p>
-  </div>
+<body style="margin:0;padding:28px 16px;background-color:#F8FAFC;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="max-width:460px;margin:0 auto;background-color:#FFFFFF;border-radius:16px;border:1px solid #E2E8F0;overflow:hidden;">
+    <tr>
+      <td style="padding:22px 28px 16px 28px;border-bottom:1px solid #F1F5F9;">
+        <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+          <tr>
+            <td>
+              <span style="font-size:19px;font-weight:800;color:#1E1B4B;letter-spacing:-0.4px;">${senderName}</span>
+              <span style="display:block;font-size:11px;font-weight:600;color:#64748B;margin-top:2px;">${emailTitle}</span>
+            </td>
+            <td align="right">
+              <span style="display:inline-block;background-color:#EEF2FF;color:#4338CA;font-size:10px;font-weight:800;padding:5px 10px;border-radius:999px;letter-spacing:0.5px;">SECURITY CODE</span>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px 28px;">
+        <p style="margin:0 0 10px 0;font-size:14px;line-height:1.6;color:#334155;">Hi <strong style="color:#0F172A;">${toName || 'there'}</strong>,</p>
+        <p style="margin:0 0 18px 0;font-size:14px;line-height:1.6;color:#475569;">${emailDesc}</p>
+        <div style="background-color:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:14px;padding:18px 16px;text-align:center;margin:0 0 18px 0;">
+          <span style="display:block;font-size:10px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:1.4px;margin-bottom:6px;">One-Time Code</span>
+          <div style="font-family:'Courier New',Courier,monospace;font-size:32px;font-weight:900;letter-spacing:8px;color:#4338CA;">${otp}</div>
+          <span style="display:block;font-size:11px;color:#64748B;margin-top:6px;">Valid for 10 minutes</span>
+        </div>
+        <p style="margin:0;font-size:12px;line-height:1.5;color:#64748B;">If you did not request this code, you can ignore this email.</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 28px;background-color:#F8FAFC;border-top:1px solid #F1F5F9;text-align:center;">
+        <span style="font-size:11px;color:#94A3B8;font-weight:600;">${senderName} Security</span>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>`;
 
@@ -770,11 +793,13 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
     return res.status(400).json({ success: false, message: 'Valid email address is required' });
   }
 
+  let resolvedName = fullName || '';
   if (type === 'FORGOT_PASSWORD') {
     const existing = await findUserByEmailOrMobile(email);
     if (!existing) {
       return res.status(404).json({ success: false, message: 'No account registered with this email address' });
     }
+    resolvedName = existing.fullName || resolvedName;
   } else if (type === 'REGISTRATION') {
     const existing = await findUserByEmailOrMobile(email);
     if (existing) {
@@ -791,7 +816,7 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
 
   const brevoResult = await sendBrevoEmail({
     toEmail: email,
-    toName: fullName || 'User',
+    toName: resolvedName || 'User',
     otp,
     type,
   });
