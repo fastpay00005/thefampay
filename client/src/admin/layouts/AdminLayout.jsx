@@ -551,42 +551,50 @@ export const AdminLayout = ({ children }) => {
       {/* ======================================================== */}
       {/* 2. MOBILE APP TOP BAR (NATIVE APP FEEL)                  */}
       {/* ======================================================== */}
-      <header className={`lg:hidden sticky top-0 z-40 px-4 py-3 flex items-center justify-between border-b backdrop-blur-md transition-colors duration-200 ${
+      <header className={`lg:hidden sticky top-0 z-40 px-3.5 pt-[max(env(safe-area-inset-top,0px),10px)] pb-2.5 flex items-center justify-between gap-2 border-b backdrop-blur-xl transition-colors duration-200 ${
         isDark 
-          ? 'bg-[#0B132B]/95 border-slate-800 text-white' 
-          : 'bg-white/95 border-slate-200 text-slate-900 shadow-xs'
+          ? 'bg-[#0B132B]/90 border-slate-800/90 text-white shadow-sm' 
+          : 'bg-white/90 border-slate-200/90 text-slate-900 shadow-xs'
       }`}>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
-            className={`p-2 rounded-xl border transition-colors active:scale-95 ${
-              isDark ? 'bg-slate-800/80 border-slate-700 text-white' : 'bg-slate-100 border-slate-200 text-slate-800'
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors active:scale-95 ${
+              isDark ? 'bg-slate-800/80 border-slate-700/80 text-white hover:bg-slate-800' : 'bg-slate-100 border-slate-200 text-slate-800 hover:bg-slate-200/70'
             }`}
             aria-label="Open Admin Menu"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4.5 h-4.5" />
           </button>
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[#0D0D11] border border-amber-400/30 flex items-center justify-center shadow-sm">
-              <FamBirdLogo className="w-4 h-4" />
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-[#0D0D11] border border-amber-400/35 flex items-center justify-center shadow-sm shrink-0">
+              <FamBirdLogo className="w-4.5 h-4.5" />
             </div>
-            <div>
-              <span className="text-sm font-black tracking-tight leading-none block">{currentAppName}</span>
-              <span className="text-[9px] font-black uppercase text-blue-500 tracking-wider">{adminRoleLabel}</span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-black tracking-tight leading-none truncate">{headerMeta.title}</span>
+                <span className="px-1.5 py-0.5 rounded-md bg-blue-500/15 text-blue-500 text-[8px] font-black uppercase tracking-wider shrink-0">
+                  {adminRoleLabel}
+                </span>
+              </div>
+              <span className={`text-[10px] font-medium truncate block mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                {currentAppName}
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           {/* Quick Light/Dark Theme Toggle (Mobile) */}
           <button
             type="button"
             onClick={toggleTheme}
-            className={`p-2 rounded-xl border transition-all active:scale-95 ${
-              isDark ? 'bg-slate-800/80 border-slate-700 text-amber-400' : 'bg-amber-50 border-amber-200 text-amber-600'
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
+              isDark ? 'bg-slate-800/80 border-slate-700/80 text-amber-400' : 'bg-amber-50 border-amber-200 text-amber-600'
             }`}
             title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            aria-label="Toggle theme"
           >
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -595,10 +603,11 @@ export const AdminLayout = ({ children }) => {
           <button
             type="button"
             onClick={handleManualRefresh}
-            className={`p-2 rounded-xl border transition-all active:scale-95 ${
-              isDark ? 'bg-slate-800/80 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
+              isDark ? 'bg-slate-800/80 border-slate-700/80 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
             }`}
             title="Refresh Real-time Data"
+            aria-label="Refresh data"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-blue-500' : ''}`} />
           </button>
@@ -608,14 +617,15 @@ export const AdminLayout = ({ children }) => {
             <button
               type="button"
               onClick={() => setNotifDropdownOpen(prev => !prev)}
-              className={`p-2 rounded-xl border relative transition-all active:scale-95 ${
-                isDark ? 'bg-slate-800/80 border-slate-700 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
+              className={`w-9 h-9 rounded-xl border flex items-center justify-center relative transition-all active:scale-95 ${
+                isDark ? 'bg-slate-800/80 border-slate-700/80 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
               }`}
               title="Live Notifications"
+              aria-label="Open notifications"
             >
               <Bell className={`w-4 h-4 ${unreadNotifCount > 0 ? 'text-amber-500 animate-pulse' : ''}`} />
               {unreadNotifCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-sm">
                   {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
                 </span>
               )}
@@ -1031,75 +1041,75 @@ export const AdminLayout = ({ children }) => {
       {/* ======================================================== */}
       {/* 5. MOBILE BOTTOM APP DOCK (NATIVE APP BOTTOM BAR)        */}
       {/* ======================================================== */}
-      <nav className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t backdrop-blur-lg px-2 py-1.5 flex items-center justify-around transition-colors duration-200 ${
-        isDark 
-          ? 'bg-[#0D1527]/95 border-slate-800 text-slate-400' 
-          : 'bg-white/95 border-slate-200 text-slate-600 shadow-lg'
-      }`}>
-        <NavLink
-          to="/admin"
-          end
-          className={({ isActive }) => `flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${
-            isActive && !location.search.includes('filter=') ? 'text-blue-500 font-extrabold scale-105' : 'hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <LayoutDashboard className="w-5 h-5 mb-0.5" />
-          <span>Overview</span>
-        </NavLink>
+      {(() => {
+        const isOverviewActive = isNavActive('/admin');
+        const isUsersActive = isNavActive(['/admin/users', '/admin/sell-users', '/admin/sub-admins']);
+        const isDepositsActive = isNavActive('/admin/deposits');
+        const isPayoutsActive = isNavActive(['/admin/withdrawals', '/admin/sell-requests']);
+        const isMoreActive = mobileMenuOpen || (!isOverviewActive && !isUsersActive && !isDepositsActive && !isPayoutsActive);
+        const tabCls = (active) =>
+          `relative flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-[10px] font-bold transition-all active:scale-95 ${
+            active
+              ? (isDark ? 'bg-blue-500/15 text-blue-400 font-black' : 'bg-blue-50 text-blue-600 font-black')
+              : (isDark ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-900')
+          }`;
 
-        <NavLink
-          to="/admin/users"
-          className={({ isActive }) => `flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold transition-all ${
-            isActive ? 'text-blue-500 font-extrabold scale-105' : 'hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <Users className="w-5 h-5 mb-0.5" />
-          <span>Users</span>
-        </NavLink>
+        return (
+          <nav className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t backdrop-blur-xl px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),8px)] flex items-center justify-between gap-1 transition-colors duration-200 ${
+            isDark 
+              ? 'bg-[#0D1527]/92 border-slate-800/90 text-slate-400 shadow-[0_-6px_24px_rgba(0,0,0,0.35)]' 
+              : 'bg-white/92 border-slate-200/90 text-slate-600 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]'
+          }`}>
+            <NavLink to="/admin" end className={() => tabCls(isOverviewActive)}>
+              {isOverviewActive && <span className="w-4 h-0.5 rounded-full bg-blue-500 mb-0.5" />}
+              <LayoutDashboard className="w-[18px] h-[18px] mb-0.5" />
+              <span>Overview</span>
+            </NavLink>
 
-        <NavLink
-          to="/admin/deposits"
-          className={({ isActive }) => `flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold relative transition-all ${
-            isActive ? 'text-blue-500 font-extrabold scale-105' : 'hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <div className="relative">
-            <ArrowDownLeft className="w-5 h-5 mb-0.5" />
-            {pendingDepositsCount > 0 && (
-              <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center animate-pulse">
-                {pendingDepositsCount}
-              </span>
-            )}
-          </div>
-          <span>Deposits</span>
-        </NavLink>
+            <NavLink to="/admin/users" className={() => tabCls(isUsersActive)}>
+              {isUsersActive && <span className="w-4 h-0.5 rounded-full bg-blue-500 mb-0.5" />}
+              <Users className="w-[18px] h-[18px] mb-0.5" />
+              <span>Users</span>
+            </NavLink>
 
-        <NavLink
-          to="/admin/withdrawals"
-          className={({ isActive }) => `flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold relative transition-all ${
-            isActive ? 'text-blue-500 font-extrabold scale-105' : 'hover:text-slate-900 dark:hover:text-white'
-          }`}
-        >
-          <div className="relative">
-            <ArrowUpRight className="w-5 h-5 mb-0.5" />
-            {pendingWithdrawalsCount > 0 && (
-              <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-black flex items-center justify-center animate-pulse">
-                {pendingWithdrawalsCount}
-              </span>
-            )}
-          </div>
-          <span>Payouts</span>
-        </NavLink>
+            <NavLink to="/admin/deposits" className={() => tabCls(isDepositsActive)}>
+              {isDepositsActive && <span className="w-4 h-0.5 rounded-full bg-blue-500 mb-0.5" />}
+              <div className="relative">
+                <ArrowDownLeft className="w-[18px] h-[18px] mb-0.5" />
+                {pendingDepositsCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center animate-pulse">
+                    {pendingDepositsCount > 99 ? '99+' : pendingDepositsCount}
+                  </span>
+                )}
+              </div>
+              <span>Deposits</span>
+            </NavLink>
 
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[10px] font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white transition-all active:scale-95"
-        >
-          <Menu className="w-5 h-5 mb-0.5" />
-          <span>More</span>
-        </button>
-      </nav>
+            <NavLink to="/admin/withdrawals" className={() => tabCls(isPayoutsActive)}>
+              {isPayoutsActive && <span className="w-4 h-0.5 rounded-full bg-blue-500 mb-0.5" />}
+              <div className="relative">
+                <ArrowUpRight className="w-[18px] h-[18px] mb-0.5" />
+                {pendingWithdrawalsCount > 0 && (
+                  <span className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-0.5 rounded-full bg-amber-500 text-white text-[9px] font-black flex items-center justify-center animate-pulse">
+                    {pendingWithdrawalsCount > 99 ? '99+' : pendingWithdrawalsCount}
+                  </span>
+                )}
+              </div>
+              <span>Payouts</span>
+            </NavLink>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className={tabCls(isMoreActive)}
+            >
+              {isMoreActive && <span className="w-4 h-0.5 rounded-full bg-blue-500 mb-0.5" />}
+              <Menu className="w-[18px] h-[18px] mb-0.5" />
+              <span>More</span>
+            </button>
+          </nav>
+        );
+      })()}
 
       {/* Live Push Notification Toast */}
       {livePushToast && (
