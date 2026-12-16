@@ -890,14 +890,7 @@ app.post('/api/auth/register', authRateLimiter, async (req, res) => {
 
   otpStore.delete(email.toLowerCase());
 
-  // 1. Dispatch Welcome Email via Brevo
-  sendBrevoWelcomeEmail({
-    toEmail: email,
-    toName: fullName,
-    uid: newUser.uid || newUser.id
-  }).catch(err => console.warn('[Welcome Email]', err.message));
-
-  // 2. Dispatch 1 Single Clean Welcome Notification for New User
+  // Dispatch In-App Welcome Notification only (keep email quota exclusively for OTP)
   await addNotification({
     targetType: 'SPECIFIC',
     targetUserId: newUser.id,
@@ -1222,14 +1215,7 @@ app.post('/api/auth/google-sync', async (req, res) => {
       usdtBalance: 0
     });
 
-    // 1. Dispatch Welcome Email via Brevo
-    sendBrevoWelcomeEmail({
-      toEmail: cleanEmail,
-      toName: displayName,
-      uid: newUser.uid || newUser.id
-    }).catch(err => console.warn('[Google Auth Welcome Email]', err.message));
-
-    // 2. Dispatch Welcome Notification
+    // Dispatch In-App Welcome Notification only (keep email quota exclusively for OTP)
     await addNotification({
       targetType: 'SPECIFIC',
       targetUserId: newUser.id,

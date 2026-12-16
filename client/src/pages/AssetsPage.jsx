@@ -8,6 +8,10 @@ import {
   FileText, 
   ChevronRight, 
   ExternalLink,
+  Copy,
+  Check,
+  Eye,
+  EyeOff,
   CircleDollarSign,
   Coins,
   KeyRound,
@@ -31,6 +35,36 @@ export const AssetsPage = () => {
   const [showPinModal, setShowPinModal] = useState(false);
   const [tgInput, setTgInput] = useState(user?.telegramHandle || '');
   const [savingTg, setSavingTg] = useState(false);
+  const [copiedUid, setCopiedUid] = useState(false);
+  const [hideEmail, setHideEmail] = useState(() => {
+    try { return localStorage.getItem('fampay_hide_email') === '1'; } catch { return false; }
+  });
+
+  const maskEmail = (em) => {
+    const s = String(em || '').trim();
+    const at = s.indexOf('@');
+    if (at <= 1) return s;
+    const local = s.slice(0, at);
+    const domain = s.slice(at);
+    return `${local.slice(0, 2)}${'*'.repeat(Math.min(5, Math.max(2, local.length - 2)))}${domain}`;
+  };
+
+  const toggleHideEmail = () => {
+    setHideEmail(prev => {
+      const next = !prev;
+      try { localStorage.setItem('fampay_hide_email', next ? '1' : '0'); } catch {}
+      return next;
+    });
+  };
+
+  const copyUid = () => {
+    const uidVal = user?.uid || user?.id;
+    if (!uidVal) return;
+    navigator.clipboard.writeText(uidVal);
+    setCopiedUid(true);
+    showToast('UID copied!', 'success');
+    setTimeout(() => setCopiedUid(false), 2000);
+  };
 
   const {
     spendableBalance: inrBal,
@@ -84,14 +118,40 @@ export const AssetsPage = () => {
               >
                 <UserAvatar user={user} size="md" showOnlineDot={true} />
               </div>
-              <div>
-                <h2 className="text-base font-black text-amber-50 leading-tight">
+              <div className="min-w-0">
+                <h2 className="text-base font-black text-amber-50 leading-tight truncate">
                   {user?.fullName || 'The FamPay Member'}
                 </h2>
+                {(user?.uid || user?.id) && (
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="text-[11px] font-mono font-black text-amber-200/90">
+                      UID: {user?.uid || user?.id}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={copyUid}
+                      className="px-1.5 py-0.5 rounded-md bg-black/40 hover:bg-black/55 text-[9.5px] font-black text-amber-100 flex items-center gap-1 border border-amber-400/25 active:scale-95 transition-all cursor-pointer"
+                    >
+                      {copiedUid ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5 text-amber-300" />}
+                      <span>{copiedUid ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                )}
                 {user?.email && (
-                  <p className="text-[11px] font-medium text-amber-200/80 truncate mt-0.5 max-w-[180px]">
-                    {user.email}
-                  </p>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <p className="text-[11px] font-medium text-amber-200/80 truncate max-w-[155px]">
+                      {hideEmail ? maskEmail(user.email) : user.email}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={toggleHideEmail}
+                      className="p-0.5 rounded text-amber-200/75 hover:text-amber-100 transition-colors shrink-0"
+                      aria-label={hideEmail ? 'Show email' : 'Hide email'}
+                      title={hideEmail ? 'Show email' : 'Hide email'}
+                    >
+                      {hideEmail ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

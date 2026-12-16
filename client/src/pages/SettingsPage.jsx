@@ -8,7 +8,7 @@ import { apiService } from '../services/apiService';
 import { 
   Smartphone, ShieldCheck, FileText, ChevronRight,
   LogOut, MessageCircle, Laptop,
-  Mail, KeyRound
+  Mail, KeyRound, Eye, EyeOff, Copy
 } from 'lucide-react';
 import { TelegramLogo, WhatsAppLogo, GoldenBannerWatermark } from '../components/common/BrandIcons';
 
@@ -19,6 +19,26 @@ export const SettingsPage = () => {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const [hideEmail, setHideEmail] = useState(() => {
+    try { return localStorage.getItem('fampay_hide_email') === '1'; } catch { return false; }
+  });
+
+  const maskEmail = (em) => {
+    const s = String(em || '').trim();
+    const at = s.indexOf('@');
+    if (at <= 1) return s;
+    const local = s.slice(0, at);
+    const domain = s.slice(at);
+    return `${local.slice(0, 2)}${'*'.repeat(Math.min(5, Math.max(2, local.length - 2)))}${domain}`;
+  };
+
+  const toggleHideEmail = () => {
+    setHideEmail(prev => {
+      const next = !prev;
+      try { localStorage.setItem('fampay_hide_email', next ? '1' : '0'); } catch {}
+      return next;
+    });
+  };
 
   // Dynamic Client Device Detection
   const getClientDeviceInfo = () => {
@@ -95,7 +115,36 @@ export const SettingsPage = () => {
                   Active
                 </span>
               </div>
-              <p className="text-[11px] text-amber-100/85 truncate mt-0.5">{user?.email || 'No email linked'}</p>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <p className="text-[11px] text-amber-100/85 truncate">
+                  {user?.email ? (hideEmail ? maskEmail(user.email) : user.email) : 'No email linked'}
+                </p>
+                {user?.email && (
+                  <button
+                    type="button"
+                    onClick={toggleHideEmail}
+                    className="p-0.5 rounded text-amber-200/80 hover:text-white transition-colors shrink-0"
+                    aria-label={hideEmail ? 'Show email' : 'Hide email'}
+                  >
+                    {hideEmail ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+              </div>
+              {(user?.uid || user?.id) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const uidVal = user?.uid || user?.id;
+                    if (!uidVal) return;
+                    navigator.clipboard.writeText(uidVal);
+                    showToast('UID copied!', 'info');
+                  }}
+                  className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/30 border border-amber-400/25 text-[10px] font-mono font-bold text-amber-200"
+                >
+                  <span>UID: {user?.uid || user?.id}</span>
+                  <Copy className="w-2.5 h-2.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>
