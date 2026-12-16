@@ -7,15 +7,31 @@ import { DownloadAppPopup } from '../common/DownloadAppPopup';
 import { ModalPortal } from '../common/ModalPortal';
 import { TelegramLogo, WhatsAppLogo, FamBirdLogo } from '../common/BrandIcons';
 import { 
-  Bell, ArrowLeft, Coins, Headphones, X, ExternalLink, Mail,
+  Bell, ArrowLeft, Coins, Headphones, X, ExternalLink, Mail, RefreshCw,
   ChevronRight, Crown, Home, ArrowDownLeft, Wrench, Users, Wallet
 } from 'lucide-react';
 
 export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, title }) => {
-  const { user, notifications, isDark, isFamApp, themeTokens, appName, supportLinks } = useApp();
+  const { user, notifications, isDark, isFamApp, themeTokens, appName, supportLinks, refreshUserData, fetchGlobalConfig, showToast } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [navRefreshing, setNavRefreshing] = useState(false);
+
+  const handleNavbarRefresh = async () => {
+    if (navRefreshing) return;
+    setNavRefreshing(true);
+    try {
+      window.dispatchEvent(new Event('fampay:manual-refresh'));
+      await Promise.all([
+        fetchGlobalConfig?.(),
+        user?.id ? refreshUserData?.(user.id) : Promise.resolve(),
+      ]);
+      showToast?.('Updated', 'info');
+    } finally {
+      setTimeout(() => setNavRefreshing(false), 350);
+    }
+  };
   const unreadCount = notifications.filter(n => !n.read).length;
   const mainRef = useRef(null);
 
@@ -187,6 +203,23 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                 >
                   <Coins className="w-3.5 h-3.5" />
                   <span>Orders</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNavbarRefresh}
+                  disabled={navRefreshing}
+                  className={`w-9 h-9 rounded-2xl border flex items-center justify-center active:scale-95 transition-all ${
+                    isFamApp
+                      ? 'bg-[#1F1F21] border-[#303033] text-[#F5A623] hover:bg-[#2A2A2D]'
+                      : isDark
+                      ? 'bg-slate-800/80 border-slate-700/80 text-slate-300 hover:text-white'
+                      : 'bg-[#F5F3FF] border-purple-200/70 text-[#6D28D9] hover:bg-purple-100'
+                  }`}
+                  title="Refresh"
+                  aria-label="Refresh"
+                >
+                  <RefreshCw className={`w-4 h-4 ${navRefreshing ? 'animate-spin' : ''}`} />
                 </button>
 
                 <button
