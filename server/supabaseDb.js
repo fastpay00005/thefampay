@@ -856,22 +856,33 @@ export async function getAllTransactions() {
     for (let attempt = 0; attempt < 2; attempt++) {
       const { data, error } = await supabase.from('transactions').select('*').order('created_at', { ascending: false });
       if (!error && data) {
-        const mapped = data.map(t => ({
-          id: t.id,
-          userId: t.user_id,
-          userName: t.user_name,
-          userEmail: t.user_email,
-          type: t.type,
-          amount: Number(t.amount),
-          currency: t.currency,
-          method: t.method,
-          status: t.status,
-          refNumber: t.ref_number,
-          proofUrl: t.proof_url,
-          channelLabel: t.channel_label,
-          adminNotes: t.admin_notes,
-          createdAt: t.created_at
-        }));
+        const mapped = data.map(t => {
+          const orderMatch = (dbState.depositOrders || []).find(
+            o => (o.orderId && String(t.channel_label || '').includes(o.orderId)) || (t.ref_number && o.utr === t.ref_number)
+          );
+          const baseAmount = orderMatch?.packageAmount !== undefined ? Number(orderMatch.packageAmount) : undefined;
+          const rewardAmount = orderMatch
+            ? Number((((Number(orderMatch.packageAmount || 0) * Number(orderMatch.bonusPercent || 0)) / 100) + Number(orderMatch.extraReward || 0)).toFixed(2))
+            : undefined;
+          return {
+            id: t.id,
+            userId: t.user_id,
+            userName: t.user_name,
+            userEmail: t.user_email,
+            type: t.type,
+            amount: Number(t.amount),
+            ...(baseAmount !== undefined ? { baseAmount, rewardAmount } : {}),
+            ...(orderMatch?.orderId ? { orderId: orderMatch.orderId } : {}),
+            currency: t.currency,
+            method: t.method,
+            status: t.status,
+            refNumber: t.ref_number,
+            proofUrl: t.proof_url,
+            channelLabel: t.channel_label,
+            adminNotes: t.admin_notes,
+            createdAt: t.created_at
+          };
+        });
         dbState.transactions = mapped;
         cache.transactions.data = mapped;
         cache.transactions.lastFetched = Date.now();
@@ -972,7 +983,12 @@ export async function updateTransactionStatus(txId, status, adminNotes = '') {
     (String(tx.method || '').toUpperCase() === 'HOLD' || /^HOLD-/i.test(String(tx.refNumber || '')));
 
   tx.status = status;
-  if (adminNotes) tx.adminNotes = adminNotes;
+  if (adminNotes) {
+    const prevNotes = String(tx.adminNotes || '');
+    tx.adminNotes = /^Package:/i.test(prevNotes) && !prevNotes.includes(adminNotes)
+      ? `${prevNotes} | ${adminNotes}`
+      : adminNotes;
+  }
 
   // Auto-credit/refund user balance in Supabase on approval / rejection
   if (status === 'COMPLETED') {
@@ -2029,6 +2045,11 @@ export async function getAllUpiAccounts() {
             createdAt: a.created_at,
             updatedAt: a.updated_at
           };
+        });
+        mapped.sort((a, b) => {
+          const tb = Math.max(new Date(b.updatedAt || 0).getTime(), new Date(b.underReviewAt || 0).getTime(), new Date(b.codeRequestedAt || 0).getTime(), new Date(b.createdAt || 0).getTime());
+          const ta = Math.max(new Date(a.updatedAt || 0).getTime(), new Date(a.underReviewAt || 0).getTime(), new Date(a.codeRequestedAt || 0).getTime(), new Date(a.createdAt || 0).getTime());
+          return tb - ta;
         });
         cache.upiAccounts.data = mapped;
         cache.upiAccounts.lastFetched = Date.now();

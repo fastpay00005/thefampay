@@ -147,6 +147,20 @@ export const AdminUpiReviewPage = () => {
       .join(' ')
       .toLowerCase()
       .includes(q);
+  }).sort((a, b) => {
+    const tb = Math.max(
+      new Date(b.updatedAt || 0).getTime(),
+      new Date(b.underReviewAt || 0).getTime(),
+      new Date(b.codeRequestedAt || 0).getTime(),
+      new Date(b.createdAt || 0).getTime()
+    );
+    const ta = Math.max(
+      new Date(a.updatedAt || 0).getTime(),
+      new Date(a.underReviewAt || 0).getTime(),
+      new Date(a.codeRequestedAt || 0).getTime(),
+      new Date(a.createdAt || 0).getTime()
+    );
+    return tb - ta;
   });
 
   const getStatusBadge = (status) => {

@@ -107,6 +107,11 @@ export function isSuccessfulStatus(rawStatus) {
 
 export function parseDepositBreakdown(tx) {
   const totalAmount = Number(tx?.amountInr ?? tx?.amount ?? 0) || 0;
+  if (tx?.baseAmount !== undefined && Number(tx.baseAmount) > 0) {
+    const baseAmount = Number(tx.baseAmount);
+    const rewardAmount = Number(tx.rewardAmount ?? Math.max(0, totalAmount - baseAmount));
+    return { baseAmount, rewardAmount: Number(rewardAmount.toFixed(2)), totalAmount };
+  }
   const notes = String(tx?.adminNotes || '');
   const pkgMatch = notes.match(/Package:\s*₹([\d.,]+)\s*\+\s*([\d.]+)%\s*\(₹([\d.,]+)\)(?:\s*\+\s*₹([\d.,]+)\s*Extra\s*Reward)?/i);
 
