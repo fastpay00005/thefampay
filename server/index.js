@@ -538,7 +538,7 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
 
 let mailWebhookCursor = 0;
 
-// Helper: Dispatch Transactional Email (Multi-Webhook HTTPS -> Gmail/SMTP -> Brevo API fallback)
+// Helper: Dispatch Transactional Email (Brevo API primary -> Webhook / SMTP fallback)
 async function dispatchTransactionalEmail({
   toEmail,
   toName,
@@ -547,9 +547,42 @@ async function dispatchTransactionalEmail({
   textContent,
   tag = 'transactional',
   apiKey = process.env.BREVO_API_KEY,
-  senderEmail = process.env.SENDER_EMAIL || 'thefampay1@gmail.com',
+  senderEmail = process.env.SENDER_EMAIL || 'fastpay00005@gmail.com',
   senderName = process.env.SENDER_NAME || 'The FamPay',
 }) {
+  if (apiKey) {
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': apiKey,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: toEmail, name: toName || 'The FamPay User' }],
+          replyTo: { email: senderEmail, name: senderName },
+          subject,
+          htmlContent,
+          textContent,
+          headers: {
+            'X-Mailin-Tag': tag
+          }
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        return { ok: true, transport: 'brevo', data };
+      }
+      console.error('[BREVO EMAIL ERROR]:', res.status, data?.message || data);
+    } catch (err) {
+      console.error('[BREVO EMAIL ERROR]:', err.message);
+    }
+  }
+
   const webhookUrls = `${process.env.MAIL_WEBHOOK_URLS || ''},${process.env.MAIL_WEBHOOK_URL || ''}`
     .split(',')
     .map(u => u.trim())
@@ -619,42 +652,11 @@ async function dispatchTransactionalEmail({
       return { ok: true, transport: 'smtp', data: { messageId: info.messageId } };
     } catch (err) {
       console.error(`[SMTP EMAIL ERROR]:`, err.message);
-      if (!apiKey) {
-        return { ok: false, transport: 'smtp', data: { message: err.message }, error: err.message };
-      }
+      return { ok: false, transport: 'smtp', data: { message: err.message }, error: err.message, webhookErrors };
     }
   }
 
-  if (!apiKey) {
-    return { ok: false, data: { message: 'No email transport configured (set SMTP_PASS or BREVO_API_KEY)' } };
-  }
-
-  try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': apiKey,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify({
-        sender: { name: senderName, email: senderEmail },
-        to: [{ email: toEmail, name: toName || 'The FamPay User' }],
-        replyTo: { email: senderEmail, name: senderName },
-        subject,
-        htmlContent,
-        textContent,
-        headers: {
-          'X-Mailin-Tag': tag
-        }
-      }),
-    });
-
-    const data = await res.json();
-    return { ok: res.ok, transport: 'brevo', data, webhookErrors };
-  } catch (err) {
-    return { ok: false, transport: 'brevo', error: err.message, webhookErrors };
-  }
+  return { ok: false, transport: 'none', data: { message: 'Email dispatch failed. Check BREVO_API_KEY.' }, webhookErrors };
 }
 
 // Helper: Send Welcome Email (Admin-configurable subject & message)
