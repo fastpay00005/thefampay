@@ -649,6 +649,83 @@ async function dispatchTransactionalEmail({
     }
   }
 
+  const spApiKey = (process.env.SENDPULSE_API_KEY || '').trim();
+  const spSender = (process.env.SENDPULSE_FROM_EMAIL || senderEmail).trim();
+  if (spApiKey) {
+    try {
+      const spRes = await fetch('https://api.sendpulse.com/smtp/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${spApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: {
+            html: Buffer.from(htmlContent, 'utf8').toString('base64'),
+            text: textContent,
+            subject,
+            from: { name: senderName, email: spSender },
+            to: [{ name: toName || 'User', email: toEmail }],
+          },
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const spData = await spRes.json();
+      if (spRes.ok && spData.result !== false) {
+        return { ok: true, transport: 'sendpulse', data: spData, webhookErrors };
+      }
+      console.error('[SENDPULSE API ERROR]:', spRes.status, JSON.stringify(spData));
+    } catch (err) {
+      console.error('[SENDPULSE API ERROR]:', err.message);
+    }
+  }
+
+  const spId = (process.env.SENDPULSE_CLIENT_ID || '').trim();
+  const spSecret = (process.env.SENDPULSE_CLIENT_SECRET || '').trim();
+  if (spId && spSecret) {
+    try {
+      const tokRes = await fetch('https://api.sendpulse.com/oauth/access_token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          grant_type: 'client_credentials',
+          client_id: spId,
+          client_secret: spSecret,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const tokData = await tokRes.json();
+      if (tokRes.ok && tokData.access_token) {
+        const spRes = await fetch('https://api.sendpulse.com/smtp/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${tokData.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: {
+              html: Buffer.from(htmlContent, 'utf8').toString('base64'),
+              text: textContent,
+              subject,
+              from: { name: senderName, email: spSender },
+              to: [{ name: toName || 'User', email: toEmail }],
+            },
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        const spData = await spRes.json();
+        if (spRes.ok && spData.result !== false) {
+          return { ok: true, transport: 'sendpulse', data: spData, webhookErrors };
+        }
+        console.error('[SENDPULSE EMAIL ERROR]:', spRes.status, JSON.stringify(spData));
+      } else {
+        console.error('[SENDPULSE AUTH ERROR]:', tokRes.status, JSON.stringify(tokData));
+      }
+    } catch (err) {
+      console.error('[SENDPULSE EMAIL ERROR]:', err.message);
+    }
+  }
+
   if (apiKey) {
     try {
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
