@@ -739,10 +739,17 @@ export const AdminLayout = ({ children }) => {
         </div>
       </aside>
 
+      {notifDropdownOpen && (
+        <div
+          className="fixed inset-0 z-[45] bg-black/50 backdrop-blur-md transition-opacity"
+          aria-hidden="true"
+        />
+      )}
+
       {/* ======================================================== */}
       {/* 2. MOBILE APP TOP BAR (NATIVE APP FEEL)                  */}
       {/* ======================================================== */}
-      <header className={`lg:hidden sticky top-0 z-40 px-3.5 pt-[max(env(safe-area-inset-top,0px),10px)] pb-2.5 flex items-center justify-between gap-2 border-b backdrop-blur-xl transition-colors duration-200 ${
+      <header className={`lg:hidden sticky top-0 z-50 px-3.5 pt-[max(env(safe-area-inset-top,0px),10px)] pb-2.5 flex items-center justify-between gap-2 border-b backdrop-blur-xl transition-colors duration-200 ${
         isDark 
           ? 'bg-[#0B132B]/90 border-slate-800/90 text-white shadow-sm' 
           : 'bg-white/90 border-slate-200/90 text-slate-900 shadow-xs'
@@ -841,7 +848,7 @@ export const AdminLayout = ({ children }) => {
       {/* 3. MOBILE SLIDE-OVER DRAWER MENU                         */}
       {/* ======================================================== */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div className="lg:hidden fixed inset-0 z-[60] flex">
           {/* Backdrop Overlay */}
           <div 
             className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
@@ -903,7 +910,7 @@ export const AdminLayout = ({ children }) => {
       }`}>
         
         {/* Desktop Top Header Bar (Sticky at Top) */}
-        <header className={`hidden lg:flex sticky top-0 z-20 px-8 py-4 items-center justify-between border-b backdrop-blur-md transition-colors duration-200 ${
+        <header className={`hidden lg:flex sticky top-0 z-50 px-8 py-4 items-center justify-between border-b backdrop-blur-md transition-colors duration-200 ${
           isDark 
             ? 'bg-[#0B132B]/95 border-slate-800' 
             : 'bg-white/95 border-slate-200 shadow-xs'
