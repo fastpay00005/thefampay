@@ -561,7 +561,7 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
 
 let mailWebhookCursor = 0;
 
-// Helper: Dispatch Transactional Email (Webhook HTTPS -> Brevo API -> SMTP fallback)
+// Helper: Dispatch Transactional Email (Webhook HTTPS -> Mailjet API -> Brevo API -> SMTP fallback)
 async function dispatchTransactionalEmail({
   toEmail,
   toName,
@@ -612,6 +612,40 @@ async function dispatchTransactionalEmail({
         webhookErrors.push(err.message);
         console.error('[MAIL WEBHOOK ERROR]:', hookUrl.slice(-14), err.message);
       }
+    }
+  }
+
+  const mjKey = (process.env.MAILJET_API_KEY || '').trim();
+  const mjSecret = (process.env.MAILJET_SECRET_KEY || '').trim();
+  if (mjKey && mjSecret) {
+    try {
+      const auth = Buffer.from(`${mjKey}:${mjSecret}`).toString('base64');
+      const mjRes = await fetch('https://api.mailjet.com/v3.1/send', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          Messages: [
+            {
+              From: { Email: senderEmail, Name: senderName },
+              To: [{ Email: toEmail, Name: toName || 'User' }],
+              Subject: subject,
+              TextPart: textContent,
+              HTMLPart: htmlContent,
+            }
+          ]
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      const mjData = await mjRes.json();
+      if (mjRes.ok) {
+        return { ok: true, transport: 'mailjet', data: mjData, webhookErrors };
+      }
+      console.error('[MAILJET EMAIL ERROR]:', mjRes.status, JSON.stringify(mjData));
+    } catch (err) {
+      console.error('[MAILJET EMAIL ERROR]:', err.message);
     }
   }
 
