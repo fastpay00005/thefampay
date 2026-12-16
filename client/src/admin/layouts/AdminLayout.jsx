@@ -42,7 +42,10 @@ export const AdminLayout = ({ children }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [bgPushEnabled, setBgPushEnabled] = useState(false);
+  const [bgPushEnabled, setBgPushEnabled] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('fampay_admin_bg_push_enabled') === '1' && 'Notification' in window && Notification.permission === 'granted';
+  });
   const [enablingBgPush, setEnablingBgPush] = useState(false);
   const [testingBgPush, setTestingBgPush] = useState(false);
   const sidebarNavRef = useRef(null);
@@ -59,20 +62,11 @@ export const AdminLayout = ({ children }) => {
 
   useEffect(() => {
     if (!notifDropdownOpen) return undefined;
-    const handleOutside = (e) => {
-      const inMobile = mobileBellRef.current && mobileBellRef.current.contains(e.target);
-      const inDesktop = desktopBellRef.current && desktopBellRef.current.contains(e.target);
-      if (!inMobile && !inDesktop) {
-        setNotifDropdownOpen(false);
-      }
-    };
     const handleEsc = (e) => {
       if (e.key === 'Escape') setNotifDropdownOpen(false);
     };
-    document.addEventListener('mousedown', handleOutside);
     document.addEventListener('keydown', handleEsc);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('keydown', handleEsc);
     };
   }, [notifDropdownOpen]);
@@ -87,6 +81,9 @@ export const AdminLayout = ({ children }) => {
         if (newest && latestNotifIdRef.current && newest.id !== latestNotifIdRef.current && !newest.read) {
           setLivePushToast(newest);
           playAdminAlertTone();
+          setTimeout(() => {
+            setLivePushToast(prev => (prev?.id === newest.id ? null : prev));
+          }, 9000);
         }
         if (newest) {
           latestNotifIdRef.current = newest.id;
@@ -100,9 +97,12 @@ export const AdminLayout = ({ children }) => {
   useEffect(() => {
     loadAdminData();
     fetchAdminNotifs(true);
-    if (isWebPushSupported() && Notification.permission === 'granted') {
+    if (isWebPushSupported() && Notification.permission === 'granted' && localStorage.getItem('fampay_admin_bg_push_enabled') !== '0') {
       subscribeToWebPush({ role: 'ADMIN', requestPermission: false }).then((r) => {
-        if (r?.success) setBgPushEnabled(true);
+        if (r?.success) {
+          localStorage.setItem('fampay_admin_bg_push_enabled', '1');
+          setBgPushEnabled(true);
+        }
       });
     }
     const timer = setInterval(() => fetchAdminNotifs(false), 8000);
@@ -148,10 +148,10 @@ export const AdminLayout = ({ children }) => {
     try {
       const res = await subscribeToWebPush({ role: 'ADMIN', requestPermission: true });
       if (res?.success) {
+        localStorage.setItem('fampay_admin_bg_push_enabled', '1');
         setBgPushEnabled(true);
         showToast?.('Background lockscreen alerts enabled for Admin!', 'success');
       } else if (res?.reason === 'denied') {
-        setBgPushEnabled(false);
         showToast?.('Notification permission blocked in browser/app settings.', 'error');
       } else if (res?.reason === 'missing_vapid') {
         showToast?.('Server push key missing — check VAPID config on backend.', 'error');
@@ -163,6 +163,19 @@ export const AdminLayout = ({ children }) => {
     }
   };
 
+  const handleDisableBgPush = async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) await sub.unsubscribe().catch(() => {});
+      }
+    } catch {}
+    localStorage.setItem('fampay_admin_bg_push_enabled', '0');
+    setBgPushEnabled(false);
+    showToast?.('Background push turned off.', 'info');
+  };
+
   const handleTestBgPush = async () => {
     setTestingBgPush(true);
     try {
@@ -170,8 +183,12 @@ export const AdminLayout = ({ children }) => {
       if (r?.sent > 0) {
         showToast?.(`Test alert sent to ${r.sent} device(s)!`, 'success');
       } else {
-        showToast?.('No active push subscription found — tap Re-sync BG Push.', 'info');
-        setBgPushEnabled(false);
+        await subscribeToWebPush({ role: 'ADMIN', requestPermission: false });
+        const retry = await apiService.testPush({ role: 'ADMIN' });
+        showToast?.(
+          retry?.sent > 0 ? `Test alert sent to ${retry.sent} device(s)!` : 'Push synced — check device notification settings.',
+          retry?.sent > 0 ? 'success' : 'info'
+        );
       }
     } catch {
       showToast?.('Failed to send test push alert.', 'error');
@@ -238,14 +255,23 @@ export const AdminLayout = ({ children }) => {
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             {bgPushEnabled ? (
-              <button
-                type="button"
-                disabled={testingBgPush}
-                onClick={handleTestBgPush}
-                className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-black transition-all active:scale-95 disabled:opacity-50"
-              >
-                {testingBgPush ? 'Sending...' : 'Test Alert'}
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={testingBgPush}
+                  onClick={handleTestBgPush}
+                  className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-black transition-all active:scale-95 disabled:opacity-50"
+                >
+                  {testingBgPush ? 'Sending...' : 'Test Alert'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDisableBgPush}
+                  className="px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 text-[10px] font-black transition-all active:scale-95"
+                >
+                  Turn Off
+                </button>
+              </>
             ) : (
               <button
                 type="button"
@@ -797,20 +823,14 @@ export const AdminLayout = ({ children }) => {
             </button>
 
             {notifDropdownOpen && (
-              <>
-                <div
-                  className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] lg:hidden"
-                  onClick={() => setNotifDropdownOpen(false)}
-                />
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className={`fixed left-3 right-3 top-[max(calc(env(safe-area-inset-top,0px)+58px),64px)] max-h-[calc(100dvh-140px)] flex flex-col rounded-2xl border shadow-2xl z-50 overflow-hidden animate-modal-pop lg:hidden ${
-                    isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-                  }`}
-                >
-                  {renderNotifPopupInner()}
-                </div>
-              </>
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className={`fixed left-3 right-3 top-[max(calc(env(safe-area-inset-top,0px)+58px),64px)] max-h-[calc(100dvh-140px)] flex flex-col rounded-2xl border shadow-2xl z-50 overflow-hidden animate-modal-pop lg:hidden ${
+                  isDark ? 'bg-[#111C44] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+                }`}
+              >
+                {renderNotifPopupInner()}
+              </div>
             )}
           </div>
 
