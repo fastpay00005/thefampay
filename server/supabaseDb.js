@@ -1903,6 +1903,13 @@ export async function addNotification(notif) {
       url: '/notifications',
       tag: `user-${newNotif.id}`
     }, newNotif.targetUserId).catch(() => {});
+  } else if (newNotif.targetType === 'ALL') {
+    dispatchWebPushToRole('USER', {
+      title: newNotif.title || 'The FamPay Alert',
+      body: newNotif.message || '',
+      url: '/notifications',
+      tag: `broadcast-${newNotif.id}`
+    }).catch(() => {});
   }
   return newNotif;
 }
@@ -4009,7 +4016,9 @@ export async function dispatchWebPushToRole(role = 'ADMIN', payload = {}, target
           await webpush.sendNotification(t.subscription, msg);
           sent += 1;
         } catch (err) {
-          if (err?.statusCode === 404 || err?.statusCode === 410) {
+          const code = err?.statusCode;
+          console.warn('[WebPush Error]:', code || err.message, err?.body || '');
+          if ([400, 401, 403, 404, 410].includes(code)) {
             staleEndpoints.add(t.subscription.endpoint);
           }
         }

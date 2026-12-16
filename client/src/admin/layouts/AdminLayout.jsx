@@ -636,14 +636,27 @@ export const AdminLayout = ({ children }) => {
                     )}
                   </div>
                   <div className="flex items-center gap-2.5">
-                    {isWebPushSupported() && !bgPushEnabled && (
-                      <button
-                        type="button"
-                        onClick={handleEnableBgPush}
-                        className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black"
-                      >
-                        Enable BG Push
-                      </button>
+                    {isWebPushSupported() && (
+                      bgPushEnabled ? (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const r = await apiService.testPush({ role: 'ADMIN' });
+                            showToast?.(r?.sent > 0 ? `Test alert sent to ${r.sent} device(s)!` : 'No active push devices found — click Enable BG Push first.', r?.sent > 0 ? 'success' : 'info');
+                          }}
+                          className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 text-[10px] font-black"
+                        >
+                          Test Alert
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleEnableBgPush}
+                          className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black"
+                        >
+                          Enable BG Push
+                        </button>
+                      )
                     )}
                     {unreadNotifCount > 0 && (
                       <button
@@ -886,14 +899,27 @@ export const AdminLayout = ({ children }) => {
                       )}
                     </div>
                     <div className="flex items-center gap-2.5">
-                      {isWebPushSupported() && !bgPushEnabled && (
-                        <button
-                          type="button"
-                          onClick={handleEnableBgPush}
-                          className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black"
-                        >
-                          Enable BG Push
-                        </button>
+                      {isWebPushSupported() && (
+                        bgPushEnabled ? (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const r = await apiService.testPush({ role: 'ADMIN' });
+                              showToast?.(r?.sent > 0 ? `Test alert sent to ${r.sent} device(s)!` : 'No active push devices found.', r?.sent > 0 ? 'success' : 'info');
+                            }}
+                            className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 text-[10px] font-black"
+                          >
+                            Test Alert
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleEnableBgPush}
+                            className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-black"
+                          >
+                            Enable BG Push
+                          </button>
+                        )
                       )}
                       {unreadNotifCount > 0 && (
                         <button

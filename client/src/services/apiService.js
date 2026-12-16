@@ -893,4 +893,12 @@ export const apiService = {
       body: JSON.stringify({ endpoint }),
     });
   },
+
+  async testPush(payload = {}) {
+    return await safeFetchJson(`${BASE_URL}/push/test`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
 };

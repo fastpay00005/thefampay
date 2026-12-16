@@ -6,6 +6,7 @@ import { WarningModal } from '../common/WarningModal';
 import { DownloadAppPopup } from '../common/DownloadAppPopup';
 import { ModalPortal } from '../common/ModalPortal';
 import { TelegramLogo, WhatsAppLogo, FamBirdLogo } from '../common/BrandIcons';
+import { subscribeToWebPush, isWebPushSupported } from '../../utils/pushNotifications';
 import { 
   Bell, ArrowLeft, Coins, Headphones, X, ExternalLink, Mail,
   ChevronRight, Crown, Home, ArrowDownLeft, Wrench, Users, Wallet
@@ -25,6 +26,13 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
       mainRef.current.scrollTop = 0;
     }
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!user?.id || !isWebPushSupported()) return;
+    if (Notification.permission === 'granted') {
+      subscribeToWebPush({ role: 'USER', userId: user.id, requestPermission: false }).catch(() => {});
+    }
+  }, [user?.id]);
 
   const currentAppName = appName || 'The FamPay';
 
@@ -204,7 +212,12 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                 </button>
 
                 <button 
-                  onClick={() => navigate('/notifications')}
+                  onClick={() => {
+                    if (user?.id && isWebPushSupported() && Notification.permission === 'default') {
+                      subscribeToWebPush({ role: 'USER', userId: user.id, requestPermission: true }).catch(() => {});
+                    }
+                    navigate('/notifications');
+                  }}
                   className={`w-9 h-9 rounded-2xl border flex items-center justify-center relative active:scale-95 transition-all ${
                     isFamApp
                       ? location.pathname === '/notifications'

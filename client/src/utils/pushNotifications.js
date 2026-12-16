@@ -39,12 +39,26 @@ export async function subscribeToWebPush({ role = 'ADMIN', userId = '', requestP
       return { success: false, reason: 'missing_vapid' };
     }
 
+    await navigator.serviceWorker.register('/sw.js');
     const registration = await navigator.serviceWorker.ready;
+    const expectedKey = urlBase64ToUint8Array(keyRes.publicKey);
     let subscription = await registration.pushManager.getSubscription();
+
+    if (subscription?.options?.applicationServerKey) {
+      const currentKey = new Uint8Array(subscription.options.applicationServerKey);
+      const mismatch =
+        currentKey.length !== expectedKey.length ||
+        currentKey.some((byte, idx) => byte !== expectedKey[idx]);
+      if (mismatch) {
+        await subscription.unsubscribe().catch(() => {});
+        subscription = null;
+      }
+    }
+
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(keyRes.publicKey),
+        applicationServerKey: expectedKey,
       });
     }
 
@@ -59,3 +73,4 @@ export async function subscribeToWebPush({ role = 'ADMIN', userId = '', requestP
     return { success: false, reason: err?.message || 'subscribe_failed' };
   }
 }
+

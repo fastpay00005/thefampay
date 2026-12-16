@@ -91,7 +91,8 @@ import {
   getSpinStats,
   getVapidPublicKey,
   savePushSubscription,
-  removePushSubscription
+  removePushSubscription,
+  dispatchWebPushToRole
 } from './supabaseDb.js';
 import {
   getUpiAuthProviderConfig,
@@ -5015,6 +5016,25 @@ app.post('/api/push/unsubscribe', async (req, res) => {
     const { endpoint } = req.body || {};
     await removePushSubscription(endpoint);
     return res.json({ success: true, message: 'Push subscription removed' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/push/test', requireUserAuth, async (req, res) => {
+  try {
+    const role = String(req.body?.role || req.authUser?.role || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER';
+    if (role === 'ADMIN' && !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(req.authUser?.role)) {
+      return res.status(403).json({ success: false, message: 'Admin access required' });
+    }
+    const targetUserId = role === 'USER' ? req.authUser?.id : null;
+    const result = await dispatchWebPushToRole(role, {
+      title: 'The FamPay — Test Alert',
+      body: 'Background lockscreen notifications are active and working.',
+      url: role === 'ADMIN' ? '/admin/notifications' : '/notifications',
+      tag: `test-${Date.now()}`
+    }, targetUserId);
+    return res.json({ success: true, sent: result?.sent || 0 });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
