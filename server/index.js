@@ -2843,21 +2843,29 @@ app.get('/api/admin/sell/users', requireFullAdmin, async (req, res) => {
   const normalUsers = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
   const enriched = normalUsers.map(u => {
     const safe = sanitizeUser(u);
-    const userUpis = (allUpis || [])
-      .filter(a => (a.userId === u.id || a.userId === u.uid) && (a.accountType || 'UPI') !== 'BANK')
+    const userAccounts = (allUpis || [])
+      .filter(a => a.userId === u.id || a.userId === u.uid)
       .map(a => ({
         id: a.id,
+        accountType: a.accountType || 'UPI',
+        providerName: a.providerName || a.bankName || 'Tool',
         upiId: a.upiId || '',
-        providerName: a.providerName || '',
+        bankName: a.bankName || '',
+        accountNumber: a.accountNumber || '',
+        ifsc: a.ifsc || '',
+        holderName: a.holderName || a.accountHolder || '',
+        qrUrl: a.qrUrl || a.qrCodeUrl || '',
         status: a.status || 'PENDING',
-        accountType: a.accountType || 'UPI'
+        isActive: a.isActive !== false,
+        allowForPay: Boolean(a.allowForPay),
+        isOnline: a.status === 'APPROVED' && a.isActive !== false,
       }));
     return {
       ...safe,
       autoSellEnabled: Boolean(u.autoSellEnabled),
       autoSellUpdatedAt: u.autoSellUpdatedAt || null,
-      upiAccounts: userUpis,
-      upiIds: userUpis.map(a => a.upiId).filter(Boolean)
+      upiAccounts: userAccounts,
+      upiIds: userAccounts.map(a => a.upiId || a.accountNumber).filter(Boolean)
     };
   });
   return res.json({ success: true, users: enriched });
