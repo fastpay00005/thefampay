@@ -464,16 +464,22 @@ export const AppProvider = ({ children }) => {
       refreshUserData(user.id);
     }
 
-    // Auto-sync admin configuration & user data every 4 seconds while visible
-    const syncInterval = setInterval(() => {
-      if (document.visibilityState === 'hidden') return;
-      fetchGlobalConfig();
-      if (window.location.pathname.startsWith('/admin') && localStorage.getItem('fampay_admin_token')) {
-        loadAdminData();
-      } else if (user?.id) {
-        refreshUserData(user.id);
+    // Auto-sync admin configuration & user data every 1 second while visible (overlap-guarded)
+    let syncInFlight = false;
+    const syncInterval = setInterval(async () => {
+      if (document.visibilityState === 'hidden' || syncInFlight) return;
+      syncInFlight = true;
+      try {
+        await fetchGlobalConfig();
+        if (window.location.pathname.startsWith('/admin') && localStorage.getItem('fampay_admin_token')) {
+          await loadAdminData();
+        } else if (user?.id) {
+          await refreshUserData(user.id);
+        }
+      } finally {
+        syncInFlight = false;
       }
-    }, 4000);
+    }, 1000);
 
     // Instant sync when tab gains focus or mobile app is reopened
     const handleVisibility = () => {

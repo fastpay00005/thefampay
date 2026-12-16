@@ -169,9 +169,16 @@ export const DepositPage = () => {
   useEffect(() => {
     loadDepositData(true);
 
-    const interval = setInterval(() => {
-      if (document.visibilityState !== 'hidden') loadDepositData(false);
-    }, 4000);
+    let depositInFlight = false;
+    const interval = setInterval(async () => {
+      if (document.visibilityState === 'hidden' || depositInFlight) return;
+      depositInFlight = true;
+      try {
+        await loadDepositData(false);
+      } finally {
+        depositInFlight = false;
+      }
+    }, 1000);
 
     const handleFocus = () => loadDepositData(true);
     const handleVisibility = () => {

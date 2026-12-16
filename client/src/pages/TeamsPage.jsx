@@ -51,9 +51,16 @@ export const TeamsPage = () => {
     };
 
     fetchReferralDownline();
-    const interval = setInterval(() => {
-      if (document.visibilityState !== 'hidden') fetchReferralDownline();
-    }, 4000);
+    let refInFlight = false;
+    const interval = setInterval(async () => {
+      if (document.visibilityState === 'hidden' || refInFlight) return;
+      refInFlight = true;
+      try {
+        await fetchReferralDownline();
+      } finally {
+        refInFlight = false;
+      }
+    }, 1000);
     const onFocus = () => fetchReferralDownline();
     window.addEventListener('focus', onFocus);
     return () => {
