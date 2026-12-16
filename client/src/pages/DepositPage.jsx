@@ -562,33 +562,50 @@ export const DepositPage = () => {
             ) : (
               <div className="space-y-2">
                 {depositHistory.map((tx) => {
-                  const { baseAmount, rewardAmount } = parseDepositBreakdown(tx);
+                  const { baseAmount, commissionAmount, extraReward, rewardAmount } = parseDepositBreakdown(tx);
                   const orderCode = tx.orderId || tx.refNumber || tx.id;
+                  const timeStr = tx.createdAt
+                    ? new Date(tx.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+                    : '';
                   const dateStr = tx.createdAt
-                    ? new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                    ? new Date(tx.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
                     : '';
                   return (
                     <div
                       key={tx.id}
-                      className={`p-3 rounded-2xl border flex items-center justify-between gap-2.5 ${subBox}`}
+                      className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 ${subBox}`}
                     >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-sm font-black text-emerald-500 tabular-nums">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-base font-black text-emerald-500 tabular-nums leading-none">
                             {tx.currency === 'USDT' ? `+$${baseAmount} USDT` : `+₹${baseAmount.toLocaleString('en-IN')}`}
                           </span>
-                          {rewardAmount > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 text-[10px] font-black">
-                              Reward: +₹{rewardAmount.toLocaleString('en-IN')}
-                            </span>
-                          )}
                           {tx.selectedTool && (
                             <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-black ${themeTokens.accentBadge}`}>
                               {tx.selectedTool}
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        {(commissionAmount > 0 || extraReward > 0 || rewardAmount > 0) && (
+                          <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-bold">
+                            {commissionAmount > 0 && (
+                              <span className="text-emerald-500">
+                                Comm: +₹{commissionAmount.toLocaleString('en-IN')}
+                              </span>
+                            )}
+                            {extraReward > 0 && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-[10px] font-black">
+                                Extra: +₹{extraReward.toLocaleString('en-IN')}
+                              </span>
+                            )}
+                            {commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (
+                              <span className="text-emerald-500">
+                                Reward: +₹{rewardAmount.toLocaleString('en-IN')}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div className="flex items-center gap-1.5 pt-0.5">
                           <p className={`text-[10.5px] font-mono truncate ${mutedText}`}>
                             Order Code: {orderCode}
                           </p>
@@ -601,28 +618,29 @@ export const DepositPage = () => {
                             <Copy className="w-3 h-3" />
                           </button>
                         </div>
-                        {dateStr && (
-                          <p className={`text-[10px] ${mutedText}`}>{dateStr}</p>
-                        )}
                       </div>
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 shrink-0 ${
-                          tx.status === 'COMPLETED'
-                            ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25'
-                            : tx.status === 'REJECTED'
-                            ? 'bg-rose-500/15 text-rose-500 border border-rose-500/25'
-                            : 'bg-amber-500/15 text-amber-500 border border-amber-500/25'
-                        }`}
-                      >
-                        {tx.status === 'COMPLETED' ? (
-                          <CheckCircle2 className="w-3 h-3" />
-                        ) : tx.status === 'REJECTED' ? (
-                          <XCircle className="w-3 h-3" />
-                        ) : (
-                          <Clock className="w-3 h-3" />
-                        )}
-                        <span>{tx.status === 'COMPLETED' ? 'Success' : tx.status === 'REJECTED' ? 'Failed' : 'Pending'}</span>
-                      </span>
+                      <div className="flex flex-col items-end gap-1 shrink-0 text-right">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 ${
+                            tx.status === 'COMPLETED'
+                              ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25'
+                              : tx.status === 'REJECTED'
+                              ? 'bg-rose-500/15 text-rose-500 border border-rose-500/25'
+                              : 'bg-amber-500/15 text-amber-500 border border-amber-500/25'
+                          }`}
+                        >
+                          {tx.status === 'COMPLETED' ? (
+                            <CheckCircle2 className="w-3 h-3" />
+                          ) : tx.status === 'REJECTED' ? (
+                            <XCircle className="w-3 h-3" />
+                          ) : (
+                            <Clock className="w-3 h-3" />
+                          )}
+                          <span>{tx.status === 'COMPLETED' ? 'Success' : tx.status === 'REJECTED' ? 'Failed' : 'Pending'}</span>
+                        </span>
+                        {timeStr && <span className={`text-[10px] tabular-nums ${mutedText}`}>{timeStr}</span>}
+                        {dateStr && <span className={`text-[10px] tabular-nums ${mutedText}`}>{dateStr}</span>}
+                      </div>
                     </div>
                   );
                 })}

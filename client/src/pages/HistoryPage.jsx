@@ -115,9 +115,9 @@ export const HistoryPage = ({ mode }) => {
                 ? new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
                 : '';
               const isDeposit = tx.type === 'DEPOSIT';
-              const { baseAmount, rewardAmount } = isDeposit
+              const { baseAmount, commissionAmount, extraReward, rewardAmount } = isDeposit
                 ? parseDepositBreakdown(tx)
-                : { baseAmount: Number(tx.amountInr ?? tx.amount ?? 0), rewardAmount: 0 };
+                : { baseAmount: Number(tx.amountInr ?? tx.amount ?? 0), commissionAmount: 0, extraReward: 0, rewardAmount: 0 };
 
               return (
                 <div key={tx.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
@@ -128,7 +128,17 @@ export const HistoryPage = ({ mode }) => {
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h4 className="text-xs font-black truncate">{cleanTitle}</h4>
-                        {isDeposit && rewardAmount > 0 && (
+                        {isDeposit && commissionAmount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 text-[10px] font-black">
+                            Comm: +₹{commissionAmount.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                        {isDeposit && extraReward > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-[10px] font-black">
+                            Extra: +₹{extraReward.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                        {isDeposit && commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (
                           <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 text-[10px] font-black">
                             Reward: +₹{rewardAmount.toLocaleString('en-IN')}
                           </span>

@@ -107,32 +107,56 @@ export function isSuccessfulStatus(rawStatus) {
 
 export function parseDepositBreakdown(tx) {
   const totalAmount = Number(tx?.amountInr ?? tx?.amount ?? 0) || 0;
-  if (tx?.baseAmount !== undefined && Number(tx.baseAmount) > 0) {
-    const baseAmount = Number(tx.baseAmount);
-    const rewardAmount = Number(tx.rewardAmount ?? Math.max(0, totalAmount - baseAmount));
-    return { baseAmount, rewardAmount: Number(rewardAmount.toFixed(2)), totalAmount };
-  }
   const notes = String(tx?.adminNotes || '');
   const pkgMatch = notes.match(/Package:\s*₹([\d.,]+)\s*\+\s*([\d.]+)%\s*\(₹([\d.,]+)\)(?:\s*\+\s*₹([\d.,]+)\s*Extra\s*Reward)?/i);
 
   if (pkgMatch) {
     const baseAmount = Number(pkgMatch[1].replace(/,/g, '')) || 0;
-    const bonusAmount = Number(pkgMatch[3].replace(/,/g, '')) || 0;
+    const commissionAmount = Number(pkgMatch[3].replace(/,/g, '')) || 0;
     const extraReward = Number((pkgMatch[4] || '0').replace(/,/g, '')) || 0;
-    const rewardAmount = Number((bonusAmount + extraReward).toFixed(2));
-    return { baseAmount, rewardAmount, totalAmount: totalAmount || Number((baseAmount + rewardAmount).toFixed(2)) };
+    const rewardAmount = Number((commissionAmount + extraReward).toFixed(2));
+    return {
+      baseAmount,
+      commissionAmount,
+      extraReward,
+      rewardAmount,
+      totalAmount: totalAmount || Number((baseAmount + rewardAmount).toFixed(2)),
+    };
+  }
+
+  if (tx?.baseAmount !== undefined && Number(tx.baseAmount) > 0) {
+    const baseAmount = Number(tx.baseAmount);
+    const rewardAmount = Number(tx.rewardAmount ?? Math.max(0, totalAmount - baseAmount));
+    const extraReward = Number(tx.extraReward || 0);
+    const commissionAmount = Number(
+      (tx.commissionAmount !== undefined ? tx.commissionAmount : Math.max(0, rewardAmount - extraReward)).toFixed(2)
+    );
+    return {
+      baseAmount,
+      commissionAmount,
+      extraReward: Number(extraReward.toFixed(2)),
+      rewardAmount: Number(rewardAmount.toFixed(2)),
+      totalAmount,
+    };
   }
 
   const pct = Number(tx?.commissionPercent || 0);
-  const extra = Number(tx?.extraReward || 0);
-  if (pct > 0 || extra > 0) {
-    const withoutExtra = Math.max(0, totalAmount - extra);
+  const extraReward = Number(tx?.extraReward || 0);
+  if (pct > 0 || extraReward > 0) {
+    const withoutExtra = Math.max(0, totalAmount - extraReward);
     const baseAmount = pct > 0 ? Number((withoutExtra / (1 + pct / 100)).toFixed(2)) : withoutExtra;
-    const rewardAmount = Number(Math.max(0, totalAmount - baseAmount).toFixed(2));
-    return { baseAmount, rewardAmount, totalAmount };
+    const commissionAmount = Number(Math.max(0, withoutExtra - baseAmount).toFixed(2));
+    const rewardAmount = Number((commissionAmount + extraReward).toFixed(2));
+    return {
+      baseAmount,
+      commissionAmount,
+      extraReward: Number(extraReward.toFixed(2)),
+      rewardAmount,
+      totalAmount,
+    };
   }
 
-  return { baseAmount: totalAmount, rewardAmount: 0, totalAmount };
+  return { baseAmount: totalAmount, commissionAmount: 0, extraReward: 0, rewardAmount: 0, totalAmount };
 }
 
 export function computeTotalUserEarnings({ user, portfolio, transactions = [] } = {}) {
