@@ -640,11 +640,15 @@ export const apiService = {
     });
   },
 
-  async adminBulkUpdateExtraReward(extraReward, rail = 'INR') {
+  async adminBulkUpdateExtraReward(extraReward, rail = 'INR', packageIds = []) {
     return await safeFetchJson(`${BASE_URL}/admin/deposit-packages/bulk-extra-reward`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ extraReward: Number(extraReward || 0), rail }),
+      body: JSON.stringify({
+        extraReward: Number(extraReward || 0),
+        rail,
+        packageIds: Array.isArray(packageIds) ? packageIds : [],
+      }),
     });
   },
 

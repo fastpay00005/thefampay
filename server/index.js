@@ -64,6 +64,7 @@ import {
   updatePartnerTool,
   deletePartnerTool,
   getDepositPackages,
+  saveDepositPackages,
   createDepositPackage,
   updateDepositPackage,
   deleteDepositPackage,
@@ -4732,16 +4733,29 @@ app.post('/api/admin/deposit-packages/bulk-extra-reward', requireAdminAuth, asyn
   try {
     const extraReward = Math.max(0, Number(req.body?.extraReward || 0));
     const railFilter = String(req.body?.rail || 'INR').toUpperCase();
+    const packageIds = Array.isArray(req.body?.packageIds)
+      ? req.body.packageIds.map(id => String(id || '').trim()).filter(Boolean)
+      : [];
     const pkgs = await getDepositPackages();
-    const targets = (pkgs || []).filter(p =>
-      p.status === 'AVAILABLE' &&
-      (railFilter === 'ALL' || (p.rail || (p.mode === 'CRYPTO' ? 'CRYPTO' : 'INR')) === railFilter)
-    );
-    await Promise.all(targets.map(p => updateDepositPackage(p.id, { extraReward })));
+    let updatedCount = 0;
+    const nextPackages = (pkgs || []).map(p => {
+      const pRail = p.rail || (p.mode === 'CRYPTO' ? 'CRYPTO' : 'INR');
+      const matches = packageIds.length > 0
+        ? packageIds.includes(p.id)
+        : (p.status === 'AVAILABLE' && (railFilter === 'ALL' || pRail === railFilter));
+      if (!matches) return p;
+      updatedCount += 1;
+      return { ...p, extraReward, updatedAt: new Date().toISOString() };
+    });
+    if (updatedCount > 0) {
+      await saveDepositPackages(nextPackages);
+    }
     return res.json({
       success: true,
-      updatedCount: targets.length,
-      message: `Extra Reward ₹${extraReward} applied to ${targets.length} available ${railFilter} package(s)!`
+      updatedCount,
+      message: packageIds.length > 0
+        ? `Extra Reward ₹${extraReward} applied to ${updatedCount} selected package(s)!`
+        : `Extra Reward ₹${extraReward} applied to ${updatedCount} available ${railFilter} package(s)!`
     });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });

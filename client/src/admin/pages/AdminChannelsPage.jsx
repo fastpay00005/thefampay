@@ -30,6 +30,18 @@ export const AdminChannelsPage = () => {
   const [savingEditPkg, setSavingEditPkg] = useState(false);
   const [bulkExtraInput, setBulkExtraInput] = useState('');
   const [applyingBulkExtra, setApplyingBulkExtra] = useState(false);
+  const [selectedPkgIds, setSelectedPkgIds] = useState([]);
+
+  const togglePkgSelection = (pkgId) => {
+    setSelectedPkgIds(prev => (
+      prev.includes(pkgId) ? prev.filter(id => id !== pkgId) : [...prev, pkgId]
+    ));
+  };
+
+  const selectAllVisiblePackages = () => {
+    const visibleIds = filteredPackages.map(p => p.id);
+    setSelectedPkgIds(visibleIds);
+  };
 
   const handleBulkApplyExtraReward = async () => {
     const val = Number(bulkExtraInput);
@@ -39,10 +51,11 @@ export const AdminChannelsPage = () => {
     }
     setApplyingBulkExtra(true);
     try {
-      const res = await apiService.adminBulkUpdateExtraReward(val, 'INR');
+      const res = await apiService.adminBulkUpdateExtraReward(val, 'ALL', selectedPkgIds);
       if (res?.success) {
         showToast(res.message || `Extra Reward ₹${val} applied!`, 'success');
         setBulkExtraInput('');
+        setSelectedPkgIds([]);
         await loadData();
       } else {
         showToast(res?.message || 'Failed to apply extra reward', 'error');
@@ -1305,24 +1318,53 @@ export const AdminChannelsPage = () => {
         </div>
 
         {/* Quick 1-Click Bulk Extra Reward Bar */}
-        <div className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+        <div className={`p-3 rounded-xl border flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 ${
           isDark ? 'bg-slate-900/60 border-amber-500/25' : 'bg-amber-50/70 border-amber-200'
         }`}>
           <div className="flex items-center gap-2 min-w-0">
             <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
             <div className="text-[11px]">
-              <span className="font-black block">Quick Extra Reward (All Available INR Orders)</span>
-              <span className="text-slate-400">Set ₹ Extra Reward across all active INR packages in one click</span>
+              <span className="font-black block">
+                {selectedPkgIds.length > 0
+                  ? `Extra Reward — ${selectedPkgIds.length} Selected Package(s)`
+                  : 'Quick Extra Reward (All Available Orders)'}
+              </span>
+              <span className="text-slate-400">
+                {selectedPkgIds.length > 0
+                  ? 'Tick/untick cards below to customize which products get this Extra Reward'
+                  : 'Tick specific cards below, or apply to all available packages in one click'}
+              </span>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={selectAllVisiblePackages}
+              disabled={filteredPackages.length === 0}
+              className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all disabled:opacity-40 ${
+                isDark ? 'border-slate-700 bg-slate-950 text-slate-200 hover:border-amber-500/50' : 'border-slate-300 bg-white text-slate-700 hover:border-amber-400'
+              }`}
+            >
+              Select All ({filteredPackages.length})
+            </button>
+            {selectedPkgIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedPkgIds([])}
+                className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all ${
+                  isDark ? 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white' : 'border-slate-300 bg-white text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                Clear ({selectedPkgIds.length})
+              </button>
+            )}
             <input
               type="number"
               min="0"
               value={bulkExtraInput}
               onChange={(e) => setBulkExtraInput(e.target.value)}
-              placeholder="e.g. 5"
-              className={`w-24 px-3 py-1.5 rounded-xl border text-xs font-bold outline-none ${
+              placeholder="₹ Extra (e.g. 5)"
+              className={`w-28 px-3 py-1.5 rounded-xl border text-xs font-bold outline-none ${
                 isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
               }`}
             />
@@ -1332,7 +1374,11 @@ export const AdminChannelsPage = () => {
               onClick={handleBulkApplyExtraReward}
               className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black text-xs font-black whitespace-nowrap active:scale-95 disabled:opacity-50"
             >
-              {applyingBulkExtra ? 'Applying...' : 'Apply to All'}
+              {applyingBulkExtra
+                ? 'Applying...'
+                : selectedPkgIds.length > 0
+                ? `Apply to Selected (${selectedPkgIds.length})`
+                : 'Apply to All'}
             </button>
           </div>
         </div>
@@ -1345,16 +1391,29 @@ export const AdminChannelsPage = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            {filteredPackages.map(pkg => (
+            {filteredPackages.map(pkg => {
+              const isSelected = selectedPkgIds.includes(pkg.id);
+              const extraVal = Number(pkg.extraReward || 0);
+              return (
               <div
                 key={pkg.id}
                 className={`p-4 rounded-2xl border flex flex-col justify-between gap-3 transition-all ${
-                  isDark ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-slate-50/70 border-slate-200 hover:border-blue-300'
+                  isSelected
+                    ? (isDark ? 'bg-amber-500/10 border-amber-500 ring-1 ring-amber-500/40' : 'bg-amber-50 border-amber-500 ring-1 ring-amber-400')
+                    : (isDark ? 'bg-slate-900/60 border-slate-800 hover:border-slate-700' : 'bg-slate-50/70 border-slate-200 hover:border-blue-300')
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
+                      <label className="inline-flex items-center cursor-pointer mr-0.5" title="Select for bulk Extra Reward">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => togglePkgSelection(pkg.id)}
+                          className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
+                        />
+                      </label>
                       <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
                         pkg.mode === 'UPI'
                           ? 'bg-blue-500/15 text-blue-500'
@@ -1373,12 +1432,19 @@ export const AdminChannelsPage = () => {
                       }`}>
                         {pkg.status}
                       </span>
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                        extraVal > 0
+                          ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                          : (isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-600')
+                      }`}>
+                        {extraVal > 0 ? `+₹${extraVal} Extra` : '₹0 Extra'}
+                      </span>
                     </div>
                     <h4 className="text-lg font-black mt-1.5">
                       {pkg.mode === 'CRYPTO' ? `$${pkg.amount} USDT` : `₹${Number(pkg.amount).toLocaleString('en-IN')}`}
                     </h4>
                     <p className="text-[11px] font-semibold text-emerald-500">
-                      +{pkg.commissionPercent}% Comm{pkg.extraReward > 0 ? ` + ₹${pkg.extraReward} Extra Reward` : ''}
+                      +{pkg.commissionPercent}% Comm{extraVal > 0 ? ` + ₹${extraVal} Extra Reward` : ''}
                     </p>
                   </div>
 
@@ -1463,7 +1529,8 @@ export const AdminChannelsPage = () => {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
