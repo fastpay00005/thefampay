@@ -509,6 +509,22 @@ export const DepositPage = () => {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
+              onClick={() => setShowHistory((prev) => !prev)}
+              aria-label="Deposit History"
+              title="Deposit History"
+              className={`relative w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                showHistory ? themeTokens.accentBadge : cardBg
+              }`}
+            >
+              <History className={`w-4 h-4 ${themeTokens.accentText}`} />
+              {depositHistory.length > 0 && !showHistory && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-black text-[9px] font-black flex items-center justify-center">
+                  {depositHistory.length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               disabled={manualRefreshing}
               onClick={async () => {
                 setManualRefreshing(true);
@@ -521,20 +537,10 @@ export const DepositPage = () => {
               }}
               aria-label="Refresh Deposit Orders"
               title="Refresh"
-              className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-all active:scale-95 ${cardBg}`}
+              className={`h-9 px-3.5 rounded-xl border text-xs font-black flex items-center gap-1.5 shrink-0 transition-all active:scale-95 ${cardBg}`}
             >
               <RefreshCw className={`w-4 h-4 ${themeTokens.accentText} ${manualRefreshing ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowHistory((prev) => !prev)}
-              className={`h-9 px-2.5 sm:px-3 rounded-xl border text-[11px] font-black flex items-center gap-1.5 shrink-0 transition-all active:scale-95 ${
-                showHistory ? themeTokens.accentBadge : cardBg
-              }`}
-              title="Deposit History"
-            >
-              <History className={`w-4 h-4 ${themeTokens.accentText}`} />
-              <span>{showHistory ? 'Live' : `History (${depositHistory.length})`}</span>
+              <span>Refresh</span>
             </button>
           </div>
         </div>
