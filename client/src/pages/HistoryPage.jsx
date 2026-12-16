@@ -126,24 +126,7 @@ export const HistoryPage = ({ mode }) => {
                       {getIcon(tx.type)}
                     </div>
                     <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-xs font-black truncate">{cleanTitle}</h4>
-                        {isDeposit && commissionAmount > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 text-[10px] font-black">
-                            Comm: +₹{commissionAmount.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                        {isDeposit && extraReward > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-[10px] font-black">
-                            Extra: +₹{extraReward.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                        {isDeposit && commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 text-[10px] font-black">
-                            Reward: +₹{rewardAmount.toLocaleString('en-IN')}
-                          </span>
-                        )}
-                      </div>
+                      <h4 className="text-xs font-black truncate">{cleanTitle}</h4>
                       {cleanOrderCode && (
                         <div className="flex items-center gap-1.5">
                           <span className={`text-[10.5px] font-mono truncate ${themeTokens.mutedText}`}>
@@ -172,13 +155,28 @@ export const HistoryPage = ({ mode }) => {
                     </div>
                   </div>
 
-                  <div className="text-right shrink-0">
+                  <div className="text-right shrink-0 space-y-0.5">
                     <span className={`text-sm font-black block tabular-nums ${
                       isCredit ? themeTokens.positiveText : isDark ? 'text-white' : 'text-slate-900'
                     }`}>
                       {isCredit ? '+' : '-'}₹{baseAmount.toLocaleString('en-IN')}
                     </span>
-                    <div className="mt-0.5">{getStatusChip(tx.status)}</div>
+                    {isDeposit && commissionAmount > 0 && (
+                      <span className="block text-[10.5px] font-bold text-emerald-400 tabular-nums">
+                        Comm: +₹{commissionAmount.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                    {isDeposit && extraReward > 0 && (
+                      <span className="block text-[10.5px] font-bold text-amber-400 tabular-nums">
+                        Extra: +₹{extraReward.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                    {isDeposit && commissionAmount === 0 && extraReward === 0 && rewardAmount > 0 && (
+                      <span className="block text-[10.5px] font-bold text-emerald-400 tabular-nums">
+                        Reward: +₹{rewardAmount.toLocaleString('en-IN')}
+                      </span>
+                    )}
+                    <div className="pt-0.5">{getStatusChip(tx.status)}</div>
                   </div>
                 </div>
               );
