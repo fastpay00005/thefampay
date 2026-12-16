@@ -130,10 +130,11 @@ export const AssetsPage = () => {
                     <button
                       type="button"
                       onClick={copyUid}
-                      className="px-1.5 py-0.5 rounded-md bg-black/40 hover:bg-black/55 text-[9.5px] font-black text-amber-100 flex items-center gap-1 border border-amber-400/25 active:scale-95 transition-all cursor-pointer"
+                      aria-label="Copy UID"
+                      title="Copy UID"
+                      className="p-1 rounded-md bg-black/40 hover:bg-black/55 text-amber-100 flex items-center justify-center border border-amber-400/25 active:scale-95 transition-all cursor-pointer"
                     >
-                      {copiedUid ? <Check className="w-2.5 h-2.5 text-emerald-400" /> : <Copy className="w-2.5 h-2.5 text-amber-300" />}
-                      <span>{copiedUid ? 'Copied' : 'Copy'}</span>
+                      {copiedUid ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 text-amber-300" />}
                     </button>
                   </div>
                 )}
