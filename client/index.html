@@ -14,7 +14,16 @@
     <link rel="icon" type="image/png" href="/app-icon.png" />
     <link rel="alternate icon" type="image/png" href="/app-icon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/app-icon.png" />
-    <link rel="manifest" href="/manifest.json" />
+    <link id="app-manifest" rel="manifest" href="/manifest.json" />
+    <script>
+      if (window.location.pathname.startsWith('/admin')) {
+        var m = document.getElementById('app-manifest');
+        if (m) m.setAttribute('href', '/admin-manifest.json');
+        document.title = 'FamPay Admin';
+        var at = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        if (at) at.setAttribute('content', 'FamPay Admin');
+      }
+    </script>
     <!-- Google Noto Color Emoji & Plus Jakarta Sans Font Suite -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
