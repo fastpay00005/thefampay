@@ -3,7 +3,6 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import multer from 'multer';
 import crypto from 'crypto';
-import nodemailer from 'nodemailer';
 import {
   supabase,
   initStorage,
@@ -473,10 +472,8 @@ function verifyTotpCode(secret, code, window = 1) {
   return false;
 }
 
-// Helper: Send Email via Brevo REST API
+// Helper: Send OTP Email via Google Apps Script Webhook
 async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
-  const apiKey = process.env.BREVO_API_KEY;
-  const senderEmail = process.env.SENDER_EMAIL || 'thefampay1@gmail.com';
   const senderName = process.env.SENDER_NAME || 'The FamPay';
 
   const isForgot = type === 'FORGOT_PASSWORD';
@@ -552,9 +549,6 @@ async function sendBrevoEmail({ toEmail, toName, subject, otp, type }) {
     subject: subject || defaultSubject,
     htmlContent,
     textContent,
-    tag: 'transactional-otp',
-    apiKey,
-    senderEmail,
     senderName,
   });
 }
@@ -655,8 +649,6 @@ async function dispatchTransactionalEmail({
 
 // Helper: Send Welcome Email (Admin-configurable subject & message)
 async function sendBrevoWelcomeEmail({ toEmail, toName, uid }) {
-  const apiKey = process.env.BREVO_API_KEY;
-  const senderEmail = process.env.SENDER_EMAIL || 'thefampay1@gmail.com';
   const senderName = process.env.SENDER_NAME || 'The FamPay';
 
   const settings = await getAppSettings().catch(() => ({}));
@@ -703,9 +695,6 @@ async function sendBrevoWelcomeEmail({ toEmail, toName, uid }) {
     subject: finalSubject,
     htmlContent,
     textContent,
-    tag: 'transactional-welcome',
-    apiKey,
-    senderEmail,
     senderName,
   });
   console.log(`[WELCOME EMAIL] To: ${toEmail} | Transport: ${result.transport || 'none'} | Status:`, result.ok ? 'Delivered' : result.data?.message || result.error);
@@ -792,27 +781,22 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
     type,
   });
 
-  console.log(`[OTP DISPATCH] Email: ${email} | Code: ${otp} | Brevo:`, brevoResult.ok ? 'Sent' : 'Error');
+  console.log(`[OTP DISPATCH] Email: ${email} | Code: ${otp} | Transport:`, brevoResult.ok ? brevoResult.transport : 'Error');
 
   if (brevoResult.ok) {
     return res.json({
       success: true,
       message: `Verification code sent to ${email}`,
-      brevoDelivered: true,
-      transport: brevoResult.transport || 'unknown',
-      webhookErrors: brevoResult.webhookErrors?.length ? brevoResult.webhookErrors : undefined,
+      delivered: true,
+      transport: brevoResult.transport || 'webhook',
       otpToken,
     });
   } else {
-    console.error(`[BREVO SECURITY BLOCKED]: Brevo rejected dispatch for ${email}. Reason:`, brevoResult.data?.message);
-    console.log(`[TERMINAL OTP BACKUP] Code for ${email} is: ${otp}`);
-    const isIpBlocked = brevoResult.data?.code === 'unauthorized' && brevoResult.data?.message?.includes('unrecognised IP');
+    console.error(`[MAIL WEBHOOK FAILED]: Dispatch rejected for ${email}. Reason:`, brevoResult.data?.message);
     return res.status(400).json({
       success: false,
-      message: isIpBlocked
-        ? 'Brevo API requires your IP 2401:4900:8952:4ed5:a177:262c:5e2e:3156 to be added in https://app.brevo.com/security/authorised_ips or disable Authorised IPs in Brevo.'
-        : `Email dispatch error: ${brevoResult.data?.message || 'Check mail webhook settings'}`,
-      brevoDelivered: false
+      message: `Email dispatch error: ${brevoResult.data?.message || 'Check mail webhook settings'}`,
+      delivered: false
     });
   }
 });
