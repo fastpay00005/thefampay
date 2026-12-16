@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { useApp } from '../context/AppContext';
-import { ArrowDownLeft, ArrowUpRight, Zap, Gift, RefreshCw, Clock, CheckCircle2, XCircle } from 'lucide-react';
+import { parseDepositBreakdown } from '../utils/balanceUtils';
+import { ArrowDownLeft, ArrowUpRight, Zap, Gift, RefreshCw, Clock, CheckCircle2, XCircle, Copy, Check } from 'lucide-react';
 
 export const HistoryPage = ({ mode }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { transactions = [], isDark, isFamApp, themeTokens } = useApp();
+  const { transactions = [], isDark, isFamApp, themeTokens, showToast } = useApp();
+  const [copiedId, setCopiedId] = useState('');
 
   const activeTab =
     mode ||
@@ -98,12 +100,12 @@ export const HistoryPage = ({ mode }) => {
             </div>
           ) : (
             filtered.map((tx) => {
-              const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT'].includes(tx.type);
+              const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(tx.type);
               const rawLabel = String(tx.channelLabel || tx.title || tx.type || '').trim();
               const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(tx.method || '').toUpperCase() === 'HOLD';
               const cleanTitle =
                 tx.type === 'DEPOSIT'
-                  ? 'Buy'
+                  ? 'Deposit'
                   : isHoldLabel
                   ? 'Sell Order'
                   : rawLabel;
@@ -112,24 +114,48 @@ export const HistoryPage = ({ mode }) => {
               const dateTimeStr = tx.createdAt
                 ? new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
                 : '';
+              const isDeposit = tx.type === 'DEPOSIT';
+              const { baseAmount, rewardAmount } = isDeposit
+                ? parseDepositBreakdown(tx)
+                : { baseAmount: Number(tx.amountInr ?? tx.amount ?? 0), rewardAmount: 0 };
 
               return (
-                <div key={tx.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${themeTokens.subBox}`}>
+                <div key={tx.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${themeTokens.subBox}`}>
                       {getIcon(tx.type)}
                     </div>
-                    <div className="min-w-0">
-                      <h4 className="text-xs font-bold truncate">
-                        {cleanTitle}
-                      </h4>
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-xs font-black truncate">{cleanTitle}</h4>
+                        {isDeposit && rewardAmount > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 text-[10px] font-black">
+                            Reward: +₹{rewardAmount.toLocaleString('en-IN')}
+                          </span>
+                        )}
+                      </div>
                       {cleanOrderCode && (
-                        <span className={`text-[10.5px] font-mono block truncate mt-0.5 ${themeTokens.mutedText}`}>
-                          Order Code: {cleanOrderCode}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className={`text-[10.5px] font-mono truncate ${themeTokens.mutedText}`}>
+                            Order Code: {cleanOrderCode}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(cleanOrderCode);
+                              setCopiedId(tx.id);
+                              showToast?.('Order code copied!', 'info');
+                              setTimeout(() => setCopiedId(''), 1500);
+                            }}
+                            aria-label="Copy Order Code"
+                            className="p-0.5 rounded hover:bg-slate-500/20 text-slate-400 hover:text-amber-400 shrink-0"
+                          >
+                            {copiedId === tx.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                          </button>
+                        </div>
                       )}
                       {dateTimeStr && (
-                        <span className={`text-[10.5px] block truncate mt-0.5 ${themeTokens.mutedText}`}>
+                        <span className={`text-[10px] block truncate ${themeTokens.mutedText}`}>
                           Date &amp; Time: {dateTimeStr}
                         </span>
                       )}
@@ -137,10 +163,10 @@ export const HistoryPage = ({ mode }) => {
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className={`text-xs font-black block tabular-nums ${
+                    <span className={`text-sm font-black block tabular-nums ${
                       isCredit ? themeTokens.positiveText : isDark ? 'text-white' : 'text-slate-900'
                     }`}>
-                      {isCredit ? '+' : '-'}₹{Number(tx.amountInr ?? tx.amount ?? 0).toLocaleString('en-IN')}
+                      {isCredit ? '+' : '-'}₹{baseAmount.toLocaleString('en-IN')}
                     </span>
                     <div className="mt-0.5">{getStatusChip(tx.status)}</div>
                   </div>

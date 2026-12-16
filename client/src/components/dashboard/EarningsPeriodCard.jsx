@@ -1,12 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
+import { isSuccessfulStatus, parseDepositBreakdown } from '../../utils/balanceUtils';
 import { TrendingUp } from 'lucide-react';
 
 export const EarningsPeriodCard = () => {
-  const { portfolio, transactions = [], isDark, isFamApp, themeTokens } = useApp();
+  const { user, portfolio, transactions = [], isDark, isFamApp, themeTokens } = useApp();
   const [period, setPeriod] = useState('ALL'); // 'TODAY', 'WEEK', 'ALL'
 
-  // Real Deposit / Withdrawal / Earning breakdown computed from completed transactions
+  // Real Deposit / Withdrawal / Earning breakdown computed from successful transactions
   const { periodDeposits, periodWithdrawals, periodEarnings, totalPeriodEarnings } = useMemo(() => {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -17,7 +18,7 @@ export const EarningsPeriodCard = () => {
     let earningsSum = 0;
 
     for (const tx of transactions) {
-      if (tx.status !== 'COMPLETED') continue;
+      if (!isSuccessfulStatus(tx.status)) continue;
       const ts = tx.createdAt ? new Date(tx.createdAt).getTime() : 0;
       if (period === 'TODAY' && ts < startOfToday) continue;
       if (period === 'WEEK' && ts < sevenDaysAgo) continue;
@@ -25,7 +26,9 @@ export const EarningsPeriodCard = () => {
       const amt = Number(tx.amountInr ?? tx.amount ?? 0) || 0;
       const t = String(tx.type || '').toUpperCase();
       if (t === 'DEPOSIT' || t === 'BUY' || t === 'TOKEN_BUY') {
-        depositsSum += amt;
+        const { baseAmount, rewardAmount } = parseDepositBreakdown(tx);
+        depositsSum += baseAmount;
+        earningsSum += rewardAmount;
       } else if (t === 'WITHDRAWAL' || t === 'WITHDRAW' || t === 'SELL' || t === 'TOKEN_SELL') {
         withdrawalsSum += amt;
       } else if (t === 'REFERRAL_BONUS' || t === 'REWARD' || t === 'SPIN_WIN' || t === 'GIFT' || t === 'TASK_REWARD') {
@@ -33,18 +36,16 @@ export const EarningsPeriodCard = () => {
       }
     }
 
-    const basePortfolioEarnings = Number(portfolio?.totalEarnings || 0);
-    const total = period === 'ALL' && earningsSum === 0 && basePortfolioEarnings > 0
-      ? basePortfolioEarnings
-      : earningsSum;
+    const basePortfolioEarnings = Number(user?.referralEarnings || portfolio?.totalEarnings || 0);
+    const total = period === 'ALL' ? Math.max(earningsSum, basePortfolioEarnings) : earningsSum;
 
     return {
-      periodDeposits: depositsSum,
-      periodWithdrawals: withdrawalsSum,
-      periodEarnings: total,
-      totalPeriodEarnings: total,
+      periodDeposits: Number(depositsSum.toFixed(2)),
+      periodWithdrawals: Number(withdrawalsSum.toFixed(2)),
+      periodEarnings: Number(total.toFixed(2)),
+      totalPeriodEarnings: Number(total.toFixed(2)),
     };
-  }, [transactions, period, portfolio?.totalEarnings]);
+  }, [transactions, period, portfolio?.totalEarnings, user?.referralEarnings]);
 
   return (
     <div className="px-4 py-1.5">

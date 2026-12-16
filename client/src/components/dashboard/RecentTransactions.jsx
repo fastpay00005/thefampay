@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { ArrowDownLeft, ArrowUpRight, Zap, Gift, CheckCircle2, Clock, XCircle, ArrowRight, RefreshCw } from 'lucide-react';
+import { parseDepositBreakdown } from '../../utils/balanceUtils';
+import { ArrowDownLeft, ArrowUpRight, Zap, Gift, CheckCircle2, Clock, XCircle, ArrowRight, RefreshCw, Copy, Check } from 'lucide-react';
 
 export const RecentTransactions = () => {
-  const { transactions, isDark, isFamApp, themeTokens } = useApp();
+  const { transactions, isDark, isFamApp, themeTokens, showToast } = useApp();
   const navigate = useNavigate();
+  const [copiedId, setCopiedId] = useState('');
 
   const getTxnIcon = (type) => {
     switch (type) {
@@ -118,7 +120,7 @@ export const RecentTransactions = () => {
             const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(txn.method || '').toUpperCase() === 'HOLD';
             const cleanTitle =
               txn.type === 'DEPOSIT'
-                ? 'Buy'
+                ? 'Deposit'
                 : isHoldLabel
                 ? 'Sell Order'
                 : rawLabel;
@@ -128,6 +130,10 @@ export const RecentTransactions = () => {
             const dateStr = txn.createdAt
               ? new Date(txn.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
               : txn.timestamp;
+            const isDeposit = txn.type === 'DEPOSIT';
+            const { baseAmount, rewardAmount } = isDeposit
+              ? parseDepositBreakdown(txn)
+              : { baseAmount: Number(txn.amountInr || txn.amount || 0), rewardAmount: 0 };
 
             return (
               <div 
@@ -139,13 +145,38 @@ export const RecentTransactions = () => {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   {getTxnIcon(txn.type)}
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-bold leading-snug truncate">
-                      {cleanTitle}
-                    </h4>
-                    <span className={`text-[11px] font-medium block mt-0.5 truncate ${isFamApp ? 'text-[#8E8E93]' : 'text-slate-400'}`}>
-                      {cleanCode ? `Order Code: ${cleanCode} • ` : ''}{dateStr}{!cleanCode ? ` • ${cleanMethod}` : ''}
-                    </span>
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h4 className="text-xs font-bold leading-snug truncate">
+                        {cleanTitle}
+                      </h4>
+                      {isDeposit && rewardAmount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[9.5px] font-black">
+                          Reward: +₹{rewardAmount.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`text-[10.5px] font-medium truncate ${isFamApp ? 'text-[#8E8E93]' : 'text-slate-400'}`}>
+                        {cleanCode ? `Order Code: ${cleanCode} • ` : ''}{dateStr}{!cleanCode ? ` • ${cleanMethod}` : ''}
+                      </span>
+                      {cleanCode && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard.writeText(cleanCode);
+                            setCopiedId(txn.id);
+                            showToast?.('Order code copied!', 'info');
+                            setTimeout(() => setCopiedId(''), 1500);
+                          }}
+                          aria-label="Copy Order Code"
+                          className="p-0.5 rounded hover:bg-slate-500/20 text-slate-400 hover:text-amber-400 shrink-0"
+                        >
+                          {copiedId === txn.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -155,7 +186,7 @@ export const RecentTransactions = () => {
                       ? isFamApp ? 'text-[#4FD6A8]' : 'text-emerald-600 dark:text-emerald-400' 
                       : isDark ? 'text-white' : 'text-slate-900'
                   }`}>
-                    {isCredit ? '+' : '-'}₹{Number(txn.amountInr || txn.amount || 0).toLocaleString('en-IN')}
+                    {isCredit ? '+' : '-'}₹{baseAmount.toLocaleString('en-IN')}
                   </span>
                   <div className="mt-0.5">
                     {getStatusBadge(txn.status)}

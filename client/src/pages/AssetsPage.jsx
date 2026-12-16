@@ -23,7 +23,7 @@ import { UserAvatar } from '../components/common/UserAvatar';
 import { GoldenBannerWatermark, TelegramLogo } from '../components/common/BrandIcons';
 import { SecurityPinModal } from '../components/common/SecurityPinModal';
 import { ModalPortal } from '../components/common/ModalPortal';
-import { computeWalletBreakdown } from '../utils/balanceUtils';
+import { computeWalletBreakdown, computeTotalUserEarnings } from '../utils/balanceUtils';
 import { apiService } from '../services/apiService';
 import { triggerAppInstallOrDownload } from '../utils/installApp';
 import { useNavigate } from 'react-router-dom';
@@ -100,7 +100,11 @@ export const AssetsPage = () => {
   };
 
   const tokenBal = Number(user?.tokenBalance ?? portfolio?.tokenBalance ?? 0);
-  const totalEarnings = Number(user?.referralEarnings ?? portfolio?.totalEarnings ?? 0);
+  const totalEarnings = computeTotalUserEarnings({ user, portfolio, transactions });
+  const inrDisplay = `₹${inrBal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+  const earnDisplay = `₹${totalEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+  const getStatSizeClass = (str) =>
+    str.length >= 14 ? 'text-xs sm:text-sm' : str.length >= 10 ? 'text-sm sm:text-base' : 'text-lg sm:text-xl';
 
   return (
     <AppShell title="Assets Center">
@@ -165,16 +169,16 @@ export const AssetsPage = () => {
 
           {/* Portfolio Balance Stats */}
           <div className="mt-5 pt-4 border-t border-amber-400/15 grid grid-cols-2 gap-3 relative z-10">
-            <div>
+            <div className="min-w-0">
               <span className="text-[10px] font-semibold text-amber-200/75 block truncate">Available INR</span>
-              <span className="text-lg sm:text-xl font-black text-white tracking-tight mt-0.5 block truncate">
-                ₹{inrBal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              <span className={`${getStatSizeClass(inrDisplay)} font-black text-white tracking-tight mt-0.5 block break-words leading-tight tabular-nums`}>
+                {inrDisplay}
               </span>
             </div>
-            <div className="text-right">
+            <div className="text-right min-w-0">
               <span className="text-[10px] font-semibold text-amber-200/75 block truncate">Total Earnings</span>
-              <span className="text-lg sm:text-xl font-black text-amber-300 tracking-tight mt-0.5 block truncate">
-                ₹{totalEarnings.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              <span className={`${getStatSizeClass(earnDisplay)} font-black text-amber-300 tracking-tight mt-0.5 block break-words leading-tight tabular-nums`}>
+                {earnDisplay}
               </span>
             </div>
           </div>

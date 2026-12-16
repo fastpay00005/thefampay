@@ -1,15 +1,24 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
+import { computeTotalUserEarnings, isSuccessfulStatus, parseDepositBreakdown } from '../../utils/balanceUtils';
 import { MoneyBag3D, ChartTrend3D } from '../common/Icons3D';
 import { ArrowDownLeft, TrendingUp } from 'lucide-react';
 
 export const MyOverviewCard = () => {
-  const { portfolio, isDark, isFamApp, themeTokens } = useApp();
+  const { user, portfolio, transactions = [], isDark, isFamApp, themeTokens } = useApp();
   const navigate = useNavigate();
 
-  const totalDeposits = Number(portfolio?.totalDeposits || 0);
-  const totalEarnings = Number(portfolio?.totalEarnings || 0);
+  const computedDeposits = (transactions || []).reduce((sum, tx) => {
+    if (!tx || !isSuccessfulStatus(tx.status)) return sum;
+    const t = String(tx.type || '').toUpperCase();
+    if (t === 'DEPOSIT' || t === 'BUY' || t === 'TOKEN_BUY') {
+      return sum + parseDepositBreakdown(tx).baseAmount;
+    }
+    return sum;
+  }, 0);
+  const totalDeposits = Math.max(Number(computedDeposits.toFixed(2)), Number(portfolio?.totalDeposits || 0));
+  const totalEarnings = computeTotalUserEarnings({ user, portfolio, transactions });
 
   return (
     <div className="px-4 py-2">

@@ -100,3 +100,56 @@ export function computeWalletBreakdown({ user, portfolio, transactions = [], sel
   };
 }
 
+export function isSuccessfulStatus(rawStatus) {
+  const s = String(rawStatus || '').toUpperCase();
+  return s === 'COMPLETED' || s === 'SUCCESS' || s === 'APPROVED' || s === 'SETTLED';
+}
+
+export function parseDepositBreakdown(tx) {
+  const totalAmount = Number(tx?.amountInr ?? tx?.amount ?? 0) || 0;
+  const notes = String(tx?.adminNotes || '');
+  const pkgMatch = notes.match(/Package:\s*₹([\d.,]+)\s*\+\s*([\d.]+)%\s*\(₹([\d.,]+)\)(?:\s*\+\s*₹([\d.,]+)\s*Extra\s*Reward)?/i);
+
+  if (pkgMatch) {
+    const baseAmount = Number(pkgMatch[1].replace(/,/g, '')) || 0;
+    const bonusAmount = Number(pkgMatch[3].replace(/,/g, '')) || 0;
+    const extraReward = Number((pkgMatch[4] || '0').replace(/,/g, '')) || 0;
+    const rewardAmount = Number((bonusAmount + extraReward).toFixed(2));
+    return { baseAmount, rewardAmount, totalAmount: totalAmount || Number((baseAmount + rewardAmount).toFixed(2)) };
+  }
+
+  const pct = Number(tx?.commissionPercent || 0);
+  const extra = Number(tx?.extraReward || 0);
+  if (pct > 0 || extra > 0) {
+    const withoutExtra = Math.max(0, totalAmount - extra);
+    const baseAmount = pct > 0 ? Number((withoutExtra / (1 + pct / 100)).toFixed(2)) : withoutExtra;
+    const rewardAmount = Number(Math.max(0, totalAmount - baseAmount).toFixed(2));
+    return { baseAmount, rewardAmount, totalAmount };
+  }
+
+  return { baseAmount: totalAmount, rewardAmount: 0, totalAmount };
+}
+
+export function computeTotalUserEarnings({ user, portfolio, transactions = [] } = {}) {
+  let depositRewards = 0;
+  let referralRewards = 0;
+  let otherRewards = 0;
+
+  for (const tx of transactions || []) {
+    if (!tx || !isSuccessfulStatus(tx.status)) continue;
+    const t = String(tx.type || '').toUpperCase();
+    const amt = Number(tx.amountInr ?? tx.amount ?? 0) || 0;
+    if (t === 'DEPOSIT' || t === 'BUY' || t === 'TOKEN_BUY') {
+      depositRewards += parseDepositBreakdown(tx).rewardAmount;
+    } else if (t === 'REFERRAL_BONUS') {
+      referralRewards += amt;
+    } else if (['REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(t)) {
+      otherRewards += amt;
+    }
+  }
+
+  const effectiveReferral = Math.max(referralRewards, Number(user?.referralEarnings || 0));
+  const computed = Number((depositRewards + effectiveReferral + otherRewards).toFixed(2));
+  return Math.max(computed, Number(portfolio?.totalEarnings || 0));
+}
+
