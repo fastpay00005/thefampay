@@ -60,16 +60,6 @@ export const AdminLayout = ({ children }) => {
   const mobileBellRef = useRef(null);
   const desktopBellRef = useRef(null);
 
-  useEffect(() => {
-    if (!notifDropdownOpen) return undefined;
-    const handleEsc = (e) => {
-      if (e.key === 'Escape') setNotifDropdownOpen(false);
-    };
-    document.addEventListener('keydown', handleEsc);
-    return () => {
-      document.removeEventListener('keydown', handleEsc);
-    };
-  }, [notifDropdownOpen]);
 
   const fetchAdminNotifs = async (isInitial = false) => {
     try {
@@ -741,6 +731,10 @@ export const AdminLayout = ({ children }) => {
 
       {notifDropdownOpen && (
         <div
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
           className="fixed inset-0 z-[45] bg-black/50 backdrop-blur-md transition-opacity"
           aria-hidden="true"
         />
@@ -814,7 +808,7 @@ export const AdminLayout = ({ children }) => {
           <div className="relative" ref={mobileBellRef}>
             <button
               type="button"
-              onClick={() => setNotifDropdownOpen(prev => !prev)}
+              onClick={() => setNotifDropdownOpen(true)}
               className={`w-9 h-9 rounded-xl border flex items-center justify-center relative transition-all active:scale-95 ${
                 isDark ? 'bg-slate-800/80 border-slate-700/80 text-slate-300' : 'bg-slate-100 border-slate-200 text-slate-700'
               }`}
@@ -978,7 +972,7 @@ export const AdminLayout = ({ children }) => {
             <div className="relative" ref={desktopBellRef}>
               <button
                 type="button"
-                onClick={() => setNotifDropdownOpen(prev => !prev)}
+                onClick={() => setNotifDropdownOpen(true)}
                 className={`p-2.5 rounded-xl border relative transition-all active:scale-95 ${
                   isDark 
                     ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800' 
