@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { authService } from '../services/authService';
-import { ShieldCheck, ArrowRight, RotateCw, Loader2, Sparkles, ArrowLeft, AlertCircle } from 'lucide-react';
+import { ShieldCheck, ArrowRight, RotateCw, Loader2, Sparkles, ArrowLeft, AlertCircle, Mail, X } from 'lucide-react';
 
 export const VerifyOtpPage = () => {
   const navigate = useNavigate();
@@ -16,6 +16,14 @@ export const VerifyOtpPage = () => {
   const [timer, setTimer] = useState(60);
   const [canResend, setCanResend] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showSpamHint, setShowSpamHint] = useState(true);
+  const [spamHintKey, setSpamHintKey] = useState(0);
+
+  useEffect(() => {
+    if (!showSpamHint) return;
+    const t = setTimeout(() => setShowSpamHint(false), 6000);
+    return () => clearTimeout(t);
+  }, [showSpamHint, spamHintKey]);
 
   useEffect(() => {
     let interval = null;
@@ -167,6 +175,8 @@ export const VerifyOtpPage = () => {
 
     const res = await authService.sendOtp(email, '', type);
     if (res.success) {
+      setShowSpamHint(true);
+      setSpamHintKey(k => k + 1);
       showToast(`Fresh verification code sent to ${email}`, 'success');
     } else {
       showToast(res.message || 'Failed to resend code', 'error');
@@ -309,6 +319,34 @@ export const VerifyOtpPage = () => {
               )}
             </button>
           </form>
+
+          {/* Compact 6-Second Bilingual Spam Folder Pop-up Below Form */}
+          {showSpamHint && (
+            <div
+              key={spamHintKey}
+              className={`rounded-2xl border px-3.5 py-2.5 text-left flex items-start gap-2.5 shadow-sm transition-all animate-fade-in ${
+                isFamApp
+                  ? 'bg-[#1F1F21] border-[#F5A623]/40 text-amber-100'
+                  : 'bg-amber-50 border-amber-200 text-amber-950'
+              }`}
+            >
+              <Mail className={`w-4 h-4 shrink-0 mt-0.5 ${isFamApp ? 'text-[#F5A623]' : 'text-amber-600'}`} />
+              <div className="flex-1 min-w-0 text-[11px] leading-snug space-y-0.5">
+                <p className="font-bold">OTP not in Inbox? Check your Spam folder.</p>
+                <p className={isFamApp ? 'text-amber-200/85 font-medium' : 'text-amber-800 font-medium'}>
+                  OTP इनबॉक्स में नहीं दिखे तो Spam फ़ोल्डर चेक करें।
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSpamHint(false)}
+                className="p-0.5 opacity-60 hover:opacity-100 shrink-0"
+                aria-label="Close"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Back link */}
           <div className="pt-2 text-center">
