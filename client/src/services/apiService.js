@@ -640,6 +640,14 @@ export const apiService = {
     });
   },
 
+  async adminBulkUpdateExtraReward(extraReward, rail = 'INR') {
+    return await safeFetchJson(`${BASE_URL}/admin/deposit-packages/bulk-extra-reward`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ extraReward: Number(extraReward || 0), rail }),
+    });
+  },
+
   async adminDeleteDepositPackage(id) {
     return await safeFetchJson(`${BASE_URL}/admin/deposit-packages/${id}`, {
       method: 'DELETE',

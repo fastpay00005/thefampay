@@ -28,6 +28,29 @@ export const AdminChannelsPage = () => {
   const [editingPkg, setEditingPkg] = useState(null);
   const [editPkgForm, setEditPkgForm] = useState({});
   const [savingEditPkg, setSavingEditPkg] = useState(false);
+  const [bulkExtraInput, setBulkExtraInput] = useState('');
+  const [applyingBulkExtra, setApplyingBulkExtra] = useState(false);
+
+  const handleBulkApplyExtraReward = async () => {
+    const val = Number(bulkExtraInput);
+    if (bulkExtraInput === '' || isNaN(val) || val < 0) {
+      showToast('Enter a valid Extra Reward amount (0 or more)', 'error');
+      return;
+    }
+    setApplyingBulkExtra(true);
+    try {
+      const res = await apiService.adminBulkUpdateExtraReward(val, 'INR');
+      if (res?.success) {
+        showToast(res.message || `Extra Reward ₹${val} applied!`, 'success');
+        setBulkExtraInput('');
+        await loadData();
+      } else {
+        showToast(res?.message || 'Failed to apply extra reward', 'error');
+      }
+    } finally {
+      setApplyingBulkExtra(false);
+    }
+  };
 
   const openEditPkgModal = (pkg) => {
     setEditingPkg(pkg);
@@ -718,7 +741,7 @@ export const AdminChannelsPage = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] font-bold text-slate-400 uppercase mb-1 block whitespace-nowrap">Extra ₹ (Opt)</label>
+                        <label className="text-[11px] font-bold text-slate-400 uppercase mb-1 block whitespace-nowrap">Extra Reward (₹)</label>
                         <input
                           type="number"
                           value={upiExtraReward}
@@ -1278,6 +1301,39 @@ export const AdminChannelsPage = () => {
                 {f}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Quick 1-Click Bulk Extra Reward Bar */}
+        <div className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+          isDark ? 'bg-slate-900/60 border-amber-500/25' : 'bg-amber-50/70 border-amber-200'
+        }`}>
+          <div className="flex items-center gap-2 min-w-0">
+            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+            <div className="text-[11px]">
+              <span className="font-black block">Quick Extra Reward (All Available INR Orders)</span>
+              <span className="text-slate-400">Set ₹ Extra Reward across all active INR packages in one click</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <input
+              type="number"
+              min="0"
+              value={bulkExtraInput}
+              onChange={(e) => setBulkExtraInput(e.target.value)}
+              placeholder="e.g. 5"
+              className={`w-24 px-3 py-1.5 rounded-xl border text-xs font-bold outline-none ${
+                isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
+              }`}
+            />
+            <button
+              type="button"
+              disabled={applyingBulkExtra}
+              onClick={handleBulkApplyExtraReward}
+              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-black text-xs font-black whitespace-nowrap active:scale-95 disabled:opacity-50"
+            >
+              {applyingBulkExtra ? 'Applying...' : 'Apply to All'}
+            </button>
           </div>
         </div>
 

@@ -4728,6 +4728,26 @@ app.post('/api/admin/deposit-packages', requireAdminAuth, async (req, res) => {
   }
 });
 
+app.post('/api/admin/deposit-packages/bulk-extra-reward', requireAdminAuth, async (req, res) => {
+  try {
+    const extraReward = Math.max(0, Number(req.body?.extraReward || 0));
+    const railFilter = String(req.body?.rail || 'INR').toUpperCase();
+    const pkgs = await getDepositPackages();
+    const targets = (pkgs || []).filter(p =>
+      p.status === 'AVAILABLE' &&
+      (railFilter === 'ALL' || (p.rail || (p.mode === 'CRYPTO' ? 'CRYPTO' : 'INR')) === railFilter)
+    );
+    await Promise.all(targets.map(p => updateDepositPackage(p.id, { extraReward })));
+    return res.json({
+      success: true,
+      updatedCount: targets.length,
+      message: `Extra Reward ₹${extraReward} applied to ${targets.length} available ${railFilter} package(s)!`
+    });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
 app.put('/api/admin/deposit-packages/:id', requireAdminAuth, async (req, res) => {
   try {
     const updated = await updateDepositPackage(req.params.id, req.body);
