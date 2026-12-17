@@ -182,8 +182,8 @@ export const HistoryPage = ({ mode }) => {
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0 text-right">
                       <div>{getStatusChip(tx.status)}</div>
-                      {timeStr && <span className={`text-[10px] tabular-nums ${themeTokens.mutedText}`}>{timeStr}</span>}
                       {dateStr && <span className={`text-[10px] tabular-nums ${themeTokens.mutedText}`}>{dateStr}</span>}
+                      {timeStr && <span className={`text-[10px] tabular-nums ${themeTokens.mutedText}`}>{timeStr}</span>}
                     </div>
                   </div>
                 );

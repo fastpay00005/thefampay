@@ -649,8 +649,8 @@ export const DepositPage = () => {
                           )}
                           <span>{tx.status === 'COMPLETED' ? 'Success' : tx.status === 'REJECTED' ? 'Failed' : 'Pending'}</span>
                         </span>
-                        {timeStr && <span className={`text-[10px] tabular-nums ${mutedText}`}>{timeStr}</span>}
                         {dateStr && <span className={`text-[10px] tabular-nums ${mutedText}`}>{dateStr}</span>}
+                        {timeStr && <span className={`text-[10px] tabular-nums ${mutedText}`}>{timeStr}</span>}
                       </div>
                     </div>
                   );

@@ -3,6 +3,8 @@ import { useApp } from '../context/AppContext';
 import { AppShell } from '../components/layout/AppShell';
 import { 
   ArrowDownLeft, 
+  ArrowUpRight,
+  ArrowLeftRight,
   RefreshCw, 
   ShieldCheck, 
   FileText, 
@@ -17,11 +19,13 @@ import {
   KeyRound,
   X,
   Settings,
-  User
+  User,
+  LogOut
 } from 'lucide-react';
 import { UserAvatar } from '../components/common/UserAvatar';
 import { GoldenBannerWatermark, TelegramLogo } from '../components/common/BrandIcons';
 import { SecurityPinModal } from '../components/common/SecurityPinModal';
+import { LogoutModal } from '../components/common/LogoutModal';
 import { ModalPortal } from '../components/common/ModalPortal';
 import { computeWalletBreakdown, computeTotalUserEarnings } from '../utils/balanceUtils';
 import { apiService } from '../services/apiService';
@@ -29,10 +33,11 @@ import { triggerAppInstallOrDownload } from '../utils/installApp';
 import { useNavigate } from 'react-router-dom';
 
 export const AssetsPage = () => {
-  const { user, portfolio, transactions, sellRequests, marketSettings, appName, apkDownloadUrl, isDark, isFamApp, themeTokens, showToast, refreshUserData, supportLinks } = useApp();
+  const { user, portfolio, transactions, sellRequests, marketSettings, appName, apkDownloadUrl, isDark, isFamApp, themeTokens, showToast, refreshUserData, supportLinks, logoutUser } = useApp();
   const navigate = useNavigate();
   const [showTgModal, setShowTgModal] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [tgInput, setTgInput] = useState(user?.telegramHandle || '');
   const [savingTg, setSavingTg] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
@@ -313,15 +318,63 @@ export const AssetsPage = () => {
           </button>
         </div>
 
-        {/* 3. Real Financial Records & Ledger */}
+        {/* 3. Financial Records & Settings */}
         <div className="space-y-2">
           <h3 className={`text-xs font-black uppercase tracking-wider px-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            Financial Records
+            Financial Records &amp; Settings
           </h3>
 
-          <div className={`rounded-3xl border overflow-hidden divide-y ${
+          <div className={`rounded-3xl border overflow-hidden divide-y shadow-[0_12px_28px_-14px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.06)] ${
             isFamApp ? 'bg-[#111116] border-white/[0.08] divide-white/[0.07]' : isDark ? 'bg-slate-900/60 border-slate-800 divide-slate-800' : 'bg-white border-slate-200 divide-slate-100 shadow-sm'
           }`}>
+            <div 
+              onClick={() => navigate('/history')}
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 active:bg-white/[0.03] transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500 dark:text-blue-400 flex items-center justify-center">
+                  <ArrowLeftRight className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>All Transactions History</h4>
+                  <p className="text-[10px] text-slate-400">All deposits, sell orders, withdrawals &amp; rewards</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </div>
+
+            <div 
+              onClick={() => navigate('/history/deposits')}
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 active:bg-white/[0.03] transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 flex items-center justify-center">
+                  <ArrowDownLeft className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Deposit Transaction History</h4>
+                  <p className="text-[10px] text-slate-400">All deposit orders &amp; commission receipts</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </div>
+
+            <div 
+              onClick={() => navigate('/history/withdrawals')}
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 active:bg-white/[0.03] transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 dark:text-amber-400 flex items-center justify-center">
+                  <ArrowUpRight className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Withdrawal Transaction History</h4>
+                  <p className="text-[10px] text-slate-400">Track pending and settled UPI payouts</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400" />
+            </div>
+
             <div 
               onClick={() => navigate('/settings')}
               className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 active:bg-white/[0.03] transition-colors"
@@ -333,88 +386,8 @@ export const AssetsPage = () => {
                   <Settings className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>App Settings</h4>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>App &amp; Profile Settings</h4>
                   <p className="text-[10px] text-slate-400">Account info, active devices, security &amp; support</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
-            </div>
-
-            <div 
-              onClick={() => navigate('/history/deposits')}
-              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Deposit History</h4>
-                  <p className="text-[10px] text-slate-400">All deposit orders &amp; transaction receipts</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
-            </div>
-
-            <div 
-              onClick={() => navigate('/history/withdrawals')}
-              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 dark:text-amber-400 flex items-center justify-center">
-                  <Coins className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Withdrawal History</h4>
-                  <p className="text-[10px] text-slate-400">Track pending and settled UPI payouts</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
-            </div>
-
-            <div 
-              onClick={() => navigate('/history')}
-              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 flex items-center justify-center">
-                  <RefreshCw className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Full Transaction Ledger</h4>
-                  <p className="text-[10px] text-slate-400">All deposits, sell orders, withdrawals &amp; rewards</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
-            </div>
-
-            <div 
-              onClick={() => navigate('/teams')}
-              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500 dark:text-blue-400 flex items-center justify-center">
-                  <CircleDollarSign className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Team Commissions</h4>
-                  <p className="text-[10px] text-slate-400">{l1Rate}% / {l2Rate}% / {l3Rate}% multi-tier downline earnings</p>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400" />
-            </div>
-
-            <div 
-              onClick={() => navigate('/tool')}
-              className="p-4 flex items-center justify-between cursor-pointer hover:bg-purple-500/5 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-500 dark:text-amber-400 flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Payout Accounts & Verification</h4>
-                  <p className="text-[10px] text-slate-400">Manage approved UPI IDs and bank payout accounts</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -422,7 +395,7 @@ export const AssetsPage = () => {
 
             <div
               onClick={() => triggerAppInstallOrDownload(apkDownloadUrl, showToast)}
-              className="p-4 flex items-center justify-between cursor-pointer hover:bg-amber-500/5 transition-colors"
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-amber-500/5 active:bg-white/[0.03] transition-colors"
             >
               <div className="flex items-center gap-3">
                 <img
@@ -431,14 +404,39 @@ export const AssetsPage = () => {
                   className="w-9 h-9 rounded-xl object-cover shrink-0 border border-amber-400/30"
                 />
                 <div>
-                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Download Official App</h4>
+                  <h4 className={`text-xs font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>Download App</h4>
                   <p className="text-[10px] text-slate-400">Install {appName || 'The FamPay'} official Android app</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-amber-500" />
             </div>
+
+            <div
+              onClick={() => setShowLogoutModal(true)}
+              className="p-4 flex items-center justify-between cursor-pointer hover:bg-rose-500/5 active:bg-rose-500/10 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
+                  <LogOut className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-black text-rose-500">Logout</h4>
+                  <p className="text-[10px] text-slate-400">Sign out of your account on this device</p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-rose-500/70" />
+            </div>
           </div>
         </div>
+
+        <LogoutModal
+          isOpen={showLogoutModal}
+          onClose={() => setShowLogoutModal(false)}
+          onConfirm={() => {
+            setShowLogoutModal(false);
+            logoutUser();
+          }}
+        />
 
       </div>
 
