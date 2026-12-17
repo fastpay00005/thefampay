@@ -84,29 +84,29 @@ export const NotificationsPage = () => {
                 <div
                   key={item.id}
                   onClick={() => handleOpenNotification(item)}
-                  className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3.5 relative overflow-hidden cursor-pointer active:scale-[0.99] hover:shadow-md ${
+                  className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3.5 relative overflow-hidden cursor-pointer active:scale-[0.99] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] hover:shadow-lg ${
                     isFamApp
                       ? isGift
-                        ? 'bg-[#261D0D] border-[#F5A623]/40 text-white shadow-sm'
+                        ? 'bg-gradient-to-br from-[#2B200E] to-[#1D160B] border-[#F5A623]/40 text-white'
                         : isWarning
-                        ? 'bg-rose-500/10 border-rose-500/30 text-white shadow-sm'
-                        : 'bg-[#1F1F21] border-[#303033] text-white shadow-xs'
+                        ? 'bg-gradient-to-br from-rose-500/15 to-rose-950/20 border-rose-500/35 text-white'
+                        : 'bg-gradient-to-br from-[#222225] to-[#19191B] border-[#323236] text-white'
                       : isDark
                       ? isGift 
-                        ? 'bg-amber-500/10 border-amber-500/30 text-white shadow-sm'
+                        ? 'bg-gradient-to-br from-amber-500/15 to-amber-950/15 border-amber-500/35 text-white'
                         : isWarning
-                        ? 'bg-rose-500/10 border-rose-500/30 text-white shadow-sm'
-                        : 'bg-slate-900/80 border-slate-800 text-slate-200 shadow-xs'
+                        ? 'bg-gradient-to-br from-rose-500/15 to-rose-950/15 border-rose-500/35 text-white'
+                        : 'bg-gradient-to-br from-slate-900/95 to-slate-950/90 border-slate-800 text-slate-200'
                       : isGift
-                      ? 'bg-gradient-to-r from-amber-50/90 to-yellow-50/50 border-amber-200 text-slate-900 shadow-sm'
+                      ? 'bg-gradient-to-r from-amber-50/90 to-yellow-50/50 border-amber-200 text-slate-900'
                       : isWarning
-                      ? 'bg-rose-50/80 border-rose-200 text-slate-900 shadow-sm'
-                      : 'bg-white border-slate-200/90 text-slate-800 shadow-xs'
+                      ? 'bg-rose-50/80 border-rose-200 text-slate-900'
+                      : 'bg-white border-slate-200/90 text-slate-800'
                   }`}
                 >
                   {/* Icon Box */}
-                  <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
-                    isDark ? 'bg-slate-800/80 border border-slate-700/60' : 'bg-white border border-slate-100'
+                  <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] ${
+                    isDark ? 'bg-slate-800/80 border border-slate-700/60' : 'bg-white border border-slate-100 shadow-xs'
                   }`}>
                     {getNotificationIcon(item)}
                   </div>

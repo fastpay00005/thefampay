@@ -91,11 +91,9 @@ export const HistoryPage = ({ mode }) => {
           ))}
         </div>
 
-        <div className={`rounded-2xl border overflow-hidden divide-y ${themeTokens.card} ${
-          isFamApp ? 'divide-[#27272A]' : isDark ? 'divide-slate-800/80' : 'divide-slate-100'
-        }`}>
+        <div className="space-y-2.5">
           {filtered.length === 0 ? (
-            <div className={`py-12 px-4 text-center text-xs font-medium ${themeTokens.mutedText}`}>
+            <div className={`rounded-2xl border py-12 px-4 text-center text-xs font-medium shadow-[0_8px_22px_-12px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] ${themeTokens.card} ${themeTokens.mutedText}`}>
               No {activeTab === 'all' ? 'transaction' : activeTab} records found yet.
             </div>
           ) : (
@@ -127,7 +125,10 @@ export const HistoryPage = ({ mode }) => {
                   ? new Date(tx.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
                   : '';
                 return (
-                  <div key={tx.id} className="px-4 py-3.5 flex items-start justify-between gap-3">
+                  <div
+                    key={tx.id}
+                    className={`rounded-2xl border px-4 py-3.5 flex items-start justify-between gap-3 relative overflow-hidden shadow-[0_8px_22px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] ${themeTokens.card}`}
+                  >
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className={`text-base font-black tabular-nums leading-none ${themeTokens.positiveText}`}>
@@ -189,7 +190,10 @@ export const HistoryPage = ({ mode }) => {
               }
 
               return (
-                <div key={tx.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                <div
+                  key={tx.id}
+                  className={`rounded-2xl border px-4 py-3.5 flex items-center justify-between gap-3 relative overflow-hidden shadow-[0_8px_22px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] ${themeTokens.card}`}
+                >
                   <div className="flex items-start gap-3 min-w-0">
                     <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${themeTokens.subBox}`}>
                       {getIcon(tx.type)}

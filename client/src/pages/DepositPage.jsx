@@ -571,7 +571,7 @@ export const DepositPage = () => {
             {depositHistory.length === 0 ? (
               <p className={`text-xs py-8 text-center ${mutedText}`}>No deposit records yet.</p>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {depositHistory.map((tx) => {
                   const { baseAmount, commissionAmount, extraReward, rewardAmount } = parseDepositBreakdown(tx);
                   const orderCode = tx.orderId || tx.refNumber || tx.id;
@@ -584,7 +584,7 @@ export const DepositPage = () => {
                   return (
                     <div
                       key={tx.id}
-                      className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 ${subBox}`}
+                      className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 relative overflow-hidden shadow-[0_8px_22px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.07)] ${subBox}`}
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1295,8 +1295,9 @@ export const DepositPage = () => {
                   return (
                     <div
                       key={pkg.id}
-                      className={`p-4 rounded-3xl border flex flex-col justify-between gap-3 transition-all duration-200 ${cardBg}`}
+                      className={`p-4 rounded-3xl border flex flex-col justify-between gap-3 transition-all duration-200 relative overflow-hidden shadow-[0_12px_28px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] ${cardBg}`}
                     >
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-amber-500/[0.05] via-transparent to-emerald-500/[0.04]" />
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           {pkg.mode === 'CRYPTO' && (
