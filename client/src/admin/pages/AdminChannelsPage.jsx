@@ -6,7 +6,7 @@ import { PartnerAppIcon } from '../../components/common/PartnerAppIcons';
 import {
   Building2, QrCode, Coins, Plus, Trash2, Save, Zap, Clock,
   Smartphone, CheckCircle2, Eye, EyeOff, RotateCcw, Sparkles,
-  IndianRupee, Layers, ShieldCheck, Sliders, Edit2, Upload, X
+  IndianRupee, Layers, ShieldCheck, Sliders, Edit2, Upload, X, Search
 } from 'lucide-react';
 
 export const AdminChannelsPage = () => {
@@ -21,6 +21,7 @@ export const AdminChannelsPage = () => {
   // Packages & Config State
   const [packages, setPackages] = useState([]);
   const [pkgFilter, setPkgFilter] = useState('ALL');
+  const [pkgSearch, setPkgSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingPkg, setSavingPkg] = useState(false);
 
@@ -541,16 +542,34 @@ export const AdminChannelsPage = () => {
     }
   };
 
+  const pkgQuery = pkgSearch.trim().toLowerCase();
   const filteredPackages = packages.filter(p => {
-    if (pkgFilter === 'ALL') return true;
-    if (pkgFilter === 'UPI' || pkgFilter === 'IMPS' || pkgFilter === 'CRYPTO') return p.mode === pkgFilter;
-    if (pkgFilter === 'TRC20' || pkgFilter === 'BEP20') {
-      return p.mode === 'CRYPTO' && String(p.cryptoChain || 'TRC20').toUpperCase() === pkgFilter;
-    }
-    if (pkgFilter === 'AVAILABLE') return p.status === 'AVAILABLE';
-    if (pkgFilter === 'PENDING') return p.status === 'RESERVED' || p.status === 'SUBMITTED';
-    if (pkgFilter === 'COMPLETED') return p.status === 'COMPLETED';
-    return true;
+    const matchesTab = (() => {
+      if (pkgFilter === 'ALL') return true;
+      if (pkgFilter === 'UPI' || pkgFilter === 'IMPS' || pkgFilter === 'CRYPTO') return p.mode === pkgFilter;
+      if (pkgFilter === 'TRC20' || pkgFilter === 'BEP20') {
+        return p.mode === 'CRYPTO' && String(p.cryptoChain || 'TRC20').toUpperCase() === pkgFilter;
+      }
+      if (pkgFilter === 'AVAILABLE') return p.status === 'AVAILABLE';
+      if (pkgFilter === 'PENDING') return p.status === 'RESERVED' || p.status === 'SUBMITTED';
+      if (pkgFilter === 'COMPLETED') return p.status === 'COMPLETED';
+      return true;
+    })();
+    if (!matchesTab) return false;
+    if (!pkgQuery) return true;
+    const haystack = [
+      p.amount,
+      p.bankName,
+      p.accountHolder,
+      p.receiverName,
+      p.upiId,
+      p.accountNumber,
+      p.ifsc,
+      p.walletAddress,
+      p.label,
+      p.mode,
+    ].map(v => String(v || '').toLowerCase()).join(' ');
+    return haystack.includes(pkgQuery);
   });
 
   const allowedPayCount = partnerTools.filter(t => t.allowForPay).length;
@@ -1315,6 +1334,30 @@ export const AdminChannelsPage = () => {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Search Listed Orders by Amount, Bank Name, Holder Name */}
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+          <input
+            type="text"
+            value={pkgSearch}
+            onChange={(e) => setPkgSearch(e.target.value)}
+            placeholder="Search by Amount (e.g. 13000), Bank Name, Holder Name, UPI ID..."
+            className={`w-full pl-10 pr-9 py-2.5 rounded-xl border text-xs font-semibold outline-none ${
+              isDark ? 'bg-slate-900/70 border-slate-800 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400'
+            }`}
+          />
+          {pkgSearch && (
+            <button
+              type="button"
+              onClick={() => setPkgSearch('')}
+              className="absolute right-3 top-2.5 p-0.5 rounded-md text-slate-400 hover:text-white"
+              aria-label="Clear search"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Quick 1-Click Bulk Extra Reward Bar */}
