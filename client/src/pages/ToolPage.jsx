@@ -169,6 +169,36 @@ export const ToolPage = () => {
     }
   }, [searchParams, setSearchParams]);
 
+  const pendingVerifyKey = user?.id ? `fampay_pending_verify_tools_${user.id}` : '';
+  const getPendingVerifyIds = useCallback(() => {
+    if (!pendingVerifyKey) return [];
+    try {
+      const raw = localStorage.getItem(pendingVerifyKey);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }, [pendingVerifyKey]);
+
+  const rememberPendingVerifyId = useCallback((accId) => {
+    if (!pendingVerifyKey || !accId) return;
+    try {
+      const current = getPendingVerifyIds();
+      if (!current.includes(accId)) {
+        localStorage.setItem(pendingVerifyKey, JSON.stringify([...current, accId]));
+      }
+    } catch {}
+  }, [pendingVerifyKey, getPendingVerifyIds]);
+
+  const forgetPendingVerifyId = useCallback((accId) => {
+    if (!pendingVerifyKey || !accId) return;
+    try {
+      const next = getPendingVerifyIds().filter((id) => id !== accId);
+      localStorage.setItem(pendingVerifyKey, JSON.stringify(next));
+    } catch {}
+  }, [pendingVerifyKey, getPendingVerifyIds]);
+
   const fetchAccounts = useCallback(async () => {
     if (!user?.id) return;
     try {
@@ -178,7 +208,27 @@ export const ToolPage = () => {
       ]);
       if (res?.success) {
         const freshList = res.accounts || [];
+        const trackedIds = getPendingVerifyIds();
+        let newlyApproved = null;
+        freshList.forEach((a) => {
+          if (['PENDING_REVIEW', 'CODE_REQUIRED', 'UNDER_REVIEW'].includes(a.status)) {
+            rememberPendingVerifyId(a.id);
+          } else if (a.status === 'APPROVED' && trackedIds.includes(a.id)) {
+            forgetPendingVerifyId(a.id);
+            if (!newlyApproved) newlyApproved = a;
+          } else if ((a.status === 'REJECTED' || a.status === 'RELINK_REQUIRED') && trackedIds.includes(a.id)) {
+            forgetPendingVerifyId(a.id);
+          }
+        });
+
         setAccounts(freshList);
+        if (newlyApproved) {
+          playFamPayChime();
+          setWaitingVerifyAcc(null);
+          setUnderReviewAcc(null);
+          setSelectedAccountForCode(null);
+          setApprovedSuccessAcc(newlyApproved);
+        }
         if (res.bankOnlyForUsdtSellers !== undefined) {
           setBankOnlyForUsdtSellers(Boolean(res.bankOnlyForUsdtSellers));
         }
@@ -202,7 +252,7 @@ export const ToolPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, selectedProviderId]);
+  }, [user?.id, selectedProviderId, getPendingVerifyIds, rememberPendingVerifyId, forgetPendingVerifyId]);
 
   useEffect(() => {
     fetchAccounts();
@@ -263,7 +313,7 @@ export const ToolPage = () => {
 
   // Live Status Polling for waitingVerifyAcc (60s window) & underReviewAcc (Wait for few minutes)
   useEffect(() => {
-    const watched = waitingVerifyAcc || underReviewAcc;
+    const watched = waitingVerifyAcc || underReviewAcc || selectedAccountForCode;
     if (!watched || !user?.id) return undefined;
 
     const poller = setInterval(async () => {
@@ -275,6 +325,7 @@ export const ToolPage = () => {
         if (!fresh) return;
 
         if (fresh.status === 'APPROVED') {
+          forgetPendingVerifyId(fresh.id);
           playFamPayChime();
           setWaitingVerifyAcc(null);
           setUnderReviewAcc(null);
@@ -284,6 +335,7 @@ export const ToolPage = () => {
         }
 
         if (fresh.status === 'REJECTED' || fresh.status === 'RELINK_REQUIRED') {
+          forgetPendingVerifyId(fresh.id);
           setWaitingVerifyAcc(null);
           setUnderReviewAcc(null);
           setSelectedAccountForCode(null);
@@ -307,7 +359,7 @@ export const ToolPage = () => {
     }, 2000);
 
     return () => clearInterval(poller);
-  }, [waitingVerifyAcc, underReviewAcc, user?.id, showToast]);
+  }, [waitingVerifyAcc, underReviewAcc, selectedAccountForCode, user?.id, showToast, forgetPendingVerifyId]);
 
   // Background lightweight poll when user has any active pending / under-review / code-required tools
   useEffect(() => {
@@ -329,6 +381,7 @@ export const ToolPage = () => {
       try {
         const res = await apiService.relinkToolAccount(acc.id, user.id);
         if (res?.success && res.account) {
+          rememberPendingVerifyId(res.account.id);
           setSelectedToolDetail(null);
           setAccounts((prev) => prev.map((a) => (a.id === acc.id ? res.account : a)));
           setWaitingVerifyAcc(res.account);
@@ -460,6 +513,7 @@ export const ToolPage = () => {
         closeAddPage();
         await fetchAccounts();
         if (res.account) {
+          rememberPendingVerifyId(res.account.id);
           setWaitingVerifyAcc(res.account);
           setWaitCountdown(60);
         }

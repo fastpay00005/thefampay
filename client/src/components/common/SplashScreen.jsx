@@ -2,14 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { FamBirdLogo } from './BrandIcons';
 
-export const SplashScreen = ({ minDisplayTime = 3000, onFinished }) => {
+export const SplashScreen = ({ minDisplayTime = 1750, onFinished }) => {
   const { isFamApp: rawIsFamApp, appName } = useApp();
   const isFamApp = rawIsFamApp && (typeof window === 'undefined' || !window.location.pathname.startsWith('/admin'));
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    const totalMs = Math.max(3000, Number(minDisplayTime) || 3000);
-    const fadeStartMs = totalMs - 360;
+    const totalMs = Math.max(1500, Math.min(2000, Number(minDisplayTime) || 1750));
+    const fadeStartMs = totalMs - 280;
 
     const fadeTimer = setTimeout(() => {
       setFading(true);
@@ -72,37 +72,11 @@ export const SplashScreen = ({ minDisplayTime = 3000, onFinished }) => {
             )}
           </div>
 
-          {/* Subtle Curved Flight Trail Following Takeoff Up-Left */}
-          <svg
-            viewBox="0 0 260 180"
-            width="260"
-            height="180"
-            className="absolute -top-36 -left-24 w-64 h-44 pointer-events-none"
-            fill="none"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="fam-trail-grad" x1="226" y1="146" x2="20" y2="18" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#FF9500" stopOpacity="0" />
-                <stop offset="0.45" stopColor="#FFA726" stopOpacity="0.48" />
-                <stop offset="1" stopColor="#FFE082" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path
-              d="M 226 146 Q 142 104, 22 22"
-              stroke="url(#fam-trail-grad)"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeDasharray="280"
-              style={{ animation: 'famTrailSweepLeft 1.3s cubic-bezier(0.25, 0.85, 0.35, 1) 1.42s both' }}
-            />
-          </svg>
-
-          {/* Hero Official-Style Fam Bird — perches cleanly over "m" right shoulder, then glides up-left */}
+          {/* Hero Official-Style Fam Bird — perched cleanly over "m" right shoulder, wings flapping only */}
           <div
             className="absolute -top-7 -right-7 sm:-top-8 sm:-right-8 pointer-events-none"
             style={{
-              animation: 'famHeroBirdArcLeft 2.75s cubic-bezier(0.22, 1, 0.36, 1) forwards',
+              animation: 'famPerchedFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards',
               willChange: 'transform, opacity',
             }}
           >
@@ -143,39 +117,14 @@ export const SplashScreen = ({ minDisplayTime = 3000, onFinished }) => {
             transform: scale(1.03);
           }
         }
-        @keyframes famHeroBirdArcLeft {
+        @keyframes famPerchedFadeIn {
           0% {
             opacity: 0;
-            transform: translate(30px, -20px) scale(0.72) rotate(5deg);
-          }
-          24% {
-            opacity: 1;
-            transform: translate(0px, 0px) scale(1) rotate(0deg);
-          }
-          54% {
-            opacity: 1;
-            transform: translate(0px, -2px) scale(1.02) rotate(0deg);
-          }
-          64% {
-            opacity: 1;
-            transform: translate(6px, 4px) scale(0.96) rotate(-3deg);
+            transform: scale(0.85);
           }
           100% {
-            opacity: 0;
-            transform: translate(-210px, -155px) scale(0.75) rotate(-10deg);
-          }
-        }
-        @keyframes famTrailSweepLeft {
-          0% {
-            stroke-dashoffset: 280;
-            opacity: 0;
-          }
-          22% {
             opacity: 1;
-          }
-          100% {
-            stroke-dashoffset: -280;
-            opacity: 0;
+            transform: scale(1);
           }
         }
         @keyframes famAmbientGlow {

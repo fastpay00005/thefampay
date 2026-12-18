@@ -100,7 +100,7 @@ export default function App() {
 
   return (
     <AppProvider>
-      {showSplash && <SplashScreen minDisplayTime={3000} onFinished={() => setShowSplash(false)} />}
+      {showSplash && <SplashScreen minDisplayTime={1750} onFinished={() => setShowSplash(false)} />}
       <BrowserRouter>
         <ThemeSync />
         <ScrollToTop />

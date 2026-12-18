@@ -1,7 +1,7 @@
 {
   "id": "/user-app",
   "short_name": "The FamPay",
-  "name": "The FamPay — Instant Crypto Token Wallet & Exchange",
+  "name": "The FamPay",
   "icons": [
     {
       "src": "/icon-192.png",

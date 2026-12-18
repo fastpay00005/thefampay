@@ -305,7 +305,12 @@ export const SettingsPage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {supportLinks?.telegramEnabled !== false && (
             <a
-              href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampay'}
+              href={(() => {
+                const raw = String(supportLinks?.telegramSupport || supportLinks?.telegramChannel || 'https://t.me/thefampay').trim();
+                if (/^https?:\/\//i.test(raw)) return raw;
+                if (/^t\.me\//i.test(raw)) return `https://${raw}`;
+                return `https://t.me/${raw.replace(/^@+/, '')}`;
+              })()}
               target="_blank"
               rel="noreferrer"
               className={`p-3 rounded-2xl border flex items-center gap-2 text-xs font-bold transition-all ${

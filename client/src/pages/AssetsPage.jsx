@@ -250,7 +250,12 @@ export const AssetsPage = () => {
             </div>
             {supportLinks?.telegramEnabled !== false && (
             <a
-              href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampayofficial'}
+              href={(() => {
+                const raw = String(supportLinks?.telegramSupport || supportLinks?.telegramChannel || 'https://t.me/thefampayofficial').trim();
+                if (/^https?:\/\//i.test(raw)) return raw;
+                if (/^t\.me\//i.test(raw)) return `https://${raw}`;
+                return `https://t.me/${raw.replace(/^@+/, '')}`;
+              })()}
               target="_blank"
               rel="noreferrer"
               className={`px-3.5 py-1.5 font-black text-xs shadow-md active:scale-95 transition-all flex items-center gap-1 ${

@@ -276,10 +276,15 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
               </div>
 
               <div className="space-y-2.5 pt-1">
-                {/* Telegram Channel */}
+                {/* Telegram Support */}
                 {supportLinks?.telegramEnabled !== false && (
                 <a
-                  href={supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampayofficial'}
+                  href={(() => {
+                    const raw = String(supportLinks?.telegramSupport || supportLinks?.telegramChannel || 'https://t.me/thefampayofficial').trim();
+                    if (/^https?:\/\//i.test(raw)) return raw;
+                    if (/^t\.me\//i.test(raw)) return `https://${raw}`;
+                    return `https://t.me/${raw.replace(/^@+/, '')}`;
+                  })()}
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => setShowSupportModal(false)}
@@ -287,7 +292,7 @@ export const AppShell = ({ children, hideHeader = false, hideBottomNav = false, 
                 >
                   <div className="flex items-center gap-2.5">
                     <TelegramLogo className="w-5 h-5 shrink-0 rounded-full ring-1 ring-white/40" />
-                    <span>Official Telegram VIP</span>
+                    <span>Telegram Support</span>
                   </div>
                   <ExternalLink className="w-3.5 h-3.5 opacity-80" />
                 </a>

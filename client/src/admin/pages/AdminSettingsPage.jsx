@@ -42,6 +42,7 @@ export const AdminSettingsPage = () => {
     marketSettings.bankOnlyForUsdtSellers ?? true
   );
 
+  const [tgSupport, setTgSupport] = useState(supportLinks.telegramSupport || '');
   const [tgChannel, setTgChannel] = useState(supportLinks.telegramChannel || 'https://t.me/thefampayofficial');
   const [tgGroup, setTgGroup] = useState(supportLinks.telegramGroup || 'https://t.me/thefampaygroup');
   const [waSupport, setWaSupport] = useState(supportLinks.whatsappSupport || 'https://wa.me/919999988888');
@@ -242,6 +243,7 @@ export const AdminSettingsPage = () => {
         }
         if (res.settings.support) {
           const sup = res.settings.support;
+          setTgSupport(sup.telegramSupport ?? '');
           setTgChannel(sup.telegramChannel ?? 'https://t.me/thefampayofficial');
           setTgGroup(sup.telegramGroup ?? 'https://t.me/thefampaygroup');
           setWaSupport(sup.whatsapp ?? sup.whatsappSupport ?? 'https://wa.me/919999988888');
@@ -315,12 +317,30 @@ export const AdminSettingsPage = () => {
         globalSellEnabled: globalSell,
         bankOnlyForUsdtSellers,
       };
+      const normalizeTgUrl = (raw) => {
+        const val = String(raw || '').trim();
+        if (!val) return '';
+        if (/^https?:\/\//i.test(val)) return val;
+        if (/^t\.me\//i.test(val)) return `https://${val}`;
+        return `https://t.me/${val.replace(/^@+/, '')}`;
+      };
+      const normalizeWaUrl = (raw) => {
+        const val = String(raw || '').trim();
+        if (!val) return '';
+        if (/^https?:\/\//i.test(val)) return val;
+        const digits = val.replace(/[^\d]/g, '');
+        return digits ? `https://wa.me/${digits}` : val;
+      };
+      const cleanTgChannel = normalizeTgUrl(tgChannel);
+      const cleanTgGroup = normalizeTgUrl(tgGroup);
+      const cleanTgSupport = normalizeTgUrl(tgSupport) || cleanTgChannel;
+      const cleanWaSupport = normalizeWaUrl(waSupport);
       const updatedSupport = {
-        telegramChannel: tgChannel.trim(),
-        telegramGroup: tgGroup.trim(),
-        telegramSupport: tgChannel.trim(),
-        whatsapp: waSupport.trim(),
-        whatsappSupport: waSupport.trim(),
+        telegramChannel: cleanTgChannel,
+        telegramGroup: cleanTgGroup,
+        telegramSupport: cleanTgSupport,
+        whatsapp: cleanWaSupport,
+        whatsappSupport: cleanWaSupport,
         email: supportEmail.trim(),
         supportEmail: supportEmail.trim(),
         telegramEnabled: tgEnabled,
@@ -808,6 +828,16 @@ export const AdminSettingsPage = () => {
                 >
                   <div className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform transform ${tgEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
+              </div>
+              <div>
+                <label className="font-bold block mb-1">Telegram Customer Support (@username or t.me link)</label>
+                <input
+                  type="text"
+                  value={tgSupport}
+                  onChange={(e) => setTgSupport(e.target.value)}
+                  placeholder="@fampaysupport or https://t.me/fampaysupport"
+                  className={`w-full px-3 py-2.5 rounded-xl border text-xs font-mono ${inputStyle}`}
+                />
               </div>
               <div>
                 <label className="font-bold block mb-1">Official Telegram Channel</label>
