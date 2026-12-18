@@ -986,14 +986,14 @@ export const AppProvider = ({ children }) => {
     }
   };
 
-  const adminToggleFundLock = async (userId, currentLockState) => {
+  const adminToggleFundLock = async (userId, currentLockState, unlockRequirement = undefined) => {
     const target = allUsers.find(u => u.id === userId) || (user.id === userId ? user : null);
     const resolvedCurrent = currentLockState !== undefined ? Boolean(currentLockState) : Boolean(target?.fundLocked);
     const nextState = !resolvedCurrent;
     try {
-      const res = await apiService.adminToggleFundLock(userId, nextState);
+      const res = await apiService.adminToggleFundLock(userId, nextState, unlockRequirement);
       if (res.success) {
-        setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, fundLocked: nextState } : u));
+        setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, fundLocked: nextState, ...(res.user?.unlockRequirement !== undefined ? { unlockRequirement: res.user.unlockRequirement } : {}) } : u));
         showToast(res.message || `Fund lock updated to ${nextState ? 'LOCKED' : 'UNLOCKED'}!`, 'info');
         await loadAdminData();
         if (userId === user.id) await refreshUserData();

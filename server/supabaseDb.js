@@ -508,6 +508,7 @@ export async function getAllUsers() {
               depositAllowed: meta.depositAllowed !== undefined ? Boolean(meta.depositAllowed) : (u.deposit_allowed !== undefined ? (u.deposit_allowed !== false) : true),
               autoSellEnabled: Boolean(meta.autoSellEnabled ?? fallbackUser.autoSellEnabled),
               autoSellUpdatedAt: meta.autoSellUpdatedAt || fallbackUser.autoSellUpdatedAt || null,
+              unlockRequirement: meta.unlockRequirement !== undefined ? meta.unlockRequirement : (fallbackUser.unlockRequirement || null),
               pinLocked: Boolean(u.pin_locked),
               transactionPin: u.transaction_pin || '',
               pinConfigured: meta.pinConfigured === true || fallbackUser.pinConfigured === true,
@@ -802,7 +803,8 @@ export async function updateUserRecord(id, updates) {
     updates.pinLockedUntil !== undefined ||
     updates.autoSellEnabled !== undefined ||
     updates.autoSellUpdatedAt !== undefined ||
-    updates.depositAllowed !== undefined
+    updates.depositAllowed !== undefined ||
+    updates.unlockRequirement !== undefined
   ) {
     const curSettings = await getAppSettings().catch(() => ({}));
     const prevMeta = curSettings?.user_rbac_meta?.[user.id] || {};
@@ -819,7 +821,8 @@ export async function updateUserRecord(id, updates) {
         ...(updates.pinLockedUntil !== undefined ? { pinLockedUntil: updates.pinLockedUntil } : {}),
         ...(updates.autoSellEnabled !== undefined ? { autoSellEnabled: Boolean(updates.autoSellEnabled) } : {}),
         ...(updates.autoSellUpdatedAt !== undefined ? { autoSellUpdatedAt: updates.autoSellUpdatedAt } : {}),
-        ...(updates.depositAllowed !== undefined ? { depositAllowed: Boolean(updates.depositAllowed) } : {})
+        ...(updates.depositAllowed !== undefined ? { depositAllowed: Boolean(updates.depositAllowed) } : {}),
+        ...(updates.unlockRequirement !== undefined ? { unlockRequirement: updates.unlockRequirement } : {})
       }
     }).catch(() => {});
   }
@@ -1766,7 +1769,31 @@ export async function updateTaskSubmissionStatus(subId, status) {
 
   sub.status = status;
 
-  if (status === 'APPROVED') {
+  if (sub.taskId === 'FUND_UNLOCK') {
+    const user = await findUserById(sub.userId);
+    if (user) {
+      if (status === 'APPROVED') {
+        await updateUserRecord(user.id, { fundLocked: false, unlockRequirement: null });
+        await addNotification({
+          targetType: 'SPECIFIC',
+          targetUserId: user.id,
+          title: '🔓 Funds Unlocked',
+          message: 'Your unlock verification payment was approved! Selling and withdrawals are now enabled.'
+        });
+      } else if (status === 'REJECTED') {
+        const curReq = user.unlockRequirement && typeof user.unlockRequirement === 'object'
+          ? { ...user.unlockRequirement, status: 'REJECTED' }
+          : null;
+        await updateUserRecord(user.id, { unlockRequirement: curReq });
+        await addNotification({
+          targetType: 'SPECIFIC',
+          targetUserId: user.id,
+          title: '❌ Unlock Proof Rejected',
+          message: 'Your unlock verification screenshot was rejected. Please submit a valid payment proof in Verification Tasks.'
+        });
+      }
+    }
+  } else if (status === 'APPROVED') {
     const tasks = await getAllTasks();
     const task = tasks.find(t => t.id === sub.taskId);
     const reward = task ? Number(task.rewardInr || 200) : 200;

@@ -224,6 +224,14 @@ export const apiService = {
     });
   },
 
+  async submitUnlockProof({ userId, utr = '', proofUrl }) {
+    return await safeFetchJson(`${BASE_URL}/user/unlock-proof`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, utr, proofUrl }),
+    });
+  },
+
   // ==========================================
   // ADMIN PANEL CONTROLS (COMPLETE CONTROL)
   // ==========================================
@@ -243,11 +251,14 @@ export const apiService = {
     });
   },
 
-  async adminToggleFundLock(userId, isLocked) {
+  async adminToggleFundLock(userId, isLocked, unlockRequirement = undefined) {
     return await safeFetchJson(`${BASE_URL}/admin/users/${userId}/fund-lock`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isLocked }),
+      body: JSON.stringify({
+        isLocked,
+        ...(unlockRequirement !== undefined ? { unlockRequirement } : {}),
+      }),
     });
   },
 

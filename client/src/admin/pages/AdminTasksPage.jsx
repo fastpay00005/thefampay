@@ -316,7 +316,11 @@ export const AdminTasksPage = () => {
                     >
                       {sub.status}
                     </span>
-                    {linkedTask && (
+                    {sub.taskId === 'FUND_UNLOCK' ? (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                        🔓 FUND UNLOCK PROOF (Auto-Unlocks User)
+                      </span>
+                    ) : linkedTask && (
                       <span className="text-[10px] font-bold text-purple-400">
                         {linkedTask.title} (+₹{linkedTask.rewardInr || linkedTask.reward || 0})
                       </span>
@@ -363,7 +367,7 @@ export const AdminTasksPage = () => {
                         className="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-3.5 py-1.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        <span>Approve &amp; Credit</span>
+                        <span>{sub.taskId === 'FUND_UNLOCK' ? 'Approve & Unlock Funds' : 'Approve & Credit'}</span>
                       </button>
                     </div>
                   )}

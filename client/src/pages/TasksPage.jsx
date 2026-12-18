@@ -12,16 +12,24 @@ import {
   Sparkles,
   Gift,
   X,
+  Lock,
+  Copy,
+  Download,
 } from 'lucide-react';
+import { apiService } from '../services/apiService';
+import { downloadQrImage } from '../utils/downloadQr';
 
 export const TasksPage = () => {
-  const { tasks, submitTaskProof, supportLinks, isDark, isFamApp, themeTokens } = useApp();
+  const { user, tasks, submitTaskProof, supportLinks, showToast, refreshUserData, isDark, isFamApp, themeTokens } = useApp();
   const [selectedTask, setSelectedTask] = useState(null);
   const [fileName, setFileName] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filterTab, setFilterTab] = useState('ALL');
+  const [unlockUtr, setUnlockUtr] = useState('');
+  const [unlockFile, setUnlockFile] = useState(null);
+  const [submittingUnlock, setSubmittingUnlock] = useState(false);
 
   const cardStyle = themeTokens.card;
 
@@ -202,6 +210,172 @@ export const TasksPage = () => {
             </div>
           )}
         </div>
+
+        {/* Optional Fund Unlock Payment Verification Card (Only for Locked Users with QR Requirement) */}
+        {user?.fundLocked && user?.unlockRequirement?.enabled && (() => {
+          const req = user.unlockRequirement;
+          const isUnderReview = req.status === 'UNDER_REVIEW';
+          const isRejected = req.status === 'REJECTED';
+          const handleUnlockSubmit = async (e) => {
+            e.preventDefault();
+            if (!unlockFile) {
+              showToast?.('Please upload your payment screenshot', 'error');
+              return;
+            }
+            setSubmittingUnlock(true);
+            try {
+              const upRes = await apiService.uploadProofFile(unlockFile);
+              if (!upRes?.success || !upRes.url) {
+                showToast?.(upRes?.message || 'Screenshot upload failed', 'error');
+                return;
+              }
+              const res = await apiService.submitUnlockProof({
+                userId: user.id,
+                utr: unlockUtr.trim(),
+                proofUrl: upRes.url,
+              });
+              if (res?.success) {
+                showToast?.(res.message || 'Unlock proof submitted!', 'success');
+                setUnlockUtr('');
+                setUnlockFile(null);
+                if (refreshUserData) await refreshUserData();
+              } else {
+                showToast?.(res?.message || 'Failed to submit unlock proof', 'error');
+              }
+            } finally {
+              setSubmittingUnlock(false);
+            }
+          };
+
+          return (
+            <div className={`p-4 sm:p-5 rounded-3xl border space-y-4 relative overflow-hidden shadow-[0_12px_28px_-14px_rgba(244,63,94,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] ${
+              isFamApp ? 'bg-[#171216] border-rose-500/40 text-white' : isDark ? 'bg-rose-950/20 border-rose-500/35 text-white' : 'bg-rose-50/70 border-rose-200 text-slate-900'
+            }`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+                    <Lock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-rose-400 block">
+                      Fund Unlock Verification Required
+                    </span>
+                    <h3 className="text-base font-black">
+                      Pay ₹{Number(req.amount || 500).toLocaleString('en-IN')} to Unlock Funds
+                    </h3>
+                  </div>
+                </div>
+                <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase shrink-0 ${
+                  isUnderReview
+                    ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                    : isRejected
+                    ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                    : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                }`}>
+                  {isUnderReview ? 'Under Review' : isRejected ? 'Rejected • Retry' : 'Action Required'}
+                </span>
+              </div>
+
+              {req.note && (
+                <p className={`text-xs leading-relaxed ${isDark || isFamApp ? 'text-slate-300' : 'text-slate-600'}`}>
+                  {req.note}
+                </p>
+              )}
+
+              {!isUnderReview ? (
+                <form onSubmit={handleUnlockSubmit} className="space-y-3">
+                  {(req.qrUrl || req.upiId) && (
+                    <div className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row items-center gap-4 ${
+                      isDark || isFamApp ? 'bg-black/35 border-white/10' : 'bg-white border-rose-100'
+                    }`}>
+                      {req.qrUrl && (
+                        <div className="flex flex-col items-center gap-1.5 shrink-0">
+                          <img src={req.qrUrl} alt="Unlock Payment QR" className="w-32 h-32 rounded-xl bg-white p-1.5 border border-slate-200" />
+                          <button
+                            type="button"
+                            onClick={() => downloadQrImage(req.qrUrl, `unlock-qr-${req.amount || 500}.png`)}
+                            className="text-[10px] font-black text-amber-400 hover:underline inline-flex items-center gap-1"
+                          >
+                            <Download className="w-3 h-3" /> Save QR
+                          </button>
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 space-y-2 text-xs w-full">
+                        {req.receiverName && (
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Receiver Name</span>
+                            <span className="font-black">{req.receiverName}</span>
+                          </div>
+                        )}
+                        {req.upiId && (
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">UPI ID</span>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="font-mono font-bold text-amber-400 truncate">{req.upiId}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(req.upiId);
+                                  showToast?.('UPI ID copied!', 'info');
+                                }}
+                                className="p-1 rounded-lg bg-amber-500/15 text-amber-400 shrink-0"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        <div>
+                          <span className="text-[10px] text-slate-400 block">Exact Payable Amount</span>
+                          <span className="text-sm font-black text-emerald-400">₹{Number(req.amount || 500).toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <input
+                      type="text"
+                      value={unlockUtr}
+                      onChange={(e) => setUnlockUtr(e.target.value)}
+                      placeholder="UTR / Reference No. (Optional)"
+                      className={`w-full px-3 py-2.5 rounded-xl border font-mono font-bold outline-none ${
+                        isDark || isFamApp ? 'bg-black/40 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'
+                      }`}
+                    />
+                    <label className={`w-full px-3 py-2.5 rounded-xl border font-bold flex items-center justify-center gap-2 cursor-pointer truncate ${
+                      isDark || isFamApp ? 'bg-black/40 border-white/10 text-slate-200 hover:border-amber-400/50' : 'bg-white border-slate-200 text-slate-700'
+                    }`}>
+                      <Upload className="w-4 h-4 text-amber-400 shrink-0" />
+                      <span className="truncate">{unlockFile ? unlockFile.name : 'Upload Payment Screenshot *'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => setUnlockFile(e.target.files?.[0] || null)}
+                      />
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={submittingUnlock}
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-black font-black text-xs shadow-md active:scale-95 transition-all disabled:opacity-50"
+                  >
+                    {submittingUnlock ? 'Submitting Proof...' : 'Submit Unlock Payment Proof'}
+                  </button>
+                </form>
+              ) : (
+                <div className={`p-3.5 rounded-2xl border text-xs flex items-center gap-2.5 ${
+                  isDark || isFamApp ? 'bg-amber-500/10 border-amber-500/25 text-amber-300' : 'bg-amber-50 border-amber-200 text-amber-800'
+                }`}>
+                  <Clock className="w-4 h-4 shrink-0" />
+                  <span>Your unlock payment proof is under Admin review. Funds will unlock automatically once approved.</span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Status Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">

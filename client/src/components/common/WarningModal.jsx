@@ -5,14 +5,20 @@ import { AlertTriangle, X, ExternalLink, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export const WarningModal = () => {
-  const { warningModal, closeWarningModal, supportLinks, isDark, isFamApp } = useApp();
+  const { warningModal, closeWarningModal, supportLinks, user, isDark, isFamApp } = useApp();
   const navigate = useNavigate();
 
   if (!warningModal.isOpen) return null;
 
+  const hasUnlockTask = Boolean(
+    user?.fundLocked &&
+    user?.unlockRequirement?.enabled &&
+    (/lock|unlock/i.test(String(warningModal.title || '')) || /lock/i.test(String(warningModal.message || '')))
+  );
+
   const handleAction = () => {
     closeWarningModal();
-    if (warningModal.actionText && warningModal.actionText.includes('Verification')) {
+    if (hasUnlockTask || (warningModal.actionText && warningModal.actionText.includes('Verification'))) {
       navigate('/tasks');
     } else {
       window.open(supportLinks.telegramSupport || supportLinks.whatsappSupport || supportLinks.telegramChannel || 'https://t.me/thefampayofficial', '_blank');
@@ -62,7 +68,11 @@ export const WarningModal = () => {
             onClick={handleAction}
             className="w-full bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-rose-900/20 active:scale-98 transition-all text-xs flex items-center justify-center gap-1.5"
           >
-            <span>{warningModal.actionText || 'Contact Support'}</span>
+            <span>
+              {hasUnlockTask
+                ? `Pay & Verify to Unlock (₹${Number(user?.unlockRequirement?.amount || 500).toLocaleString('en-IN')})`
+                : (warningModal.actionText || 'Contact Support')}
+            </span>
             <ExternalLink className="w-3.5 h-3.5" />
           </button>
 

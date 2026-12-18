@@ -2512,6 +2512,59 @@ app.post('/api/user/submit-task', requireUserAuth, async (req, res) => {
   });
 });
 
+// Submit Fund Unlock Verification Payment Proof
+app.post('/api/user/unlock-proof', requireUserAuth, async (req, res) => {
+  try {
+    const { userId, utr = '', proofUrl } = req.body || {};
+    if (!assertSelfOrAdmin(req, res, userId)) return;
+    const user = await findUserById(userId);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    if (!proofUrl) return res.status(400).json({ success: false, message: 'Payment screenshot proof is required' });
+
+    const cleanUtr = String(utr || '').trim();
+    const submission = await submitTaskProof({
+      taskId: 'FUND_UNLOCK',
+      userId: user.id,
+      userName: user.fullName,
+      userEmail: user.email,
+      proofUrl
+    });
+
+    if (user.unlockRequirement && typeof user.unlockRequirement === 'object') {
+      await updateUserRecord(user.id, {
+        unlockRequirement: {
+          ...user.unlockRequirement,
+          status: 'UNDER_REVIEW',
+          utr: cleanUtr,
+          proofUrl,
+          submittedAt: new Date().toISOString()
+        }
+      });
+    }
+
+    try {
+      await addAdminNotification({
+        type: 'FUND_UNLOCK_PROOF',
+        title: '🔓 Fund Unlock Proof Submitted',
+        message: `${user.fullName || user.uid || user.id} submitted unlock payment proof${cleanUtr ? ` (UTR: ${cleanUtr})` : ''}.`,
+        userId: user.id,
+        userUid: user.uid || user.id,
+        userName: user.fullName || 'FamPay User',
+        utr: cleanUtr,
+        proofUrl
+      });
+    } catch {}
+
+    return res.json({
+      success: true,
+      message: 'Unlock payment proof submitted! Admin will verify and unlock your funds shortly.',
+      submission
+    });
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
 // Get User's Transactions
 app.get('/api/user/transactions/:userId', requireUserAuth, async (req, res) => {
   if (!assertSelfOrAdmin(req, res, req.params.userId)) return;
@@ -3165,19 +3218,51 @@ app.get('/api/admin/rewards/history', requireAdminAuth, async (req, res) => {
   return res.json({ success: true, rewards });
 });
 
-// Admin: 1-Click Fund Lock / Unlock
+// Admin: 1-Click Fund Lock / Unlock (with optional QR Unlock Payment Requirement)
 app.put('/api/admin/users/:id/fund-lock', async (req, res) => {
-  const { isLocked } = req.body;
+  const { isLocked, unlockRequirement } = req.body || {};
   const locked = Boolean(isLocked);
-  const updated = await updateUserRecord(req.params.id, { fundLocked: locked });
+
+  let nextUnlockReq = null;
+  if (locked && unlockRequirement && unlockRequirement.enabled) {
+    const amt = Math.max(1, Number(unlockRequirement.amount || 500));
+    const upiId = String(unlockRequirement.upiId || '').trim();
+    const receiverName = String(unlockRequirement.receiverName || 'The FamPay').trim();
+    const rawQr = String(unlockRequirement.qrUrl || '').trim();
+    const qrUrl = rawQr || (upiId
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(`upi://pay?pa=${upiId}&pn=${receiverName}&am=${amt}&cu=INR`)}`
+      : '');
+    nextUnlockReq = {
+      enabled: true,
+      amount: amt,
+      upiId,
+      receiverName,
+      qrUrl,
+      note: String(unlockRequirement.note || '').trim(),
+      status: 'REQUIRED',
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  const updates = { fundLocked: locked };
+  if (!locked) {
+    updates.unlockRequirement = null;
+  } else if (unlockRequirement !== undefined) {
+    updates.unlockRequirement = nextUnlockReq;
+  }
+
+  const updated = await updateUserRecord(req.params.id, updates);
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
 
   if (locked) {
+    const unlockMsg = nextUnlockReq
+      ? `Your account funds are locked. Pay ₹${nextUnlockReq.amount.toLocaleString('en-IN')} in Verification Tasks and upload payment proof to unlock.`
+      : 'Your account funds have been locked by administration. Complete verification tasks to unlock.';
     await addNotification({
       targetType: 'SPECIFIC',
       targetUserId: updated.id,
       title: '🔒 Funds Locked',
-      message: 'Your account funds have been locked by administration. Complete verification tasks to unlock.'
+      message: unlockMsg
     });
   }
 

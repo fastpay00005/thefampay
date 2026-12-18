@@ -43,6 +43,57 @@ export const AdminUsersPage = () => {
   const [editUsdt, setEditUsdt] = useState('');
   const [editFullName, setEditFullName] = useState('');
   const [editReferralCode, setEditReferralCode] = useState('');
+  const [fundLockTarget, setFundLockTarget] = useState(null);
+  const [lockMode, setLockMode] = useState('NORMAL'); // 'NORMAL' | 'QR_UNLOCK'
+  const [unlockAmount, setUnlockAmount] = useState('500');
+  const [unlockUpiId, setUnlockUpiId] = useState('');
+  const [unlockReceiverName, setUnlockReceiverName] = useState('The FamPay');
+  const [unlockNote, setUnlockNote] = useState('Pay the verification amount and upload payment screenshot + UTR to unlock your funds.');
+  const [savingFundLock, setSavingFundLock] = useState(false);
+
+  const handleFundLockButtonClick = (u) => {
+    if (u.fundLocked) {
+      adminToggleFundLock(u.id, true);
+      return;
+    }
+    setFundLockTarget(u);
+    setLockMode('NORMAL');
+    setUnlockAmount('500');
+    setUnlockUpiId('');
+    setUnlockReceiverName('The FamPay');
+    setUnlockNote('Pay the verification amount and upload payment screenshot + UTR to unlock your funds.');
+  };
+
+  const handleConfirmFundLock = async (e) => {
+    e.preventDefault();
+    if (!fundLockTarget) return;
+    if (lockMode === 'QR_UNLOCK') {
+      if (!unlockAmount || Number(unlockAmount) <= 0) {
+        showToast('Enter a valid unlock amount (₹)', 'error');
+        return;
+      }
+      if (!unlockUpiId.trim()) {
+        showToast('Enter UPI ID for unlock payment QR', 'error');
+        return;
+      }
+    }
+    setSavingFundLock(true);
+    try {
+      const unlockReq = lockMode === 'QR_UNLOCK'
+        ? {
+            enabled: true,
+            amount: Number(unlockAmount),
+            upiId: unlockUpiId.trim(),
+            receiverName: unlockReceiverName.trim() || 'The FamPay',
+            note: unlockNote.trim(),
+          }
+        : null;
+      const ok = await adminToggleFundLock(fundLockTarget.id, false, unlockReq);
+      if (ok) setFundLockTarget(null);
+    } finally {
+      setSavingFundLock(false);
+    }
+  };
   const [editReferredBy, setEditReferredBy] = useState('');
   const [editReferralEarnings, setEditReferralEarnings] = useState('');
   const [giftAmount, setGiftAmount] = useState('500');
@@ -462,7 +513,7 @@ export const AdminUsersPage = () => {
                 {/* Fund Lock */}
                 <button
                   type="button"
-                  onClick={() => adminToggleFundLock(u.id, u.fundLocked ?? false)}
+                  onClick={() => handleFundLockButtonClick(u)}
                   className={`py-2 px-2.5 rounded-xl border flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
                     u.fundLocked 
                       ? 'bg-rose-500/10 text-rose-500 border-rose-500/30 font-black' 
@@ -715,7 +766,7 @@ export const AdminUsersPage = () => {
                   <td className="py-3.5 px-4">
                     <button
                       type="button"
-                      onClick={() => adminToggleFundLock(u.id, u.fundLocked ?? false)}
+                      onClick={() => handleFundLockButtonClick(u)}
                       className={`text-[10px] font-black px-2.5 py-1 rounded-xl border transition-all flex items-center gap-1.5 active:scale-95 ${
                         u.fundLocked 
                           ? 'bg-rose-500/10 text-rose-500 border-rose-500/30 shadow-xs' 
@@ -1520,6 +1571,145 @@ export const AdminUsersPage = () => {
           </div>
         );
       })()}
+
+      {/* FUND LOCK MODAL (Normal Lock vs Optional QR Unlock Task) */}
+      {fundLockTarget && (
+        <div
+          onClick={() => setFundLockTarget(null)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-backdrop-in"
+        >
+          <form
+            onSubmit={handleConfirmFundLock}
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-3xl border p-5 shadow-2xl space-y-4 animate-modal-pop ${
+              isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black">Lock User Funds</h3>
+                  <p className="text-[11px] text-slate-400">
+                    {fundLockTarget.fullName} ({fundLockTarget.uid || fundLockTarget.id})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFundLockTarget(null)}
+                className="p-1.5 rounded-xl bg-slate-500/10 text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setLockMode('NORMAL')}
+                className={`p-3 rounded-2xl border text-left transition-all ${
+                  lockMode === 'NORMAL'
+                    ? 'border-rose-500 bg-rose-500/10 text-rose-400'
+                    : (isDark ? 'border-slate-800 bg-slate-900/50 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-600')
+                }`}
+              >
+                <span className="font-black block">Normal Lock</span>
+                <span className="text-[10px] opacity-80">Standard lock &amp; warning</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLockMode('QR_UNLOCK')}
+                className={`p-3 rounded-2xl border text-left transition-all ${
+                  lockMode === 'QR_UNLOCK'
+                    ? 'border-amber-500 bg-amber-500/10 text-amber-400'
+                    : (isDark ? 'border-slate-800 bg-slate-900/50 text-slate-400' : 'border-slate-200 bg-slate-50 text-slate-600')
+                }`}
+              >
+                <span className="font-black block">Lock + QR Unlock</span>
+                <span className="text-[10px] opacity-80">User pays &amp; uploads proof</span>
+              </button>
+            </div>
+
+            {lockMode === 'QR_UNLOCK' && (
+              <div className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="text-[11px] font-bold block mb-1">Unlock Amount (₹)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={unlockAmount}
+                      onChange={(e) => setUnlockAmount(e.target.value)}
+                      required
+                      className={`w-full px-3 py-2 rounded-xl border font-bold outline-none ${
+                        isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold block mb-1">Receiver Name</label>
+                    <input
+                      type="text"
+                      value={unlockReceiverName}
+                      onChange={(e) => setUnlockReceiverName(e.target.value)}
+                      placeholder="The FamPay"
+                      className={`w-full px-3 py-2 rounded-xl border font-bold outline-none ${
+                        isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold block mb-1">UPI ID (Auto-generates QR)</label>
+                  <input
+                    type="text"
+                    value={unlockUpiId}
+                    onChange={(e) => setUnlockUpiId(e.target.value)}
+                    placeholder="merchant@upi"
+                    required
+                    className={`w-full px-3 py-2 rounded-xl border font-mono font-bold outline-none ${
+                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold block mb-1">User Instructions (Optional)</label>
+                  <textarea
+                    rows={2}
+                    value={unlockNote}
+                    onChange={(e) => setUnlockNote(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-xl border text-[11px] outline-none ${
+                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setFundLockTarget(null)}
+                className={`flex-1 py-2.5 rounded-xl border text-xs font-bold ${
+                  isDark ? 'border-slate-700 text-slate-300' : 'border-slate-200 text-slate-600'
+                }`}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingFundLock}
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black disabled:opacity-50"
+              >
+                {savingFundLock ? 'Locking...' : (lockMode === 'QR_UNLOCK' ? 'Lock + Set QR Unlock' : 'Confirm Normal Lock')}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
     </div>
   );
