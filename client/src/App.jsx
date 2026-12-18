@@ -48,6 +48,7 @@ import { AdminTransactionsPage } from './admin/pages/AdminTransactionsPage';
 import { AdminSellUsersPage } from './admin/pages/AdminSellUsersPage';
 import { AdminRewardsPage } from './admin/pages/AdminRewardsPage';
 import { AdminSubAdminsPage } from './admin/pages/AdminSubAdminsPage';
+import { AdminSecurityPage } from './admin/pages/AdminSecurityPage';
 
 import { ToastNotification } from './components/common/ToastNotification';
 import { MaintenanceBarrier } from './components/common/MaintenanceBarrier';
@@ -168,6 +169,7 @@ export default function App() {
               <Route path="/admin/rewards" element={<AdminRewardsPage />} />
               <Route path="/admin/daily-rewards" element={<AdminRewardsPage />} />
               <Route path="/admin/sub-admins" element={<AdminSubAdminsPage />} />
+              <Route path="/admin/security" element={<AdminSecurityPage />} />
             </Route>
 
             {/* Fallback */}

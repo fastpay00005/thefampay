@@ -411,6 +411,7 @@ export const AdminLayout = ({ children }) => {
     if (path === '/admin/broadcast') return { title: 'Broadcasts', desc: 'Send alerts to all or selected users' };
     if (path === '/admin/notifications') return { title: 'Notifications', desc: 'Live order alerts, deposit slips, payouts & tool links' };
     if (path === '/admin/settings') return { title: 'Settings', desc: 'Rates, commission, theme, 2FA & support links' };
+    if (path === '/admin/security') return { title: 'Security & Logs', desc: 'Suspicious activity, admin audit trail & login history' };
     if (path === '/admin/transactions') return { title: 'Transactions', desc: 'Complete history of settled transactions' };
     if (path === '/admin/sell-users') return { title: 'Sell Access', desc: 'Enable or pause Cash Out access for users' };
     if (path === '/admin/rewards' || path === '/admin/daily-rewards') return { title: 'Daily Rewards & Leaderboard', desc: 'Daily deposit tiers, live leaderboard & instant INR rewards' };
@@ -482,7 +483,7 @@ export const AdminLayout = ({ children }) => {
       items: [
         { to: '/admin/rewards', icon: Gift, iconTone: 'text-pink-500 bg-pink-500/12', label: 'Rewards & Spin', isActive: isNavActive(['/admin/rewards', '/admin/daily-rewards', '/admin/spin']), show: true },
         { to: '/admin/notifications', icon: Bell, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Alerts & Marketing', badge: unreadNotifCount > 0 ? unreadNotifCount : null, badgeColor: 'bg-rose-500 text-white animate-pulse', isActive: isNavActive(['/admin/notifications', '/admin/broadcast', '/admin/banners']), show: true },
-        { to: '/admin/settings', icon: SlidersHorizontal, iconTone: 'text-slate-400 bg-slate-500/12', label: 'Settings & Maintenance', isActive: isNavActive(['/admin/settings', '/admin/maintenance']), show: hasPerm('FULL') },
+        { to: '/admin/settings', icon: SlidersHorizontal, iconTone: 'text-slate-400 bg-slate-500/12', label: 'Settings & Security', isActive: isNavActive(['/admin/settings', '/admin/maintenance', '/admin/security']), show: hasPerm('FULL') },
       ].filter(i => i.show)
     }
   ].filter(s => s.items.length > 0);

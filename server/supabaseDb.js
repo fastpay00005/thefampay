@@ -4128,4 +4128,130 @@ export async function dispatchWebPushToRole(role = 'ADMIN', payload = {}, target
   }
 }
 
+// ==========================================
+// SECURITY CENTER: SUSPICIOUS ALERTS, ADMIN AUDIT LOGS, LOGIN HISTORY
+// ==========================================
+async function appendBoundedSettingList(settingKey, entry, maxItems = 250) {
+  try {
+    const settings = await getAppSettings().catch(() => ({}));
+    const existing = Array.isArray(settings?.[settingKey]) ? settings[settingKey] : [];
+    const next = [entry, ...existing].slice(0, maxItems);
+    await updateAppSetting(settingKey, next);
+    return entry;
+  } catch (err) {
+    console.warn(`Security log (${settingKey}) warning:`, err.message);
+    return entry;
+  }
+}
+
+export async function getSuspiciousAlerts() {
+  const settings = await getAppSettings().catch(() => ({}));
+  return Array.isArray(settings?.suspicious_alerts) ? settings.suspicious_alerts : [];
+}
+
+export async function recordSuspiciousAlert({
+  type = 'GENERAL',
+  severity = 'MEDIUM',
+  userId = '',
+  userUid = '',
+  userName = '',
+  title = 'Suspicious Activity Detected',
+  details = '',
+  ip = ''
+} = {}) {
+  const entry = {
+    id: `SUS-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
+    type,
+    severity,
+    userId,
+    userUid,
+    userName,
+    title,
+    details,
+    ip: String(ip || '').slice(0, 64),
+    status: 'OPEN',
+    createdAt: new Date().toISOString()
+  };
+  return appendBoundedSettingList('suspicious_alerts', entry, 200);
+}
+
+export async function resolveSuspiciousAlert(alertId, resolvedBy = 'Admin') {
+  const list = await getSuspiciousAlerts();
+  let found = null;
+  const next = list.map((a) => {
+    if (a.id !== alertId) return a;
+    found = { ...a, status: 'RESOLVED', resolvedBy, resolvedAt: new Date().toISOString() };
+    return found;
+  });
+  if (!found) return null;
+  await updateAppSetting('suspicious_alerts', next);
+  return found;
+}
+
+export async function getAdminActivityLogs() {
+  const settings = await getAppSettings().catch(() => ({}));
+  return Array.isArray(settings?.admin_activity_logs) ? settings.admin_activity_logs : [];
+}
+
+export async function recordAdminActivity({
+  adminId = 'USR-ADMIN',
+  adminName = 'Admin',
+  adminEmail = '',
+  adminRole = 'ADMIN',
+  action = 'ADMIN_ACTION',
+  targetUserId = '',
+  targetLabel = '',
+  details = '',
+  ip = ''
+} = {}) {
+  const entry = {
+    id: `ALOG-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
+    adminId,
+    adminName,
+    adminEmail,
+    adminRole,
+    action,
+    targetUserId,
+    targetLabel,
+    details,
+    ip: String(ip || '').slice(0, 64),
+    createdAt: new Date().toISOString()
+  };
+  return appendBoundedSettingList('admin_activity_logs', entry, 300);
+}
+
+export async function getLoginHistory() {
+  const settings = await getAppSettings().catch(() => ({}));
+  return Array.isArray(settings?.login_history) ? settings.login_history : [];
+}
+
+export async function recordLoginHistory({
+  userId = '',
+  uid = '',
+  fullName = '',
+  email = '',
+  role = 'USER',
+  method = 'PASSWORD',
+  ip = '',
+  userAgent = '',
+  status = 'SUCCESS',
+  reason = ''
+} = {}) {
+  const entry = {
+    id: `LOG-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
+    userId,
+    uid,
+    fullName,
+    email,
+    role,
+    method,
+    ip: String(ip || '').slice(0, 64),
+    userAgent: String(userAgent || '').slice(0, 140),
+    status,
+    reason,
+    createdAt: new Date().toISOString()
+  };
+  return appendBoundedSettingList('login_history', entry, 300);
+}
+
 

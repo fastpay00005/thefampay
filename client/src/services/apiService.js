@@ -924,4 +924,14 @@ export const apiService = {
       body: JSON.stringify(payload),
     });
   },
+
+  async adminGetSecurityLogs() {
+    return await safeFetchJson(`${BASE_URL}/admin/security/logs`);
+  },
+
+  async adminResolveSuspiciousAlert(alertId) {
+    return await safeFetchJson(`${BASE_URL}/admin/security/alerts/${encodeURIComponent(alertId)}/resolve`, {
+      method: 'POST',
+    });
+  },
 };

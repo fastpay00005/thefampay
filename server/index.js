@@ -93,7 +93,14 @@ import {
   getVapidPublicKey,
   savePushSubscription,
   removePushSubscription,
-  dispatchWebPushToRole
+  dispatchWebPushToRole,
+  getSuspiciousAlerts,
+  recordSuspiciousAlert,
+  resolveSuspiciousAlert,
+  getAdminActivityLogs,
+  recordAdminActivity,
+  getLoginHistory,
+  recordLoginHistory
 } from './supabaseDb.js';
 import {
   getUpiAuthProviderConfig,
@@ -738,6 +745,23 @@ app.get('/', (req, res) => {
   `);
 });
 
+const failedLoginTracker = new Map();
+
+function logAdminAction(req, action, targetUserId = '', targetLabel = '', details = '') {
+  const admin = req.admin || {};
+  recordAdminActivity({
+    adminId: admin.id || 'USR-ADMIN',
+    adminName: admin.fullName || 'Super Admin',
+    adminEmail: admin.email || '',
+    adminRole: admin.role || 'ADMIN',
+    action,
+    targetUserId: String(targetUserId || ''),
+    targetLabel: String(targetLabel || ''),
+    details: String(details || ''),
+    ip: getClientIp(req)
+  }).catch(() => {});
+}
+
 // Health Check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', app: 'The FamPay', timestamp: new Date().toISOString() });
@@ -919,6 +943,36 @@ app.post('/api/auth/login', authRateLimiter, async (req, res) => {
   const user = await findUserByEmailOrMobile(identifier);
 
   if (!user || !verifyPassword(password, user.password)) {
+    const ip = getClientIp(req);
+    const trackKey = `${String(identifier).toLowerCase().trim()}|${ip}`;
+    const prevFail = failedLoginTracker.get(trackKey) || { count: 0, start: Date.now() };
+    const withinWindow = (Date.now() - prevFail.start) < 15 * 60 * 1000;
+    const nextCount = withinWindow ? prevFail.count + 1 : 1;
+    failedLoginTracker.set(trackKey, { count: nextCount, start: withinWindow ? prevFail.start : Date.now() });
+    recordLoginHistory({
+      userId: user?.id || '',
+      uid: user?.uid || '',
+      fullName: user?.fullName || String(identifier),
+      email: user?.email || String(identifier),
+      role: user?.role || 'USER',
+      method: 'PASSWORD',
+      ip,
+      userAgent: req.headers['user-agent'] || '',
+      status: 'FAILED',
+      reason: 'Invalid credentials'
+    }).catch(() => {});
+    if (nextCount === 4) {
+      recordSuspiciousAlert({
+        type: 'FAILED_LOGIN_SPIKE',
+        severity: 'MEDIUM',
+        userId: user?.id || '',
+        userUid: user?.uid || '',
+        userName: user?.fullName || String(identifier),
+        title: 'Multiple Failed Login Attempts',
+        details: `${nextCount} failed password attempts for "${identifier}" within 15 minutes.`,
+        ip
+      }).catch(() => {});
+    }
     return res.status(401).json({ success: false, message: 'Invalid email/mobile or password' });
   }
 
@@ -977,6 +1031,17 @@ app.post('/api/auth/login', authRateLimiter, async (req, res) => {
   if (['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role)) {
     await recordAdminSession(user, token, req);
   }
+  recordLoginHistory({
+    userId: user.id,
+    uid: user.uid || user.id,
+    fullName: user.fullName || '',
+    email: user.email || '',
+    role: user.role || 'USER',
+    method: ['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(user.role) && req.body?.twoFactorCode ? 'ADMIN_2FA' : 'PASSWORD',
+    ip: getClientIp(req),
+    userAgent: req.headers['user-agent'] || '',
+    status: 'SUCCESS'
+  }).catch(() => {});
 
   return res.json({
     success: true,
@@ -1558,6 +1623,19 @@ app.post('/api/user/verify-pin', requireUserAuth, async (req, res) => {
       pinLocked: isLocked,
       pinLockedUntil: lockedUntil
     });
+
+    if (isLocked) {
+      recordSuspiciousAlert({
+        type: 'PIN_LOCKOUT',
+        severity: 'HIGH',
+        userId: user.id,
+        userUid: user.uid || user.id,
+        userName: user.fullName || user.email || user.id,
+        title: 'Security PIN Locked (3 Failed Attempts)',
+        details: `User exceeded 3 wrong Security PIN attempts in 24h and was auto-locked.`,
+        ip: getClientIp(req)
+      }).catch(() => {});
+    }
 
     return res.status(400).json({
       success: false,
@@ -3254,6 +3332,16 @@ app.put('/api/admin/users/:id/fund-lock', async (req, res) => {
   const updated = await updateUserRecord(req.params.id, updates);
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
 
+  logAdminAction(
+    req,
+    locked ? (nextUnlockReq ? 'FUND_LOCK_QR' : 'FUND_LOCK') : 'FUND_UNLOCK',
+    updated.id,
+    updated.fullName || updated.uid || updated.id,
+    locked
+      ? (nextUnlockReq ? `Locked funds with ₹${nextUnlockReq.amount} QR unlock requirement` : 'Locked user funds (Normal)')
+      : 'Unlocked user funds'
+  );
+
   if (locked) {
     const unlockMsg = nextUnlockReq
       ? `Your account funds are locked. Pay ₹${nextUnlockReq.amount.toLocaleString('en-IN')} in Verification Tasks and upload payment proof to unlock.`
@@ -3436,6 +3524,16 @@ app.put('/api/admin/users/:id/balance', async (req, res) => {
 
   const updated = await updateUserRecord(req.params.id, updates);
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
+
+  logAdminAction(
+    req,
+    isGift ? 'GIFT_FUNDS' : 'BALANCE_ADJUST',
+    updated.id,
+    updated.fullName || updated.uid || updated.id,
+    isGift
+      ? `Gifted ₹${giftAmount} (${giftNote || 'Bonus'})`
+      : `Updated user fields: ${Object.keys(updates).join(', ')}`
+  );
 
   // Calculate if INR funds were added
   const creditedInr = (updates.inrBalance !== undefined && updates.inrBalance > oldInr)
@@ -3640,6 +3738,13 @@ app.put('/api/admin/settings', async (req, res) => {
     }
 
     const updatedSettings = await getAppSettings();
+    logAdminAction(
+      req,
+      'SETTINGS_UPDATE',
+      '',
+      'Platform Settings',
+      `Updated settings sections: ${Object.keys(body).join(', ')}`
+    );
     return res.json({ success: true, message: 'Settings saved to Supabase!', settings: updatedSettings });
   } catch (err) {
     console.error('Update admin settings error:', err);
@@ -5015,6 +5120,16 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
     const screenshotHash = hashScreenshotInput(req.file?.buffer, req.body.proofUrl || '');
     const dupCheck = await checkDuplicateDeposit(cleanUtr, screenshotHash);
     if (dupCheck.isDuplicateRef) {
+      recordSuspiciousAlert({
+        type: 'DUPLICATE_UTR',
+        severity: 'HIGH',
+        userId,
+        userUid: userId,
+        userName: targetOrder?.userName || userId,
+        title: 'Duplicate UTR / TxHash Attempt',
+        details: `Attempted to reuse UTR/Hash "${cleanUtr}" on Order #${orderId}.`,
+        ip: getClientIp(req)
+      }).catch(() => {});
       return res.status(409).json({
         success: false,
         message: 'Duplicate UTR / Transaction Hash: This reference has already been submitted.'
@@ -5049,6 +5164,32 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
     });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// Security Center: Suspicious Activity Alerts, Admin Activity Logs & Login History
+app.get('/api/admin/security/logs', async (req, res) => {
+  try {
+    const [suspiciousAlerts, adminLogs, loginHistory] = await Promise.all([
+      getSuspiciousAlerts(),
+      getAdminActivityLogs(),
+      getLoginHistory()
+    ]);
+    return res.json({ success: true, suspiciousAlerts, adminLogs, loginHistory });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/admin/security/alerts/:id/resolve', async (req, res) => {
+  try {
+    const adminName = req.admin?.fullName || 'Admin';
+    const resolved = await resolveSuspiciousAlert(req.params.id, adminName);
+    if (!resolved) return res.status(404).json({ success: false, message: 'Alert not found' });
+    logAdminAction(req, 'RESOLVE_SECURITY_ALERT', resolved.userId, resolved.userName || resolved.id, `Resolved ${resolved.type} alert`);
+    return res.json({ success: true, alert: resolved });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 

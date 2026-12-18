@@ -44,6 +44,7 @@ export const ADMIN_TAB_GROUPS = {
   settings: [
     { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal, perm: 'FULL' },
     { to: '/admin/maintenance', label: 'Maintenance', icon: Wrench, perm: 'FULL' },
+    { to: '/admin/security', label: 'Security & Logs', icon: ShieldCheck, perm: 'FULL' },
   ],
 };
 
