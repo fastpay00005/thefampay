@@ -42,24 +42,26 @@ const CACHE_TTL = {
 };
 
 const cache = {
-  users: { data: null, lastFetched: 0 },
-  transactions: { data: null, lastFetched: 0 },
-  channels: { data: null, lastFetched: 0 },
-  settings: { data: null, lastFetched: 0 },
-  tasks: { data: null, lastFetched: 0 },
-  submissions: { data: null, lastFetched: 0 },
-  notifications: { data: null, lastFetched: 0 },
-  upiAccounts: { data: null, lastFetched: 0 },
-  sellRequests: { data: null, lastFetched: 0 },
-  depositOrders: { data: null, lastFetched: 0 },
-  banners: { data: null, lastFetched: 0 },
-  maintenance: { data: null, lastFetched: 0 }
+  users: { data: null, lastFetched: 0, version: 0, inflight: null },
+  transactions: { data: null, lastFetched: 0, version: 0, inflight: null },
+  channels: { data: null, lastFetched: 0, version: 0, inflight: null },
+  settings: { data: null, lastFetched: 0, version: 0, inflight: null },
+  tasks: { data: null, lastFetched: 0, version: 0, inflight: null },
+  submissions: { data: null, lastFetched: 0, version: 0, inflight: null },
+  notifications: { data: null, lastFetched: 0, version: 0, inflight: null },
+  upiAccounts: { data: null, lastFetched: 0, version: 0, inflight: null },
+  sellRequests: { data: null, lastFetched: 0, version: 0, inflight: null },
+  depositOrders: { data: null, lastFetched: 0, version: 0, inflight: null },
+  banners: { data: null, lastFetched: 0, version: 0, inflight: null },
+  maintenance: { data: null, lastFetched: 0, version: 0, inflight: null }
 };
 
 export function invalidateCache(key) {
   if (cache[key]) {
     cache[key].data = null;
     cache[key].lastFetched = 0;
+    cache[key].version += 1;
+    cache[key].inflight = null;
   }
 }
 
@@ -454,68 +456,96 @@ export async function getAllUsers() {
   if (cache.users.data && (Date.now() - cache.users.lastFetched < CACHE_TTL.USERS)) {
     return cache.users.data;
   }
+  if (cache.users.inflight) {
+    return cache.users.inflight;
+  }
 
   if (sqlTablesAvailable) {
-    const { data, error } = await supabase.from('users').select('*').order('created_at', { ascending: false });
-    if (!error && data) {
-      const settings = await getAppSettings().catch(() => ({}));
-      const rbacMeta = settings?.user_rbac_meta || dbState.settings?.user_rbac_meta || {};
+    const startVer = cache.users.version;
+    const req = (async () => {
+      try {
+        const [{ data, error }, settings] = await Promise.all([
+          supabase.from('users').select('*').order('created_at', { ascending: false }),
+          getAppSettings().catch(() => ({}))
+        ]);
+        if (!error && data) {
+          const rbacMeta = settings?.user_rbac_meta || dbState.settings?.user_rbac_meta || {};
+          const downlineCounts = new Map();
+          for (const other of data) {
+            if (other.referred_by) {
+              const refKey = String(other.referred_by).toUpperCase();
+              downlineCounts.set(refKey, (downlineCounts.get(refKey) || 0) + 1);
+            }
+          }
 
-      const mapped = data.map(u => {
-        const isPaused = u.account_paused !== undefined ? Boolean(u.account_paused) : (u.status === 'paused');
-        const fallbackUser = dbState.users.find(du => du.id === u.id || du.uid === u.uid) || {};
-        const meta = rbacMeta[u.id] || {};
-        const code = u.referral_code || fallbackUser.referralCode || `FP${Math.floor(100000 + Math.random() * 900000)}`;
-        const directDownlineCount = data.filter(other => other.referred_by && other.referred_by.toUpperCase() === code.toUpperCase()).length;
+          const mapped = data.map(u => {
+            const isPaused = u.account_paused !== undefined ? Boolean(u.account_paused) : (u.status === 'paused');
+            const fallbackUser = dbState.users.find(du => du.id === u.id || du.uid === u.uid) || {};
+            const meta = rbacMeta[u.id] || {};
+            const code = u.referral_code || fallbackUser.referralCode || `FP${Math.floor(100000 + Math.random() * 900000)}`;
+            const directDownlineCount = downlineCounts.get(String(code).toUpperCase()) || 0;
 
-        return {
-          id: u.id,
-          uid: u.uid,
-          fullName: u.full_name,
-          email: u.email,
-          mobile: u.mobile,
-          password: u.password,
-          role: u.role,
-          permissions: Array.isArray(u.permissions) ? u.permissions : (Array.isArray(meta.permissions) ? meta.permissions : fallbackUser.permissions),
-          managedById: u.managed_by_id || meta.managedById || fallbackUser.managedById || null,
-          pendingBalance: Number(meta.pendingBalance ?? fallbackUser.pendingBalance ?? 0),
-          inrBalance: Number(u.inr_balance || 0),
-          usdtBalance: Number(u.usdt_balance || 0),
-          tokenBalance: Number(u.token_balance || fallbackUser.tokenBalance || 0),
-          tradingVolume: Number(u.trading_volume || 0),
-          spinChances: u.spin_chances || 0,
-          welcomeSpinGranted: Boolean(u.welcome_spin_granted || fallbackUser.welcomeSpinGranted),
-          fundLocked: Boolean(u.fund_locked),
-          sellAllowed: u.sell_allowed !== false,
-          accountPaused: isPaused,
-          depositAllowed: meta.depositAllowed !== undefined ? Boolean(meta.depositAllowed) : (u.deposit_allowed !== undefined ? (u.deposit_allowed !== false) : true),
-          autoSellEnabled: Boolean(meta.autoSellEnabled ?? fallbackUser.autoSellEnabled),
-          autoSellUpdatedAt: meta.autoSellUpdatedAt || fallbackUser.autoSellUpdatedAt || null,
-          pinLocked: Boolean(u.pin_locked),
-          transactionPin: u.transaction_pin || '',
-          pinConfigured: meta.pinConfigured === true || fallbackUser.pinConfigured === true,
-          pinAttempts: u.pin_attempts || 0,
-          pinAttemptWindowStart: Number(meta.pinAttemptWindowStart ?? fallbackUser.pinAttemptWindowStart ?? 0) || null,
-          pinLockedUntil: Number(meta.pinLockedUntil ?? fallbackUser.pinLockedUntil ?? 0) || null,
-          referralCode: code,
-          referredBy: u.referred_by || fallbackUser.referredBy || null,
-          referralCount: directDownlineCount || fallbackUser.referralCount || 0,
-          referralBonus: Number(meta.referralBonus ?? fallbackUser.referralBonus ?? 0),
-          referralEarnings: Number(meta.referralEarnings ?? fallbackUser.referralEarnings ?? 0),
-          upiId: u.upi_id || fallbackUser.upiId || '',
-          avatar: fallbackUser.avatar || 'avatar-1',
-          status: isPaused && u.status === 'active' ? 'paused' : (u.status || 'active'),
-          createdAt: u.created_at
-        };
-      });
-      if (!mapped.some(u => u.id === 'USR-ADMIN')) {
-        const defaultAdmin = dbState.users.find(u => u.id === 'USR-ADMIN');
-        if (defaultAdmin) mapped.unshift(defaultAdmin);
+            return {
+              id: u.id,
+              uid: u.uid,
+              fullName: u.full_name,
+              email: u.email,
+              mobile: u.mobile,
+              password: u.password,
+              role: u.role,
+              permissions: Array.isArray(u.permissions) ? u.permissions : (Array.isArray(meta.permissions) ? meta.permissions : fallbackUser.permissions),
+              managedById: u.managed_by_id || meta.managedById || fallbackUser.managedById || null,
+              pendingBalance: Number(meta.pendingBalance ?? fallbackUser.pendingBalance ?? 0),
+              inrBalance: Number(u.inr_balance || 0),
+              usdtBalance: Number(u.usdt_balance || 0),
+              tokenBalance: Number(u.token_balance || fallbackUser.tokenBalance || 0),
+              tradingVolume: Number(u.trading_volume || 0),
+              spinChances: u.spin_chances || 0,
+              welcomeSpinGranted: Boolean(u.welcome_spin_granted || fallbackUser.welcomeSpinGranted),
+              fundLocked: Boolean(u.fund_locked),
+              sellAllowed: u.sell_allowed !== false,
+              accountPaused: isPaused,
+              depositAllowed: meta.depositAllowed !== undefined ? Boolean(meta.depositAllowed) : (u.deposit_allowed !== undefined ? (u.deposit_allowed !== false) : true),
+              autoSellEnabled: Boolean(meta.autoSellEnabled ?? fallbackUser.autoSellEnabled),
+              autoSellUpdatedAt: meta.autoSellUpdatedAt || fallbackUser.autoSellUpdatedAt || null,
+              pinLocked: Boolean(u.pin_locked),
+              transactionPin: u.transaction_pin || '',
+              pinConfigured: meta.pinConfigured === true || fallbackUser.pinConfigured === true,
+              pinAttempts: u.pin_attempts || 0,
+              pinAttemptWindowStart: Number(meta.pinAttemptWindowStart ?? fallbackUser.pinAttemptWindowStart ?? 0) || null,
+              pinLockedUntil: Number(meta.pinLockedUntil ?? fallbackUser.pinLockedUntil ?? 0) || null,
+              referralCode: code,
+              referredBy: u.referred_by || fallbackUser.referredBy || null,
+              referralCount: directDownlineCount || fallbackUser.referralCount || 0,
+              referralBonus: Number(meta.referralBonus ?? fallbackUser.referralBonus ?? 0),
+              referralEarnings: Number(meta.referralEarnings ?? fallbackUser.referralEarnings ?? 0),
+              upiId: u.upi_id || fallbackUser.upiId || '',
+              avatar: fallbackUser.avatar || 'avatar-1',
+              status: isPaused && u.status === 'active' ? 'paused' : (u.status || 'active'),
+              createdAt: u.created_at
+            };
+          });
+          if (!mapped.some(u => u.id === 'USR-ADMIN')) {
+            const defaultAdmin = dbState.users.find(u => u.id === 'USR-ADMIN');
+            if (defaultAdmin) mapped.unshift(defaultAdmin);
+          }
+          if (cache.users.version === startVer) {
+            cache.users.data = mapped;
+            cache.users.lastFetched = Date.now();
+          }
+          return mapped;
+        }
+      } catch (err) {
+        console.warn('getAllUsers SQL error:', err.message);
+      } finally {
+        if (cache.users.inflight === req) {
+          cache.users.inflight = null;
+        }
       }
-      cache.users.data = mapped;
-      cache.users.lastFetched = Date.now();
-      return mapped;
-    }
+      return dbState.users;
+    })();
+    cache.users.inflight = req;
+    return req;
   }
   return dbState.users;
 }
@@ -818,9 +848,11 @@ export async function updateUserRecord(id, updates) {
       if (updates.password !== undefined) sqlUpdates.password = updates.password;
 
       // Update basic fields in Supabase
-      const { error: primaryErr } = await supabase.from('users').update(sqlUpdates).eq('id', user.id);
-      if (primaryErr) {
-        console.warn('SQL update user primary error:', primaryErr.message);
+      if (Object.keys(sqlUpdates).length > 0) {
+        const { error: primaryErr } = await supabase.from('users').update(sqlUpdates).eq('id', user.id);
+        if (primaryErr) {
+          console.warn('SQL update user primary error:', primaryErr.message);
+        }
       }
 
       // Try extra schema fields if present in table
@@ -1787,34 +1819,48 @@ export async function getAppSettings() {
   if (cache.settings.data && (Date.now() - cache.settings.lastFetched < CACHE_TTL.SETTINGS)) {
     return cache.settings.data;
   }
-
-  try {
-    const { data, error } = await supabase.from('settings').select('*');
-    if (!error && data && data.length > 0) {
-      const settingsObj = {};
-      data.forEach(item => {
-        settingsObj[item.key] = item.value;
-      });
-
-      // Deep merge base settings with database overrides so nested keys are preserved
-      const resolved = { ...(dbState.settings || {}) };
-      for (const [k, val] of Object.entries(settingsObj)) {
-        if (val && typeof val === 'object' && !Array.isArray(val) && resolved[k] && typeof resolved[k] === 'object' && !Array.isArray(resolved[k])) {
-          resolved[k] = { ...resolved[k], ...val };
-        } else {
-          resolved[k] = val;
-        }
-      }
-
-      dbState.settings = resolved;
-      cache.settings.data = resolved;
-      cache.settings.lastFetched = Date.now();
-      return resolved;
-    }
-  } catch (e) {
-    console.warn('SQL getAppSettings error:', e.message);
+  if (cache.settings.inflight) {
+    return cache.settings.inflight;
   }
-  return dbState.settings;
+
+  const startVer = cache.settings.version;
+  const req = (async () => {
+    try {
+      const { data, error } = await supabase.from('settings').select('*');
+      if (!error && data && data.length > 0) {
+        const settingsObj = {};
+        data.forEach(item => {
+          settingsObj[item.key] = item.value;
+        });
+
+        // Deep merge base settings with database overrides so nested keys are preserved
+        const resolved = { ...(dbState.settings || {}) };
+        for (const [k, val] of Object.entries(settingsObj)) {
+          if (val && typeof val === 'object' && !Array.isArray(val) && resolved[k] && typeof resolved[k] === 'object' && !Array.isArray(resolved[k])) {
+            resolved[k] = { ...resolved[k], ...val };
+          } else {
+            resolved[k] = val;
+          }
+        }
+
+        dbState.settings = resolved;
+        if (cache.settings.version === startVer) {
+          cache.settings.data = resolved;
+          cache.settings.lastFetched = Date.now();
+        }
+        return resolved;
+      }
+    } catch (e) {
+      console.warn('SQL getAppSettings error:', e.message);
+    } finally {
+      if (cache.settings.inflight === req) {
+        cache.settings.inflight = null;
+      }
+    }
+    return dbState.settings;
+  })();
+  cache.settings.inflight = req;
+  return req;
 }
 
 export async function updateAppSetting(key, value) {
@@ -3222,36 +3268,51 @@ export async function getAllDepositOrders() {
   if (cache.depositOrders.data && (Date.now() - cache.depositOrders.lastFetched < CACHE_TTL.DEPOSIT_ORDERS)) {
     return cache.depositOrders.data;
   }
+  if (cache.depositOrders.inflight) {
+    return cache.depositOrders.inflight;
+  }
   if (sqlTablesAvailable) {
-    try {
-      const { data, error } = await supabase.from('deposit_orders').select('*').order('created_at', { ascending: false });
-      if (!error && data) {
-        const mapped = data.map(o => ({
-          id: o.id,
-          orderId: o.order_id,
-          userId: o.user_id,
-          packageAmount: Number(o.package_amount),
-          bonusPercent: Number(o.bonus_percent || 2),
-          channelId: o.channel_id,
-          channelDetails: o.channel_details,
-          packageId: o.channel_details?.packageId || o.channel_id,
-          selectedTool: o.channel_details?.selectedTool || '',
-          extraReward: Number(o.channel_details?.extraReward || 0),
-          reviewExpiresAt: o.channel_details?.reviewExpiresAt || null,
-          status: o.status || 'RESERVED',
-          expiresAt: o.expires_at,
-          utr: o.utr,
-          proofUrl: o.proof_url,
-          createdAt: o.created_at,
-          submittedAt: o.submitted_at
-        }));
-        cache.depositOrders.data = mapped;
-        cache.depositOrders.lastFetched = Date.now();
-        return mapped;
+    const startVer = cache.depositOrders.version;
+    const req = (async () => {
+      try {
+        const { data, error } = await supabase.from('deposit_orders').select('*').order('created_at', { ascending: false });
+        if (!error && data) {
+          const mapped = data.map(o => ({
+            id: o.id,
+            orderId: o.order_id,
+            userId: o.user_id,
+            packageAmount: Number(o.package_amount),
+            bonusPercent: Number(o.bonus_percent || 2),
+            channelId: o.channel_id,
+            channelDetails: o.channel_details,
+            packageId: o.channel_details?.packageId || o.channel_id,
+            selectedTool: o.channel_details?.selectedTool || '',
+            extraReward: Number(o.channel_details?.extraReward || 0),
+            reviewExpiresAt: o.channel_details?.reviewExpiresAt || null,
+            status: o.status || 'RESERVED',
+            expiresAt: o.expires_at,
+            utr: o.utr,
+            proofUrl: o.proof_url,
+            createdAt: o.created_at,
+            submittedAt: o.submitted_at
+          }));
+          if (cache.depositOrders.version === startVer) {
+            cache.depositOrders.data = mapped;
+            cache.depositOrders.lastFetched = Date.now();
+          }
+          return mapped;
+        }
+      } catch (e) {
+        console.warn('SQL get deposit_orders notice:', e.message);
+      } finally {
+        if (cache.depositOrders.inflight === req) {
+          cache.depositOrders.inflight = null;
+        }
       }
-    } catch (e) {
-      console.warn('SQL get deposit_orders notice:', e.message);
-    }
+      return dbState.depositOrders || [];
+    })();
+    cache.depositOrders.inflight = req;
+    return req;
   }
   return dbState.depositOrders || [];
 }
