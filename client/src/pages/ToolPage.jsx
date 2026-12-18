@@ -718,7 +718,7 @@ export const ToolPage = () => {
                     <p className={`text-[10px] font-black uppercase tracking-wider mb-2 ${mutedText}`}>
                       Select {accountType === 'BANK' ? 'Bank' : 'UPI App'}
                     </p>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 gap-2">
                       {modalProviders.map((tool) => {
                         const active = (selectedProvider?.id || '') === tool.id;
                         return (
@@ -726,7 +726,7 @@ export const ToolPage = () => {
                             key={tool.id}
                             type="button"
                             onClick={() => setSelectedProviderId(tool.id)}
-                            className={`p-3 rounded-2xl border flex items-center gap-2.5 text-left transition-all active:scale-95 ${
+                            className={`p-3 rounded-2xl border flex items-center justify-between gap-3 text-left transition-all active:scale-[0.99] ${
                               active
                                 ? isFamApp
                                   ? 'border-[#FFAD00] bg-[#FFAD00]/12 ring-2 ring-[#FFAD00]/25'
@@ -734,16 +734,21 @@ export const ToolPage = () => {
                                 : subBox
                             }`}
                           >
-                            <PartnerAppIcon
-                              id={tool.id}
-                              name={tool.name}
-                              logoUrl={tool.logoUrl}
-                              shortCode={tool.shortCode}
-                              accent={tool.accent}
-                              accountType={tool.accountForm || accountType}
-                              className="w-9 h-9"
-                            />
-                            <span className="text-xs font-black truncate">{tool.name}</span>
+                            <div className="flex items-center gap-3 min-w-0">
+                              <PartnerAppIcon
+                                id={tool.id}
+                                name={tool.name}
+                                logoUrl={tool.logoUrl}
+                                shortCode={tool.shortCode}
+                                accent={tool.accent}
+                                accountType={tool.accountForm || accountType}
+                                className="w-9 h-9 shrink-0"
+                              />
+                              <span className="text-xs font-black leading-snug">{tool.name}</span>
+                            </div>
+                            {active && (
+                              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isFamApp ? 'bg-[#FFAD00]' : 'bg-purple-500'}`} />
+                            )}
                           </button>
                         );
                       })}
@@ -1172,7 +1177,7 @@ export const ToolPage = () => {
                   </>
                 )}
 
-                {selectedToolDetail.adminNotes && (
+                {selectedToolDetail.adminNotes && !/auto-set offline|30 minutes of inactivity/i.test(selectedToolDetail.adminNotes) && (
                   <div className={`pt-2 border-t text-[11px] ${themeTokens.divider} ${mutedText}`}>
                     {selectedToolDetail.adminNotes}
                   </div>

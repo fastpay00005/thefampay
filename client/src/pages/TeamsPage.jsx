@@ -27,7 +27,10 @@ export const TeamsPage = () => {
 
   // Unique Permanent Referral Code & Clean Invitation Link
   const referralCode = (user?.referralCode || user?.uid || 'FP10001').toUpperCase();
-  const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://thefampay.com';
+  const baseUrl =
+    typeof window !== 'undefined' && !/vercel\.app$/i.test(window.location.hostname)
+      ? window.location.origin
+      : 'https://thefampay.com';
   const referralUrl = `${baseUrl}/register?ref=${referralCode}`;
 
   useEffect(() => {

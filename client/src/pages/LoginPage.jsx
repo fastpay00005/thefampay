@@ -298,18 +298,12 @@ export const LoginPage = () => {
           </div>
         </div>
 
-        {/* Bottom Trust Badge & Admin Portal Shortcut (for installed PWA without address bar) */}
-        <div className="px-6 pb-6 pt-2 text-center shrink-0 space-y-1.5">
+        {/* Bottom Trust Badge */}
+        <div className="px-6 pb-6 pt-2 text-center shrink-0">
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 font-medium">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
             <span>Protected with 256-bit Encryption</span>
           </div>
-          <Link
-            to="/admin/login"
-            className="inline-block text-[10.5px] font-bold text-slate-500 hover:text-amber-400 transition-colors"
-          >
-            Admin Portal &rarr;
-          </Link>
         </div>
 
       </div>
