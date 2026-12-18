@@ -551,7 +551,29 @@ export const AppProvider = ({ children }) => {
   // Perform Real Sign Out
   const logoutUser = () => {
     authService.logout();
-    setUser(prev => ({ ...prev, isLoggedIn: false }));
+    setUser({
+      id: '',
+      uid: '',
+      fullName: '',
+      email: '',
+      mobile: '',
+      role: 'USER',
+      isLoggedIn: false,
+      status: 'active',
+      accountPaused: false,
+      fundLocked: false,
+      sellAllowed: true,
+      depositAllowed: true,
+      pinLocked: false,
+      pinConfigured: false,
+      referralCode: '',
+      referralCount: 0,
+      referralBonus: 0,
+    });
+    setPortfolio({ inrBalance: 0, usdtBalance: 0, tokenBalance: 0 });
+    setTransactions([]);
+    setNotifications([]);
+    setSellRequests([]);
     showToast('Signed out successfully.', 'info');
   };
 

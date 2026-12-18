@@ -4585,6 +4585,7 @@ app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
     }
     if (!assertSelfOrAdmin(req, res, userId)) return;
 
+    return await withUserLock(userId, async () => {
     const user = await findUserById(userId);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
     if (user.status === 'blocked') return res.status(403).json({ success: false, message: 'Account blocked by system security.' });
@@ -4651,6 +4652,7 @@ app.post('/api/token/sell-request', requireUserAuth, async (req, res) => {
     } catch {}
 
     return res.json({ success: true, message: 'Cash out request submitted successfully!', request: newReq });
+    });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
   }
@@ -4877,26 +4879,31 @@ app.post('/api/deposit/reserve', requireUserAuth, async (req, res) => {
       return res.status(400).json({ success: false, message: 'userId and packageId or packageAmount required' });
     }
     if (!assertSelfOrAdmin(req, res, userId)) return;
-    const user = await findUserById(userId);
-    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-    if (user.status === 'blocked' || user.accountPaused || user.depositAllowed === false) {
-      return res.status(403).json({ success: false, message: 'Deposits are restricted on your account by Admin.' });
-    }
-    const order = await reserveDepositOrder({
-      userId,
-      packageId,
-      packageAmount,
-      bonusPercent,
-      extraReward,
-      channelId,
-      selectedTool,
-      cryptoChain
-    });
-    touchUserToolsActivity(userId).catch(() => {});
-    return res.json({
-      success: true,
-      message: `Order #${order.orderId} reserved for ${order.timerMinutes || 15} minutes!`,
-      order
+    return await withUserLock(userId, async () => {
+      const reserveRunner = async () => {
+        const user = await findUserById(userId);
+        if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+        if (user.status === 'blocked' || user.accountPaused || user.depositAllowed === false) {
+          return res.status(403).json({ success: false, message: 'Deposits are restricted on your account by Admin.' });
+        }
+        const order = await reserveDepositOrder({
+          userId,
+          packageId,
+          packageAmount,
+          bonusPercent,
+          extraReward,
+          channelId,
+          selectedTool,
+          cryptoChain
+        });
+        touchUserToolsActivity(userId).catch(() => {});
+        return res.json({
+          success: true,
+          message: `Order #${order.orderId} reserved for ${order.timerMinutes || 15} minutes!`,
+          order
+        });
+      };
+      return packageId ? withUserLock(`pkg:${packageId}`, reserveRunner) : reserveRunner();
     });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
@@ -4907,6 +4914,7 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
   try {
     const { orderId, userId, utr, selectedTool } = req.body;
     if (!assertSelfOrAdmin(req, res, userId)) return;
+    return await withUserLock(userId, async () => {
     const cleanUtr = typeof utr === 'string' ? utr.trim() : '';
     const existingOrders = await getAllDepositOrders();
     const targetOrder = existingOrders.find(o => (o.orderId === orderId || o.id === orderId) && o.userId === userId);
@@ -4952,6 +4960,7 @@ app.post('/api/deposit/submit-order', requireUserAuth, upload.single('receipt'),
     });
 
     return res.json({ success: true, message: 'Deposit submitted successfully! Order is Under Review.', order });
+    });
   } catch (err) {
     return res.status(400).json({ success: false, message: err.message });
   }
