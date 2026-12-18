@@ -3531,11 +3531,12 @@ app.put('/api/admin/settings', async (req, res) => {
     // Normalize support links if provided
     if (body.support && typeof body.support === 'object') {
       const wa = body.support.whatsapp || body.support.whatsappSupport || '';
-      const tg = body.support.telegramChannel || body.support.telegramSupport || '';
+      const tgChannel = body.support.telegramChannel || '';
+      const tgSupport = body.support.telegramSupport || '';
       body.support.whatsapp = wa;
       body.support.whatsappSupport = wa;
-      body.support.telegramChannel = tg;
-      body.support.telegramSupport = tg;
+      body.support.telegramChannel = tgChannel || tgSupport;
+      body.support.telegramSupport = tgSupport || tgChannel;
     }
 
     // Preserve adminCredentialsCustomized flag if general settings are updated

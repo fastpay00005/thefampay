@@ -310,11 +310,11 @@ export const AppProvider = ({ children }) => {
         if (s.support) {
           setSupportLinks(prev => ({
             ...prev,
-            telegramChannel: s.support.telegramChannel ?? s.support.telegramSupport ?? prev.telegramChannel,
+            telegramChannel: s.support.telegramChannel || s.support.telegramSupport || prev.telegramChannel,
             telegramGroup: s.support.telegramGroup ?? prev.telegramGroup,
             whatsapp: s.support.whatsapp ?? s.support.whatsappSupport ?? prev.whatsapp,
             whatsappSupport: s.support.whatsappSupport ?? s.support.whatsapp ?? prev.whatsappSupport,
-            telegramSupport: s.support.telegramSupport ?? s.support.telegramChannel ?? prev.telegramSupport,
+            telegramSupport: s.support.telegramSupport || s.support.telegramChannel || prev.telegramSupport,
             supportEmail: s.support.supportEmail ?? s.support.email ?? prev.supportEmail,
             email: s.support.email ?? s.support.supportEmail ?? prev.email,
             telegramEnabled: s.support.telegramEnabled !== false,
