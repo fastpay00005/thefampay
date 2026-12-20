@@ -306,7 +306,7 @@ export const SettingsPage = () => {
             {supportLinks?.telegramEnabled !== false && (
             <a
               href={(() => {
-                const raw = String(supportLinks?.telegramSupport || supportLinks?.telegramChannel || 'https://t.me/thefampay').trim();
+                const raw = String(supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampay').trim();
                 if (/^https?:\/\//i.test(raw)) return raw;
                 if (/^t\.me\//i.test(raw)) return `https://${raw}`;
                 return `https://t.me/${raw.replace(/^@+/, '')}`;

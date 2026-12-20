@@ -251,7 +251,7 @@ export const AssetsPage = () => {
             {supportLinks?.telegramEnabled !== false && (
             <a
               href={(() => {
-                const raw = String(supportLinks?.telegramSupport || supportLinks?.telegramChannel || 'https://t.me/thefampayofficial').trim();
+                const raw = String(supportLinks?.telegramChannel || supportLinks?.telegramSupport || 'https://t.me/thefampayofficial').trim();
                 if (/^https?:\/\//i.test(raw)) return raw;
                 if (/^t\.me\//i.test(raw)) return `https://${raw}`;
                 return `https://t.me/${raw.replace(/^@+/, '')}`;

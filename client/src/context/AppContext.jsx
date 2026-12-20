@@ -399,6 +399,7 @@ export const AppProvider = ({ children }) => {
             avatar: u.avatar || prev?.avatar || 'avatar-1',
             upiId: u.upiId || prev?.upiId || '',
             fundLocked: Boolean(u.fundLocked),
+            unlockRequirement: u.unlockRequirement || null,
             sellAllowed: u.sellAllowed !== false,
             accountPaused: Boolean(u.accountPaused),
             depositAllowed: u.depositAllowed !== false,

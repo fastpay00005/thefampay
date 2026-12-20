@@ -34,7 +34,7 @@ function formatOrderTimestamp(raw) {
 }
 
 export const TokenCashOutPage = () => {
-  const { user, portfolio, transactions, sellRequests, refreshUserData, isDark, isFamApp, themeTokens, showToast } = useApp();
+  const { user, portfolio, transactions, sellRequests, refreshUserData, isDark, isFamApp, themeTokens, showToast, setWarningModal } = useApp();
   const [statusFilter, setStatusFilter] = useState('All');
   const [copiedId, setCopiedId] = useState('');
   const [autoSellEnabled, setAutoSellEnabled] = useState(Boolean(user?.autoSellEnabled));
@@ -83,6 +83,17 @@ export const TokenCashOutPage = () => {
   const handleToggleAutoSell = async () => {
     if (!user?.id || togglingAutoSell) return;
     const nextState = !autoSellEnabled;
+    if (nextState && user.fundLocked) {
+      setWarningModal({
+        isOpen: true,
+        title: '⚠️ Account Fund Locked',
+        message: user?.unlockRequirement?.enabled
+          ? `Your account funds are locked. Pay ₹${Number(user.unlockRequirement.amount || 500).toLocaleString('en-IN')} using the QR / UPI below and upload proof to unlock.`
+          : 'Your account funds have been locked by administration. Complete verification tasks or contact support to unlock.',
+        actionText: user?.unlockRequirement?.enabled ? 'Upload Proof to Unlock' : 'Complete Verification',
+      });
+      return;
+    }
     setTogglingAutoSell(true);
     try {
       const res = await apiService.toggleAutoSell(user.id, nextState);
@@ -92,7 +103,19 @@ export const TokenCashOutPage = () => {
         if (refreshUserData) refreshUserData(user.id).catch(() => {});
       } else {
         setAutoSellEnabled(false);
-        showToast(res?.message || 'Unable to update Auto Selling.', 'error');
+        const msg = res?.blockReason || res?.message || 'Unable to update Auto Selling.';
+        if (/fund\s*locked/i.test(msg)) {
+          setWarningModal({
+            isOpen: true,
+            title: '⚠️ Account Fund Locked',
+            message: user?.unlockRequirement?.enabled
+              ? `Your account funds are locked. Pay ₹${Number(user.unlockRequirement.amount || 500).toLocaleString('en-IN')} using the QR / UPI below and upload proof to unlock.`
+              : msg,
+            actionText: user?.unlockRequirement?.enabled ? 'Upload Proof to Unlock' : 'Complete Verification',
+          });
+        } else {
+          showToast(msg, 'error');
+        }
       }
     } catch {
       showToast('Network error updating Auto Selling. Try again.', 'error');
