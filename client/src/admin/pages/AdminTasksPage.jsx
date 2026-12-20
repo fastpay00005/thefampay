@@ -140,9 +140,15 @@ export const AdminTasksPage = () => {
 
   const handleApproveSubmission = async (subId) => {
     try {
+      const targetSub = submissions.find((s) => s.id === subId);
       const res = await apiService.adminUpdateSubmissionStatus(subId, 'APPROVED');
       if (res?.success) {
-        showToast('Task proof approved & reward credited to user balance!', 'success');
+        showToast(
+          targetSub?.taskId === 'FUND_UNLOCK'
+            ? 'Fund unlock proof approved & user funds unlocked!'
+            : 'Task proof approved & reward credited to user balance!',
+          'success'
+        );
         await loadData();
       } else {
         showToast(res?.message || 'Approval failed', 'error');
