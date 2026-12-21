@@ -5,6 +5,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { ModalPortal } from '../components/common/ModalPortal';
 import { PartnerAppIcon } from '../components/common/PartnerAppIcons';
 import { RatesBannerCard } from '../components/dashboard/RatesBannerCard';
+import { GoldenBannerWatermark } from '../components/common/BrandIcons';
 import { apiService } from '../services/apiService';
 import { playFamPayChime, playWarningAlertTone } from '../utils/soundEffects';
 import { downloadQrImage } from '../utils/downloadQr';
@@ -1289,64 +1290,64 @@ export const DepositPage = () => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {visiblePackages.map((pkg) => {
                   const commAmt = Number(((pkg.amount * pkg.commissionPercent) / 100).toFixed(2));
                   return (
                     <div
                       key={pkg.id}
-                      className={`p-4 rounded-3xl border flex flex-col justify-between gap-3 transition-all duration-200 relative overflow-hidden shadow-[0_12px_28px_-14px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)] ${cardBg}`}
+                      className="p-3 rounded-2xl border border-[#F5B942]/45 hover:border-[#FFAD00]/75 bg-gradient-to-br from-[#3A2909] via-[#1C1406] to-[#0C0904] text-[#FFFDF7] shadow-[inset_0_1px_0_rgba(255,215,100,0.32),0_10px_24px_rgba(0,0,0,0.6)] flex flex-col justify-between gap-2 transition-all duration-200 relative overflow-hidden min-w-0"
                     >
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-amber-500/[0.05] via-transparent to-emerald-500/[0.04]" />
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
+                      <GoldenBannerWatermark />
+                      <div className="relative z-10 flex items-center justify-between gap-1.5 min-w-0">
+                        <div className="min-w-0">
                           {pkg.mode === 'CRYPTO' && (
-                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 inline-block mb-1.5">
+                            <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 inline-block mb-1">
                               USDT {pkg.cryptoChain}
                             </span>
                           )}
-                          <h3 className="text-2xl font-black tabular-nums">
+                          <h3 className="text-lg font-black tabular-nums text-white drop-shadow-sm truncate leading-tight">
                             {pkg.mode === 'CRYPTO' ? `$${pkg.amount}` : `₹${Number(pkg.amount).toLocaleString('en-IN')}`}
                           </h3>
                         </div>
 
-                        <div className="text-right shrink-0">
-                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 text-[10.5px] font-black inline-block">
+                        <div className="shrink-0 flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 text-[9.5px] font-black whitespace-nowrap">
                             +{pkg.commissionPercent}% Comm
                           </span>
                           {Number(pkg.extraReward || 0) > 0 && (
-                            <span className={`mt-1 block px-2 py-0.5 rounded-full text-[10px] font-black ${themeTokens.accentBadge}`}>
-                              +₹{pkg.extraReward} Extra
+                            <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-black bg-[#FFAD00]/20 text-[#FFD166] border border-[#FFAD00]/40 whitespace-nowrap">
+                              +₹{pkg.extraReward}
                             </span>
                           )}
                         </div>
                       </div>
 
                       {/* Payout Calculation Breakdown */}
-                      <div className={`p-3 rounded-2xl border text-[11px] space-y-1 ${subBox}`}>
-                        <div className="flex justify-between">
-                          <span className={mutedText}>Order Amount</span>
-                          <span className="font-bold tabular-nums">
+                      <div className="relative z-10 px-2.5 py-2 rounded-xl border border-[#F5B942]/25 bg-black/45 backdrop-blur-xs text-[10px] space-y-0.5 text-white">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-amber-100/75 whitespace-nowrap">Order Amount</span>
+                          <span className="font-bold tabular-nums text-white whitespace-nowrap shrink-0">
                             {pkg.mode === 'CRYPTO' ? `$${pkg.amount}` : `₹${Number(pkg.amount).toLocaleString('en-IN')}`}
                           </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className={mutedText}>Commission ({pkg.commissionPercent}%)</span>
-                          <span className={`font-bold tabular-nums ${themeTokens.positiveText}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-amber-100/75 whitespace-nowrap">Commission ({pkg.commissionPercent}%)</span>
+                          <span className="font-bold tabular-nums text-[#4FD6A8] whitespace-nowrap shrink-0">
                             +{pkg.mode === 'CRYPTO' ? `$${commAmt}` : `₹${commAmt.toLocaleString('en-IN')}`}
                           </span>
                         </div>
                         {Number(pkg.extraReward || 0) > 0 && (
-                          <div className="flex justify-between">
-                            <span className={mutedText}>Extra Reward</span>
-                            <span className={`font-bold tabular-nums ${themeTokens.accentText}`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-amber-100/75 whitespace-nowrap">Extra Reward</span>
+                            <span className="font-bold tabular-nums text-[#FFD166] whitespace-nowrap shrink-0">
                               +₹{Number(pkg.extraReward).toLocaleString('en-IN')}
                             </span>
                           </div>
                         )}
-                        <div className={`flex justify-between pt-1.5 border-t font-black text-xs ${themeTokens.divider}`}>
-                          <span>Total You Get</span>
-                          <span className={`tabular-nums ${themeTokens.positiveText}`}>
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#F5B942]/25 font-black text-[10.5px]">
+                          <span className="text-amber-50 whitespace-nowrap">Total You Get</span>
+                          <span className="tabular-nums text-[#4FD6A8] whitespace-nowrap shrink-0">
                             {pkg.mode === 'CRYPTO'
                               ? `$${(Number(pkg.amount) + commAmt).toFixed(2)}`
                               : `₹${(Number(pkg.amount) + commAmt + Number(pkg.extraReward || 0)).toLocaleString('en-IN')}`}
@@ -1358,11 +1359,11 @@ export const DepositPage = () => {
                         type="button"
                         disabled={reserving}
                         onClick={() => handleClickPackage(pkg)}
-                        className={`w-full py-2.5 text-xs font-black tracking-wide flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 ${accentBtn}`}
+                        className={`relative z-10 w-full py-2 text-[11px] font-black tracking-wide flex items-center justify-center gap-1 active:scale-95 disabled:opacity-50 ${accentBtn}`}
                       >
-                        <Zap className="w-3.5 h-3.5" />
+                        <Zap className="w-3 h-3" />
                         <span>BUY</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
+                        <ChevronRight className="w-3 h-3" />
                       </button>
                     </div>
                   );

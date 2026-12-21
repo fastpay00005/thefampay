@@ -239,17 +239,33 @@ export const TeamsPage = () => {
             <button
               type="button"
               onClick={shareViaWhatsApp}
-              className="bg-[#1DA851] hover:bg-[#189446] text-white py-3 px-3 rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-emerald-950/20 transition-all active:scale-95 cursor-pointer"
+              className={`py-3 px-3 rounded-2xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-2.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                isDark || isFamApp
+                  ? 'bg-gradient-to-br from-[#132E1D] to-[#0A1810] hover:brightness-115 text-white border border-[#25D366]/45 shadow-[0_8px_20px_rgba(37,211,102,0.16)]'
+                  : 'bg-[#16A34A] hover:bg-[#15803D] text-white shadow-md shadow-emerald-950/20'
+              }`}
             >
-              <WhatsAppLogo className="w-5 h-5 shrink-0 rounded-full ring-1 ring-white/30" />
+              {isDark || isFamApp ? (
+                <WhatsAppLogo className="w-6 h-6 shrink-0 drop-shadow-[0_2px_6px_rgba(37,211,102,0.45)]" />
+              ) : (
+                <WhatsAppLogo variant="mono" className="w-5 h-5 shrink-0 text-white" />
+              )}
               <span>Share WhatsApp</span>
             </button>
             <button
               type="button"
               onClick={shareViaTelegram}
-              className="bg-[#229ED9] hover:bg-[#1B8BC0] text-white py-3 px-3 rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-md shadow-sky-950/20 transition-all active:scale-95 cursor-pointer"
+              className={`py-3 px-3 rounded-2xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-2.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap ${
+                isDark || isFamApp
+                  ? 'bg-gradient-to-br from-[#0F273A] to-[#081521] hover:brightness-115 text-white border border-[#2AABEE]/45 shadow-[0_8px_20px_rgba(42,171,238,0.16)]'
+                  : 'bg-[#229ED9] hover:bg-[#1B8BC0] text-white shadow-md shadow-sky-950/20'
+              }`}
             >
-              <TelegramLogo className="w-5 h-5 shrink-0 rounded-full ring-1 ring-white/30" />
+              {isDark || isFamApp ? (
+                <TelegramLogo className="w-6 h-6 shrink-0 drop-shadow-[0_2px_6px_rgba(42,171,238,0.45)]" />
+              ) : (
+                <TelegramLogo variant="mono" className="w-5 h-5 shrink-0 text-white" />
+              )}
               <span>Share Telegram</span>
             </button>
           </div>

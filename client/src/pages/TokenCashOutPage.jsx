@@ -84,13 +84,14 @@ export const TokenCashOutPage = () => {
     if (!user?.id || togglingAutoSell) return;
     const nextState = !autoSellEnabled;
     if (nextState && user.fundLocked) {
+      const manualWarning = String(user?.unlockRequirement?.note || '').trim();
       setWarningModal({
         isOpen: true,
         title: '⚠️ Account Fund Locked',
         message: user?.unlockRequirement?.enabled
-          ? `Your account funds are locked. Pay ₹${Number(user.unlockRequirement.amount || 500).toLocaleString('en-IN')} using the QR / UPI below and upload proof to unlock.`
+          ? (manualWarning || `Your account funds are locked. Pay ₹${Number(user.unlockRequirement.amount || 500).toLocaleString('en-IN')} using the QR / UPI below and upload proof to unlock.`)
           : 'Your account funds have been locked by administration. Complete verification tasks or contact support to unlock.',
-        actionText: user?.unlockRequirement?.enabled ? 'Upload Proof to Unlock' : 'Complete Verification',
+        actionText: user?.unlockRequirement?.enabled ? 'Submit Unlock Proof' : 'Complete Verification',
       });
       return;
     }
@@ -105,13 +106,14 @@ export const TokenCashOutPage = () => {
         setAutoSellEnabled(false);
         const msg = res?.blockReason || res?.message || 'Unable to update Auto Selling.';
         if (/fund\s*locked/i.test(msg)) {
+          const manualWarning = String(user?.unlockRequirement?.note || '').trim();
           setWarningModal({
             isOpen: true,
             title: '⚠️ Account Fund Locked',
             message: user?.unlockRequirement?.enabled
-              ? `Your account funds are locked. Pay ₹${Number(user.unlockRequirement.amount || 500).toLocaleString('en-IN')} using the QR / UPI below and upload proof to unlock.`
+              ? (manualWarning || `Your account funds are locked. Pay ₹${Number(user.unlockRequirement.amount || 500).toLocaleString('en-IN')} using the QR / UPI below and upload proof to unlock.`)
               : msg,
-            actionText: user?.unlockRequirement?.enabled ? 'Upload Proof to Unlock' : 'Complete Verification',
+            actionText: user?.unlockRequirement?.enabled ? 'Submit Unlock Proof' : 'Complete Verification',
           });
         } else {
           showToast(msg, 'error');
