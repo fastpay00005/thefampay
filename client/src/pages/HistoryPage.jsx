@@ -107,12 +107,16 @@ export const HistoryPage = ({ mode }) => {
                   : isHoldLabel
                   ? 'Sell Order'
                   : rawLabel;
-              const rawOrderCode = tx.orderId || tx.refNumber || tx.id || '';
+              const isDeposit = tx.type === 'DEPOSIT';
+              const depositUtr = isDeposit ? String(tx.refNumber || tx.utr || '').trim() : '';
+              const rawOrderCode = isDeposit
+                ? (depositUtr || tx.orderId || tx.id || '')
+                : (tx.orderId || tx.refNumber || tx.id || '');
               const cleanOrderCode = String(rawOrderCode).replace(/^HOLD-/i, 'ORD-');
+              const depositCodeLabel = depositUtr ? 'UTR' : 'Order Code';
               const dateTimeStr = tx.createdAt
                 ? new Date(tx.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
                 : '';
-              const isDeposit = tx.type === 'DEPOSIT';
               const { baseAmount, commissionAmount, extraReward, rewardAmount } = isDeposit
                 ? parseDepositBreakdown(tx)
                 : { baseAmount: Number(tx.amountInr ?? tx.amount ?? 0), commissionAmount: 0, extraReward: 0, rewardAmount: 0 };
@@ -162,17 +166,17 @@ export const HistoryPage = ({ mode }) => {
                       {cleanOrderCode && (
                         <div className="flex items-center gap-1.5 pt-0.5">
                           <span className={`text-[10.5px] font-mono truncate ${themeTokens.mutedText}`}>
-                            Order Code: {cleanOrderCode}
+                            {depositCodeLabel}: {cleanOrderCode}
                           </span>
                           <button
                             type="button"
                             onClick={() => {
                               navigator.clipboard.writeText(cleanOrderCode);
                               setCopiedId(tx.id);
-                              showToast?.('Order code copied!', 'info');
+                              showToast?.(`${depositCodeLabel} copied!`, 'info');
                               setTimeout(() => setCopiedId(''), 1500);
                             }}
-                            aria-label="Copy Order Code"
+                            aria-label={`Copy ${depositCodeLabel}`}
                             className="p-0.5 rounded hover:bg-slate-500/20 text-slate-400 hover:text-amber-400 shrink-0"
                           >
                             {copiedId === tx.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}

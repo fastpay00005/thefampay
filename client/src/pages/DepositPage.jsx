@@ -575,7 +575,9 @@ export const DepositPage = () => {
               <div className="space-y-2.5">
                 {depositHistory.map((tx) => {
                   const { baseAmount, commissionAmount, extraReward, rewardAmount } = parseDepositBreakdown(tx);
-                  const orderCode = tx.orderId || tx.refNumber || tx.id;
+                  const utrValue = String(tx.refNumber || tx.utr || '').trim();
+                  const orderCode = utrValue || tx.orderId || tx.id;
+                  const codeLabel = utrValue ? 'UTR' : 'Order Code';
                   const timeStr = tx.createdAt
                     ? new Date(tx.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
                     : '';
@@ -619,13 +621,13 @@ export const DepositPage = () => {
                         )}
                         <div className="flex items-center gap-1.5 pt-0.5">
                           <p className={`text-[10.5px] font-mono truncate ${mutedText}`}>
-                            Order Code: {orderCode}
+                            {codeLabel}: {orderCode}
                           </p>
                           <button
                             type="button"
-                            onClick={() => copyText(orderCode, 'Order Code')}
+                            onClick={() => copyText(orderCode, codeLabel)}
                             className={`p-0.5 rounded shrink-0 ${themeTokens.accentText}`}
-                            aria-label="Copy Order Code"
+                            aria-label={`Copy ${codeLabel}`}
                           >
                             <Copy className="w-3 h-3" />
                           </button>
@@ -678,6 +680,17 @@ export const DepositPage = () => {
                     {copiedField === 'Order ID' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                     <span>Copy</span>
                   </button>
+                  {activeOrder.utr && (
+                    <button
+                      type="button"
+                      onClick={() => copyText(activeOrder.utr, 'UTR')}
+                      className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[10px] font-mono font-bold inline-flex items-center gap-1 active:scale-95"
+                      title="Copy UTR"
+                    >
+                      <span>UTR: {activeOrder.utr}</span>
+                      {copiedField === 'UTR' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  )}
                 </div>
                 <h2 className="text-2xl font-black mt-1 tabular-nums">
                   {activeOrder.channelDetails?.type === 'CRYPTO'

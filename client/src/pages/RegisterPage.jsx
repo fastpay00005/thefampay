@@ -91,7 +91,10 @@ export const RegisterPage = () => {
   }, [formData.referralCode]);
 
   const handleChange = (e) => {
-    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    const rawValue = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    const value = e.target.name === 'mobile'
+      ? String(rawValue).replace(/\D/g, '').slice(0, 10)
+      : rawValue;
     setFormData({ ...formData, [e.target.name]: value });
   };
 
@@ -99,6 +102,10 @@ export const RegisterPage = () => {
     e.preventDefault();
     if (!formData.agreeTerms) {
       showToast('Please agree to the Terms & Conditions to proceed', 'error');
+      return;
+    }
+    if (!/^\d{10}$/.test(String(formData.mobile || ''))) {
+      showToast('Please enter a valid 10-digit mobile number', 'error');
       return;
     }
     if (formData.password !== formData.confirmPassword) {
@@ -325,7 +332,10 @@ export const RegisterPage = () => {
                   type="tel"
                   required
                   name="mobile"
-                  placeholder="+91 98765 43210"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="\d{10}"
+                  placeholder="Enter 10-digit mobile number"
                   value={formData.mobile}
                   onChange={handleChange}
                   className={`w-full border rounded-2xl pl-10 pr-4 py-2.5 text-xs font-semibold shadow-xs focus:outline-none focus:ring-2 focus:border-transparent transition-all ${

@@ -876,6 +876,10 @@ app.post('/api/auth/register', authRateLimiter, async (req, res) => {
   if (!fullName || !email || !password || !mobile) {
     return res.status(400).json({ success: false, message: 'All required fields must be filled' });
   }
+  const cleanMobileDigits = String(mobile || '').replace(/\D/g, '');
+  if (!/^\d{10}$/.test(cleanMobileDigits)) {
+    return res.status(400).json({ success: false, message: 'Mobile number must be exactly 10 digits' });
+  }
   if (String(password).length < 6) {
     return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
   }

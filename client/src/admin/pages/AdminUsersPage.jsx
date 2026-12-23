@@ -1439,6 +1439,21 @@ export const AdminUsersPage = () => {
                       {currentUserObj.sellingActive ? 'Selling ON' : 'Selling OFF'} • {currentUserObj.fundLocked ? 'Locked' : 'Unlocked'}
                     </span>
                   </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold uppercase block">Registered / Joined</span>
+                    <span className="font-bold">
+                      {currentUserObj.createdAt
+                        ? new Date(currentUserObj.createdAt).toLocaleString('en-IN', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true,
+                          })
+                        : 'N/A'}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Quick Admin Actions */}

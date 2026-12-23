@@ -131,19 +131,26 @@ export const SettingsPage = () => {
                 )}
               </div>
               {(user?.uid || user?.id) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const uidVal = user?.uid || user?.id;
-                    if (!uidVal) return;
-                    navigator.clipboard.writeText(uidVal);
-                    showToast('UID copied!', 'info');
-                  }}
-                  className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/30 border border-amber-400/25 text-[10px] font-mono font-bold text-amber-200"
-                >
-                  <span>UID: {user?.uid || user?.id}</span>
-                  <Copy className="w-2.5 h-2.5" />
-                </button>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const uidVal = user?.uid || user?.id;
+                      if (!uidVal) return;
+                      navigator.clipboard.writeText(uidVal);
+                      showToast('UID copied!', 'info');
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/30 border border-amber-400/25 text-[10px] font-mono font-bold text-amber-200"
+                  >
+                    <span>UID: {user?.uid || user?.id}</span>
+                    <Copy className="w-2.5 h-2.5" />
+                  </button>
+                  {user?.createdAt && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-black/25 border border-white/10 text-[10px] font-semibold text-amber-100/80">
+                      Joined: {new Date(user.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           </div>
