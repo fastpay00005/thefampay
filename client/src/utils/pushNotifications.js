@@ -39,7 +39,7 @@ export async function subscribeToWebPush({ role = 'ADMIN', userId = '', requestP
       return { success: false, reason: 'missing_vapid' };
     }
 
-    await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
     const registration = await navigator.serviceWorker.ready;
     const expectedKey = urlBase64ToUint8Array(keyRes.publicKey);
     let subscription = await registration.pushManager.getSubscription();

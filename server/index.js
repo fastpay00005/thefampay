@@ -793,12 +793,20 @@ app.post('/api/auth/send-otp', authRateLimiter, async (req, res) => {
     }
   }
 
+  const cleanEmail = email.trim().toLowerCase();
+  const prevOtp = otpStore.get(cleanEmail);
+  if (prevOtp && prevOtp.type === type && Date.now() - (prevOtp.sentAt || 0) < 10000) {
+    return res.status(429).json({
+      success: false,
+      message: 'Please wait a few seconds before requesting another OTP.'
+    });
+  }
+
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
   const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
-  const cleanEmail = email.trim().toLowerCase();
   const otpToken = signOtpToken(cleanEmail, otp, expiresAt, type);
 
-  otpStore.set(cleanEmail, { otp, expiresAt, type });
+  otpStore.set(cleanEmail, { otp, expiresAt, type, sentAt: Date.now() });
 
   const brevoResult = await sendBrevoEmail({
     toEmail: email,
@@ -2975,7 +2983,10 @@ app.delete('/api/admin/sub-admins/:id', requireFullAdmin, async (req, res) => {
 // ==========================================
 // ACTIVE SELL USERS & REWARDS MANAGEMENT (PDF §3.4, §3.20)
 // ==========================================
-app.get('/api/admin/sell/users', requireFullAdmin, async (req, res) => {
+app.get('/api/admin/sell/users', requireAdminAuth, async (req, res) => {
+  if (!isFullAdmin(req.authUser) && !(Array.isArray(req.authUser?.permissions) && req.authUser.permissions.includes('SELL_ACCESS'))) {
+    return res.status(403).json({ success: false, message: 'Restricted: Sell Access permission required.' });
+  }
   const [users, allUpis] = await Promise.all([getAllUsers(), getAllUpiAccounts()]);
   const normalUsers = users.filter(u => !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(u.role));
   const enriched = normalUsers.map(u => {
@@ -3008,7 +3019,10 @@ app.get('/api/admin/sell/users', requireFullAdmin, async (req, res) => {
   return res.json({ success: true, users: enriched });
 });
 
-app.post('/api/admin/sell/users/:id/disable', requireFullAdmin, async (req, res) => {
+app.post('/api/admin/sell/users/:id/disable', requireAdminAuth, async (req, res) => {
+  if (!isFullAdmin(req.authUser) && !(Array.isArray(req.authUser?.permissions) && req.authUser.permissions.includes('SELL_ACCESS'))) {
+    return res.status(403).json({ success: false, message: 'Restricted: Sell Access permission required.' });
+  }
   const updated = await updateUserRecord(req.params.id, { sellAllowed: false, autoSellEnabled: false, autoSellUpdatedAt: new Date().toISOString() });
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
   await addNotification({
@@ -3020,7 +3034,10 @@ app.post('/api/admin/sell/users/:id/disable', requireFullAdmin, async (req, res)
   return res.json({ success: true, message: 'User sell access disabled!', user: sanitizeUser(updated) });
 });
 
-app.post('/api/admin/sell/users/:id/allow', requireFullAdmin, async (req, res) => {
+app.post('/api/admin/sell/users/:id/allow', requireAdminAuth, async (req, res) => {
+  if (!isFullAdmin(req.authUser) && !(Array.isArray(req.authUser?.permissions) && req.authUser.permissions.includes('SELL_ACCESS'))) {
+    return res.status(403).json({ success: false, message: 'Restricted: Sell Access permission required.' });
+  }
   const updated = await updateUserRecord(req.params.id, { sellAllowed: true });
   if (!updated) return res.status(404).json({ success: false, message: 'User not found' });
   await addNotification({
@@ -3604,6 +3621,114 @@ app.put('/api/admin/users/:id/balance', async (req, res) => {
     message: creditedInr > 0 ? `Gift of ₹${creditedInr.toLocaleString('en-IN')} added and notification sent!` : 'User balance adjusted successfully!',
     user: sanitizeUser(updated)
   });
+});
+
+// Admin: Direct Fund Transfer / Adjustment with Explicit Transaction Type & Status
+app.post('/api/admin/users/:id/fund-adjust', async (req, res) => {
+  try {
+    const {
+      direction = 'CREDIT',
+      currency = 'INR',
+      amount,
+      txType = 'TRANSFER',
+      txStatus = 'COMPLETED',
+      note = '',
+    } = req.body || {};
+
+    const numAmount = Number(amount);
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, message: 'Enter a valid positive amount.' });
+    }
+
+    const cleanDir = String(direction).toUpperCase() === 'DEBIT' ? 'DEBIT' : 'CREDIT';
+    const cleanCurrency = String(currency).toUpperCase() === 'USDT' ? 'USDT' : 'INR';
+    const allowedTypes = ['TRANSFER', 'DEPOSIT', 'ADJUSTMENT', 'REWARD', 'WITHDRAWAL'];
+    const cleanType = allowedTypes.includes(String(txType).toUpperCase()) ? String(txType).toUpperCase() : 'TRANSFER';
+    const allowedStatuses = ['COMPLETED', 'FAILED', 'PENDING'];
+    const cleanStatus = allowedStatuses.includes(String(txStatus).toUpperCase()) ? String(txStatus).toUpperCase() : 'COMPLETED';
+
+    const user = await findUserById(req.params.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const field = cleanCurrency === 'USDT' ? 'usdtBalance' : 'inrBalance';
+    const currentBal = Number(user[field] || 0);
+    let updatedUser = user;
+
+    if (cleanStatus === 'COMPLETED') {
+      if (cleanDir === 'DEBIT' && currentBal < numAmount) {
+        return res.status(400).json({
+          success: false,
+          message: `Insufficient ${cleanCurrency} balance (current: ${currentBal}).`,
+        });
+      }
+      const nextBal = cleanDir === 'DEBIT'
+        ? Number((currentBal - numAmount).toFixed(2))
+        : Number((currentBal + numAmount).toFixed(2));
+      updatedUser = await updateUserRecord(user.id, { [field]: nextBal });
+    }
+
+    const typeLabelMap = {
+      TRANSFER: cleanDir === 'DEBIT' ? 'Fund Transfer (Debit)' : 'Fund Transfer',
+      DEPOSIT: 'Deposit',
+      ADJUSTMENT: cleanDir === 'DEBIT' ? 'Fund Adjustment (Debit)' : 'Fund Adjustment',
+      REWARD: 'Bonus / Reward',
+      WITHDRAWAL: 'Withdrawal',
+    };
+    const prefixMap = {
+      TRANSFER: 'TRF',
+      DEPOSIT: 'DEP',
+      ADJUSTMENT: 'ADJ',
+      REWARD: 'REW',
+      WITHDRAWAL: 'WDR',
+    };
+    const refNumber = `${prefixMap[cleanType] || 'TXN'}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const cleanNote = String(note || '').trim();
+    const channelLabel = cleanNote
+      ? `${typeLabelMap[cleanType]} • ${cleanNote}`
+      : typeLabelMap[cleanType];
+
+    const tx = await addTransaction({
+      userId: user.id,
+      userName: user.fullName || user.uid || user.id,
+      userEmail: user.email || '',
+      type: cleanType,
+      amount: numAmount,
+      currency: cleanCurrency,
+      method: cleanDir === 'DEBIT' ? 'ADMIN_DEBIT' : 'ADMIN_CREDIT',
+      status: cleanStatus,
+      refNumber,
+      channelLabel,
+      adminNotes: cleanNote || `${typeLabelMap[cleanType]} (${cleanStatus}) by Admin`,
+    });
+
+    const formattedAmt = cleanCurrency === 'USDT'
+      ? `$${numAmount} USDT`
+      : `₹${numAmount.toLocaleString('en-IN')}`;
+    const statusText = cleanStatus === 'COMPLETED' ? 'Success' : cleanStatus === 'FAILED' ? 'Failed' : 'Pending';
+    await addNotification({
+      targetType: 'SPECIFIC',
+      targetUserId: user.id,
+      title: `${typeLabelMap[cleanType]} • ${statusText}`,
+      message: `${typeLabelMap[cleanType]} of ${formattedAmt} (${statusText})${cleanNote ? ` — ${cleanNote}` : ''}. Ref: ${refNumber}`,
+    });
+
+    logAdminAction(
+      req,
+      'FUND_ADJUST',
+      user.id,
+      user.fullName || user.uid || user.id,
+      `${cleanDir} ${formattedAmt} as ${cleanType} (${cleanStatus})${cleanNote ? ` • ${cleanNote}` : ''}`
+    );
+
+    return res.json({
+      success: true,
+      message: `${typeLabelMap[cleanType]} (${formattedAmt} • ${statusText}) recorded!`,
+      user: sanitizeUser(updatedUser),
+      transaction: tx,
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message || 'Failed to adjust funds' });
+  }
 });
 
 // Admin: Block / Unblock User
@@ -5295,20 +5420,29 @@ app.post('/api/push/unsubscribe', async (req, res) => {
   }
 });
 
-app.post('/api/push/test', requireUserAuth, async (req, res) => {
+app.post('/api/push/test', async (req, res) => {
   try {
-    const role = String(req.body?.role || req.authUser?.role || 'USER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'USER';
-    if (role === 'ADMIN' && !['ADMIN', 'SUPER_ADMIN', 'SUB_ADMIN'].includes(req.authUser?.role)) {
-      return res.status(403).json({ success: false, message: 'Admin access required' });
+    const requestedRole = String(req.body?.role || '').toUpperCase();
+    if (requestedRole === 'ADMIN') {
+      return requireAdminAuth(req, res, async () => {
+        const result = await dispatchWebPushToRole('ADMIN', {
+          title: 'The FamPay — Test Alert',
+          body: 'Background lockscreen notifications are active and working.',
+          url: '/admin/notifications',
+          tag: `test-${Date.now()}`
+        });
+        return res.json({ success: true, sent: result?.sent || 0 });
+      });
     }
-    const targetUserId = role === 'USER' ? req.authUser?.id : null;
-    const result = await dispatchWebPushToRole(role, {
-      title: 'The FamPay — Test Alert',
-      body: 'Background lockscreen notifications are active and working.',
-      url: role === 'ADMIN' ? '/admin/notifications' : '/notifications',
-      tag: `test-${Date.now()}`
-    }, targetUserId);
-    return res.json({ success: true, sent: result?.sent || 0 });
+    return requireUserAuth(req, res, async () => {
+      const result = await dispatchWebPushToRole('USER', {
+        title: 'The FamPay — Test Alert',
+        body: 'Background lockscreen notifications are active and working.',
+        url: '/notifications',
+        tag: `test-${Date.now()}`
+      }, req.authUser?.id || null);
+      return res.json({ success: true, sent: result?.sent || 0 });
+    });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }

@@ -181,7 +181,7 @@ export const DepositPage = () => {
       } finally {
         depositInFlight = false;
       }
-    }, 1000);
+    }, 4000);
 
     const handleFocus = () => loadDepositData(true);
     const handleVisibility = () => {

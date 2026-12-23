@@ -115,7 +115,8 @@ export const RecentTransactions = () => {
           </div>
         ) : (
           transactions.slice(0, 5).map((txn) => {
-            const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(txn.type);
+            const isDebitMethod = String(txn.method || '').toUpperCase() === 'ADMIN_DEBIT';
+            const isCredit = !isDebitMethod && ['DEPOSIT', 'TRANSFER', 'ADJUSTMENT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(txn.type);
             const rawLabel = String(txn.channelLabel || txn.title || txn.type || '').trim();
             const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(txn.method || '').toUpperCase() === 'HOLD';
             const cleanTitle =
@@ -124,13 +125,15 @@ export const RecentTransactions = () => {
                 : isHoldLabel
                 ? 'Sell Order'
                 : rawLabel;
-            const rawCode = txn.orderId || txn.refNumber || '';
+            const isDeposit = txn.type === 'DEPOSIT';
+            const depositUtr = isDeposit ? String(txn.refNumber || txn.utr || '').trim() : '';
+            const rawCode = isDeposit ? (depositUtr || txn.orderId || '') : (txn.orderId || txn.refNumber || '');
             const cleanCode = rawCode ? String(rawCode).replace(/^HOLD-/i, 'ORD-') : '';
+            const codeLabel = isDeposit && depositUtr ? 'UTR' : 'Order Code';
             const cleanMethod = String(txn.method || '').toUpperCase() === 'HOLD' ? 'Sell' : (txn.method || 'System');
             const dateStr = txn.createdAt
               ? new Date(txn.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
               : txn.timestamp;
-            const isDeposit = txn.type === 'DEPOSIT';
             const { baseAmount, rewardAmount } = isDeposit
               ? parseDepositBreakdown(txn)
               : { baseAmount: Number(txn.amountInr || txn.amount || 0), rewardAmount: 0 };
@@ -158,7 +161,7 @@ export const RecentTransactions = () => {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className={`text-[10.5px] font-medium truncate ${isFamApp ? 'text-[#8E8E93]' : 'text-slate-400'}`}>
-                        {cleanCode ? `Order Code: ${cleanCode} • ` : ''}{dateStr}{!cleanCode ? ` • ${cleanMethod}` : ''}
+                        {cleanCode ? `${codeLabel}: ${cleanCode} • ` : ''}{dateStr}{!cleanCode ? ` • ${cleanMethod}` : ''}
                       </span>
                       {cleanCode && (
                         <button

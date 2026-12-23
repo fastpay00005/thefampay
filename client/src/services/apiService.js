@@ -5,7 +5,8 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL
 
 async function safeFetchJson(url, options = {}) {
   try {
-    const isAdminUrl = String(url).includes('/api/admin/') || String(url).includes('/admin/');
+    const isAdminPush = String(url).includes('/api/push/') && typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
+    const isAdminUrl = String(url).includes('/api/admin/') || String(url).includes('/admin/') || isAdminPush;
     const adminToken = localStorage.getItem('fampay_admin_token') || '';
     const userToken = localStorage.getItem('fampay_token') || '';
 
@@ -306,6 +307,14 @@ export const apiService = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(balances),
+    });
+  },
+
+  async adminFundAdjust(userId, payload) {
+    return await safeFetchJson(`${BASE_URL}/admin/users/${userId}/fund-adjust`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     });
   },
 

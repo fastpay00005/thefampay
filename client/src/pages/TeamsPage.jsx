@@ -63,7 +63,7 @@ export const TeamsPage = () => {
       } finally {
         refInFlight = false;
       }
-    }, 1000);
+    }, 8000);
     const onFocus = () => fetchReferralDownline();
     window.addEventListener('focus', onFocus);
     return () => {

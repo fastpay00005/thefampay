@@ -87,15 +87,36 @@ export const AdminLayout = ({ children }) => {
   useEffect(() => {
     loadAdminData();
     fetchAdminNotifs(true);
-    if (isWebPushSupported() && Notification.permission === 'granted' && localStorage.getItem('fampay_admin_bg_push_enabled') !== '0') {
-      subscribeToWebPush({ role: 'ADMIN', requestPermission: false }).then((r) => {
-        if (r?.success) {
-          localStorage.setItem('fampay_admin_bg_push_enabled', '1');
-          setBgPushEnabled(true);
-        }
-      });
-    }
+
+    const syncAdminBgPush = () => {
+      if (!isWebPushSupported()) return;
+      let adminId = '';
+      try {
+        adminId = JSON.parse(localStorage.getItem('fampay_admin_user') || '{}')?.id || '';
+      } catch {}
+      if (Notification.permission === 'granted' && localStorage.getItem('fampay_admin_bg_push_enabled') !== '0') {
+        subscribeToWebPush({
+          role: 'ADMIN',
+          userId: adminId,
+          requestPermission: false
+        }).then((r) => {
+          if (r?.success) {
+            localStorage.setItem('fampay_admin_bg_push_enabled', '1');
+            setBgPushEnabled(true);
+          }
+        }).catch(() => {});
+      }
+    };
+
+    syncAdminBgPush();
     const timer = setInterval(() => fetchAdminNotifs(false), 8000);
+    const pushSyncTimer = setInterval(syncAdminBgPush, 5 * 60 * 1000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        fetchAdminNotifs(false);
+        syncAdminBgPush();
+      }
+    };
     const handleSync = (e) => {
       if (e?.detail && Array.isArray(e.detail.notifications)) {
         setAdminNotifs(e.detail.notifications);
@@ -104,9 +125,12 @@ export const AdminLayout = ({ children }) => {
         fetchAdminNotifs(false);
       }
     };
+    document.addEventListener('visibilitychange', onVis);
     window.addEventListener('fampay:admin-notifs-updated', handleSync);
     return () => {
       clearInterval(timer);
+      clearInterval(pushSyncTimer);
+      document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('fampay:admin-notifs-updated', handleSync);
     };
   }, [loadAdminData]);
@@ -170,15 +194,22 @@ export const AdminLayout = ({ children }) => {
     setTestingBgPush(true);
     try {
       const r = await apiService.testPush({ role: 'ADMIN' });
-      if (r?.sent > 0) {
+      if (r?.success && r?.sent > 0) {
         showToast?.(`Test alert sent to ${r.sent} device(s)!`, 'success');
+      } else if (r?.success === false && r?.message) {
+        showToast?.(r.message, 'error');
       } else {
-        await subscribeToWebPush({ role: 'ADMIN', requestPermission: false });
+        const subRes = await subscribeToWebPush({ role: 'ADMIN', requestPermission: true });
+        if (!subRes?.success) {
+          showToast?.(`Push subscription failed (${subRes?.reason || 'permission denied'}).`, 'error');
+          return;
+        }
         const retry = await apiService.testPush({ role: 'ADMIN' });
-        showToast?.(
-          retry?.sent > 0 ? `Test alert sent to ${retry.sent} device(s)!` : 'Push synced — check device notification settings.',
-          retry?.sent > 0 ? 'success' : 'info'
-        );
+        if (retry?.success && retry?.sent > 0) {
+          showToast?.(`Test alert sent to ${retry.sent} device(s)!`, 'success');
+        } else {
+          showToast?.(retry?.message || 'Push synced, but no active endpoint received it. Check browser notification settings.', 'info');
+        }
       }
     } catch {
       showToast?.('Failed to send test push alert.', 'error');
@@ -441,8 +472,8 @@ export const AdminLayout = ({ children }) => {
       title: 'OVERVIEW',
       items: [
         { to: '/admin', icon: LayoutDashboard, iconTone: 'text-indigo-500 bg-indigo-500/12', label: 'Dashboard', isActive: isNavActive('/admin'), show: true },
-        { to: '/admin/transactions', icon: ReceiptText, iconTone: 'text-sky-500 bg-sky-500/12', label: 'Transactions', isActive: isNavActive('/admin/transactions'), show: hasPerm('FULL') },
-        { to: hasPerm('DEPOSIT') ? '/admin/users' : '/admin/sell-users', icon: Users, iconTone: 'text-blue-500 bg-blue-500/12', label: 'Users & Access', badge: realUsersCount > 0 ? realUsersCount : null, isActive: isNavActive(['/admin/users', '/admin/sell-users', '/admin/sub-admins']), show: hasPerm('DEPOSIT') || hasPerm('FULL') },
+        { to: '/admin/transactions', icon: ReceiptText, iconTone: 'text-sky-500 bg-sky-500/12', label: 'Transactions', isActive: isNavActive('/admin/transactions'), show: hasPerm('TRANSACTIONS') || hasPerm('FINANCE') },
+        { to: (hasPerm('USERS') || hasPerm('DEPOSIT')) ? '/admin/users' : '/admin/sell-users', icon: Users, iconTone: 'text-blue-500 bg-blue-500/12', label: 'Users & Access', badge: realUsersCount > 0 ? realUsersCount : null, isActive: isNavActive(['/admin/users', '/admin/sell-users', '/admin/sub-admins']), show: hasPerm('USERS') || hasPerm('DEPOSIT') || hasPerm('SELL_ACCESS') },
       ].filter(i => i.show)
     },
     {
@@ -473,17 +504,17 @@ export const AdminLayout = ({ children }) => {
     {
       title: 'TOOLS & CHANNELS',
       items: [
-        { to: '/admin/upi-review', icon: WalletCards, iconTone: 'text-cyan-500 bg-cyan-500/12', label: 'UPI & Tools', isActive: isNavActive('/admin/upi-review'), show: hasPerm('WITHDRAWAL') },
-        { to: '/admin/channels', icon: Landmark, iconTone: 'text-blue-500 bg-blue-500/12', label: 'Payment Channels', isActive: isNavActive('/admin/channels'), show: hasPerm('FULL') },
-        { to: '/admin/tasks', icon: ClipboardCheck, iconTone: 'text-teal-500 bg-teal-500/12', label: 'Tasks', isActive: isNavActive('/admin/tasks'), show: hasPerm('DEPOSIT') },
+        { to: '/admin/upi-review', icon: WalletCards, iconTone: 'text-cyan-500 bg-cyan-500/12', label: 'UPI & Tools', isActive: isNavActive('/admin/upi-review'), show: hasPerm('UPI_TOOLS') || hasPerm('WITHDRAWAL') },
+        { to: '/admin/channels', icon: Landmark, iconTone: 'text-blue-500 bg-blue-500/12', label: 'Payment Channels', isActive: isNavActive('/admin/channels'), show: hasPerm('CHANNELS') },
+        { to: '/admin/tasks', icon: ClipboardCheck, iconTone: 'text-teal-500 bg-teal-500/12', label: 'Tasks', isActive: isNavActive('/admin/tasks'), show: hasPerm('TASKS') || hasPerm('DEPOSIT') },
       ].filter(i => i.show)
     },
     {
       title: 'SYSTEM',
       items: [
-        { to: '/admin/rewards', icon: Gift, iconTone: 'text-pink-500 bg-pink-500/12', label: 'Rewards & Spin', isActive: isNavActive(['/admin/rewards', '/admin/daily-rewards', '/admin/spin']), show: true },
-        { to: '/admin/notifications', icon: Bell, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Alerts & Marketing', badge: unreadNotifCount > 0 ? unreadNotifCount : null, badgeColor: 'bg-rose-500 text-white animate-pulse', isActive: isNavActive(['/admin/notifications', '/admin/broadcast', '/admin/banners']), show: true },
-        { to: '/admin/settings', icon: SlidersHorizontal, iconTone: 'text-slate-400 bg-slate-500/12', label: 'Settings & Security', isActive: isNavActive(['/admin/settings', '/admin/maintenance', '/admin/security']), show: hasPerm('FULL') },
+        { to: '/admin/rewards', icon: Gift, iconTone: 'text-pink-500 bg-pink-500/12', label: 'Rewards & Spin', isActive: isNavActive(['/admin/rewards', '/admin/daily-rewards', '/admin/spin']), show: hasPerm('REWARDS') },
+        { to: '/admin/notifications', icon: Bell, iconTone: 'text-amber-500 bg-amber-500/12', label: 'Alerts & Marketing', badge: unreadNotifCount > 0 ? unreadNotifCount : null, badgeColor: 'bg-rose-500 text-white animate-pulse', isActive: isNavActive(['/admin/notifications', '/admin/broadcast', '/admin/banners']), show: hasPerm('SUPPORT') || hasPerm('MARKETING') || hasPerm('DEPOSIT') || hasPerm('WITHDRAWAL') },
+        { to: '/admin/settings', icon: SlidersHorizontal, iconTone: 'text-slate-400 bg-slate-500/12', label: 'Settings & Security', isActive: isNavActive(['/admin/settings', '/admin/maintenance', '/admin/security']), show: hasPerm('SETTINGS') },
       ].filter(i => i.show)
     }
   ].filter(s => s.items.length > 0);

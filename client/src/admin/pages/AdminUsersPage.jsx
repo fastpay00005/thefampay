@@ -7,7 +7,7 @@ import {
   Users, Lock, Unlock, RefreshCw, Search, Edit3, 
   ShieldOff, ShieldCheck, Check, Play, Pause, ArrowDownLeft,
   ArrowUpRight, AlertTriangle, X, Phone, Mail, KeyRound, UserCheck, Ban, Gift,
-  ShoppingCart, Shield, Clock
+  ShoppingCart, Shield, Clock, ArrowLeftRight
 } from 'lucide-react';
 
 export const AdminUsersPage = () => {
@@ -24,6 +24,7 @@ export const AdminUsersPage = () => {
     adminToggleAccountPaused,
     adminUpdateUserStatus,
     adminAdjustBalance,
+    adminFundAdjust,
     showToast 
   } = useApp();
 
@@ -38,7 +39,14 @@ export const AdminUsersPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [editingUser, setEditingUser] = useState(null);
-  const [modalTab, setModalTab] = useState('GIFT'); // 'GIFT' or 'DIRECT'
+  const [modalTab, setModalTab] = useState('ADJUST'); // 'ADJUST' | 'GIFT' | 'DIRECT'
+  const [adjustDirection, setAdjustDirection] = useState('CREDIT');
+  const [adjustCurrency, setAdjustCurrency] = useState('INR');
+  const [adjustType, setAdjustType] = useState('TRANSFER');
+  const [adjustStatus, setAdjustStatus] = useState('COMPLETED');
+  const [adjustAmount, setAdjustAmount] = useState('500');
+  const [adjustNote, setAdjustNote] = useState('');
+  const [savingAdjust, setSavingAdjust] = useState(false);
   const [editInr, setEditInr] = useState('');
   const [editUsdt, setEditUsdt] = useState('');
   const [editFullName, setEditFullName] = useState('');
@@ -271,6 +279,33 @@ export const AdminUsersPage = () => {
     });
     if (success) {
       setEditingUser(null);
+    }
+  };
+
+  const handleFundAdjustSubmit = async (e) => {
+    e.preventDefault();
+    if (!editingUser || savingAdjust) return;
+    const numAmt = Number(adjustAmount);
+    if (!numAmt || numAmt <= 0) {
+      showToast('Please enter a valid positive amount', 'error');
+      return;
+    }
+    setSavingAdjust(true);
+    try {
+      const ok = await adminFundAdjust(editingUser.id, {
+        direction: adjustDirection,
+        currency: adjustCurrency,
+        amount: numAmt,
+        txType: adjustType,
+        txStatus: adjustStatus,
+        note: adjustNote.trim(),
+      });
+      if (ok) {
+        setAdjustNote('');
+        setEditingUser(null);
+      }
+    } finally {
+      setSavingAdjust(false);
     }
   };
 
@@ -954,34 +989,181 @@ export const AdminUsersPage = () => {
             </div>
 
             {/* Mode Switch Tabs */}
-            <div className={`grid grid-cols-2 p-1 rounded-xl border text-xs font-black ${
+            <div className={`grid grid-cols-3 p-1 rounded-xl border text-[11px] font-black gap-1 ${
               isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-slate-100 border-slate-200'
             }`}>
               <button
                 type="button"
+                onClick={() => setModalTab('ADJUST')}
+                className={`py-2 px-1.5 rounded-lg transition-all flex items-center justify-center gap-1 active:scale-95 ${
+                  modalTab === 'ADJUST'
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20 font-black'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Transfer / Adjust</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setModalTab('GIFT')}
-                className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
+                className={`py-2 px-1.5 rounded-lg transition-all flex items-center justify-center gap-1 active:scale-95 ${
                   modalTab === 'GIFT'
                     ? 'bg-amber-500 text-white shadow-md shadow-amber-500/20 font-black'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Gift className="w-3.5 h-3.5" />
-                <span>Add Gift / Bonus</span>
+                <Gift className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Gift / Bonus</span>
               </button>
               <button
                 type="button"
                 onClick={() => setModalTab('DIRECT')}
-                className={`py-2 rounded-lg transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
+                className={`py-2 px-1.5 rounded-lg transition-all flex items-center justify-center gap-1 active:scale-95 ${
                   modalTab === 'DIRECT'
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20 font-black'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Direct Edit</span>
+                <Edit3 className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Direct Edit</span>
               </button>
             </div>
+
+            {/* TAB 0: FUND TRANSFER / ADJUSTMENT */}
+            {modalTab === 'ADJUST' && (
+              <form onSubmit={handleFundAdjustSubmit} className="space-y-3">
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setAdjustDirection('CREDIT')}
+                    className={`py-2 rounded-xl border font-black transition-all ${
+                      adjustDirection === 'CREDIT'
+                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
+                        : isDark ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    + Credit (Add Funds)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAdjustDirection('DEBIT')}
+                    className={`py-2 rounded-xl border font-black transition-all ${
+                      adjustDirection === 'DEBIT'
+                        ? 'bg-rose-500/15 border-rose-500 text-rose-400'
+                        : isDark ? 'bg-slate-900 border-slate-700 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    - Debit (Deduct Funds)
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 block mb-1">Currency</label>
+                    <select
+                      value={adjustCurrency}
+                      onChange={(e) => setAdjustCurrency(e.target.value)}
+                      className={`w-full px-2.5 py-2 rounded-xl border font-bold outline-none ${
+                        isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    >
+                      <option value="INR">INR (₹)</option>
+                      <option value="USDT">USDT ($)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 block mb-1">User Sees Type</label>
+                    <select
+                      value={adjustType}
+                      onChange={(e) => setAdjustType(e.target.value)}
+                      className={`w-full px-2.5 py-2 rounded-xl border font-bold outline-none ${
+                        isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    >
+                      <option value="TRANSFER">Transfer</option>
+                      <option value="DEPOSIT">Deposit</option>
+                      <option value="ADJUSTMENT">Adjustment</option>
+                      <option value="REWARD">Bonus / Reward</option>
+                      <option value="WITHDRAWAL">Withdrawal</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 block mb-1">Tx Status</label>
+                    <select
+                      value={adjustStatus}
+                      onChange={(e) => setAdjustStatus(e.target.value)}
+                      className={`w-full px-2.5 py-2 rounded-xl border font-bold outline-none ${
+                        isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    >
+                      <option value="COMPLETED">Success</option>
+                      <option value="FAILED">Failed</option>
+                      <option value="PENDING">Pending</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-extrabold block mb-1">
+                    Amount ({adjustCurrency === 'USDT' ? '$' : '₹'})
+                  </label>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="any"
+                    required
+                    value={adjustAmount}
+                    onChange={(e) => setAdjustAmount(e.target.value)}
+                    placeholder="Enter amount..."
+                    className={`w-full px-3 py-2.5 rounded-xl border text-sm font-black outline-none ${
+                      isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-extrabold block mb-1">
+                    Note / Reason for User (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={adjustNote}
+                    onChange={(e) => setAdjustNote(e.target.value)}
+                    placeholder="e.g. Direct bank transfer / Balance adjustment"
+                    className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold outline-none ${
+                      isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  />
+                </div>
+
+                <div className={`p-2.5 rounded-xl border text-[10.5px] space-y-1 ${
+                  isDark ? 'bg-slate-900/70 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}>
+                  <div className="flex justify-between font-black">
+                    <span>Balance After Action:</span>
+                    <span className={adjustStatus === 'COMPLETED' ? 'text-emerald-500' : 'text-amber-500'}>
+                      {adjustStatus !== 'COMPLETED'
+                        ? 'Unchanged (Logs status only)'
+                        : adjustCurrency === 'USDT'
+                        ? `$${Math.max(0, Number(editingUser.usdtBalance || 0) + (adjustDirection === 'DEBIT' ? -1 : 1) * Number(adjustAmount || 0)).toFixed(2)} USDT`
+                        : `₹${Math.max(0, Number(editingUser.inrBalance || 0) + (adjustDirection === 'DEBIT' ? -1 : 1) * Number(adjustAmount || 0)).toLocaleString('en-IN')}`}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-400">
+                    User sees: <strong>{adjustType}</strong> • <strong>{adjustDirection === 'DEBIT' ? '-' : '+'}{adjustCurrency === 'USDT' ? `$${adjustAmount || 0}` : `₹${adjustAmount || 0}`}</strong> • <strong>{adjustStatus === 'COMPLETED' ? 'Success' : adjustStatus}</strong>
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingAdjust}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md active:scale-95 transition-all disabled:opacity-50"
+                >
+                  {savingAdjust ? 'Processing...' : `Confirm ${adjustType} (${adjustDirection})`}
+                </button>
+              </form>
+            )}
 
             {/* TAB 1: ADD GIFT / BONUS */}
             {modalTab === 'GIFT' && (

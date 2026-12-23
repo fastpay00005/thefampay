@@ -5,7 +5,20 @@ import { AdminTabBar } from '../components/AdminTabBar';
 import { apiService } from '../../services/apiService';
 import { Shield, UserPlus, Loader2, Trash2, KeyRound } from 'lucide-react';
 
-const PERM_OPTIONS = ['DEPOSIT', 'WITHDRAWAL', 'SUPPORT', 'MARKETING', 'FINANCE'];
+const PERM_OPTIONS = [
+  { key: 'UPI_TOOLS', label: 'UPI & Tools' },
+  { key: 'DEPOSIT', label: 'Deposits' },
+  { key: 'WITHDRAWAL', label: 'Withdrawals & Sell' },
+  { key: 'USERS', label: 'Users' },
+  { key: 'CHANNELS', label: 'Payment Channels' },
+  { key: 'TASKS', label: 'Tasks' },
+  { key: 'TRANSACTIONS', label: 'Transactions' },
+  { key: 'SELL_ACCESS', label: 'Sell Access' },
+  { key: 'REWARDS', label: 'Rewards & Spin' },
+  { key: 'SUPPORT', label: 'Broadcasts & Support' },
+  { key: 'MARKETING', label: 'Banners & Marketing' },
+  { key: 'SETTINGS', label: 'Settings & Security' },
+];
 
 export const AdminSubAdminsPage = () => {
   const { isDark } = useAdminTheme();
@@ -21,7 +34,7 @@ export const AdminSubAdminsPage = () => {
     fullName: '',
     email: '',
     password: '',
-    permissions: ['DEPOSIT', 'WITHDRAWAL'],
+    permissions: ['UPI_TOOLS', 'DEPOSIT', 'WITHDRAWAL'],
   });
 
   const loadData = async () => {
@@ -107,7 +120,7 @@ export const AdminSubAdminsPage = () => {
           <Shield className="w-5 h-5 text-blue-500" />
           <span>Sub-Admins &amp; RBAC Permissions</span>
         </h2>
-        <p className="text-xs text-slate-400">Create role-scoped sub-admins with granular permissions (DEPOSIT, WITHDRAWAL, SUPPORT, MARKETING, FINANCE)</p>
+        <p className="text-xs text-slate-400">Create role-scoped sub-admins and control exact panel access (UPI &amp; Tools, Deposits, Withdrawals, Channels, Settings, etc.)</p>
       </div>
 
       <form onSubmit={handleCreate} className={`p-5 rounded-2xl border space-y-4 ${cardStyle}`}>
@@ -142,21 +155,38 @@ export const AdminSubAdminsPage = () => {
           />
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {PERM_OPTIONS.map((p) => (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold text-slate-400">Allowed Panel Access:</span>
             <button
-              key={p}
               type="button"
-              onClick={() => togglePerm(p)}
-              className={`px-3 py-1.5 rounded-xl border text-[11px] font-black transition-all ${
-                form.permissions.includes(p)
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : isDark ? 'bg-slate-900 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
-              }`}
+              onClick={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  permissions: prev.permissions.length === PERM_OPTIONS.length ? [] : PERM_OPTIONS.map((p) => p.key),
+                }))
+              }
+              className="text-[11px] font-black text-blue-500 hover:underline"
             >
-              {p}
+              {form.permissions.length === PERM_OPTIONS.length ? 'Clear All' : 'Allow Full Panel'}
             </button>
-          ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {PERM_OPTIONS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => togglePerm(p.key)}
+                className={`px-3 py-1.5 rounded-xl border text-[11px] font-black transition-all ${
+                  form.permissions.includes(p.key)
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : isDark ? 'bg-slate-900 border-slate-800 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <button
@@ -193,17 +223,17 @@ export const AdminSubAdminsPage = () => {
                   <p className="text-[11px] text-slate-400 mt-0.5">{sa.email} • Assigned Users: {sa.assignedCount || 0}</p>
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {PERM_OPTIONS.map((p) => {
-                      const has = (sa.permissions || []).includes(p);
+                      const has = (sa.permissions || []).includes(p.key);
                       return (
                         <button
-                          key={p}
+                          key={p.key}
                           type="button"
-                          onClick={() => handleToggleExistingPerm(sa, p)}
+                          onClick={() => handleToggleExistingPerm(sa, p.key)}
                           className={`px-2 py-0.5 rounded-lg text-[10px] font-black border ${
                             has ? 'bg-blue-600 text-white border-blue-600' : isDark ? 'bg-slate-900 border-slate-700 text-slate-500' : 'bg-slate-100 border-slate-200 text-slate-500'
                           }`}
                         >
-                          {p}
+                          {p.label}
                         </button>
                       );
                     })}

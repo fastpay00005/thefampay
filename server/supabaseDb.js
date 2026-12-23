@@ -4110,7 +4110,7 @@ export async function dispatchWebPushToRole(role = 'ADMIN', payload = {}, target
         } catch (err) {
           const code = err?.statusCode;
           console.warn('[WebPush Error]:', code || err.message, err?.body || '');
-          if ([400, 401, 403, 404, 410].includes(code)) {
+          if (code === 404 || code === 410) {
             staleEndpoints.add(t.subscription.endpoint);
           }
         }

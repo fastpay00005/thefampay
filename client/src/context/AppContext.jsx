@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { authService } from '../services/authService';
 import { apiService } from '../services/apiService';
 import { getThemeTokens } from '../utils/themeStyles';
+import { subscribeToWebPush, isWebPushSupported } from '../utils/pushNotifications';
 
 const AppContext = globalThis.__FAMPAY_APP_CONTEXT__ || (globalThis.__FAMPAY_APP_CONTEXT__ = createContext({}));
 
@@ -463,6 +464,13 @@ export const AppProvider = ({ children }) => {
       loadAdminData();
     } else if (user?.id) {
       refreshUserData(user.id);
+      if (
+        isWebPushSupported() &&
+        Notification.permission === 'granted' &&
+        localStorage.getItem('fampay_user_bg_push_enabled') !== '0'
+      ) {
+        subscribeToWebPush({ role: 'USER', userId: user.id, requestPermission: false }).catch(() => {});
+      }
     }
 
     // Auto-sync admin configuration & user data every 1 second while visible (overlap-guarded)
@@ -480,7 +488,7 @@ export const AppProvider = ({ children }) => {
       } finally {
         syncInFlight = false;
       }
-    }, 1000);
+    }, 5000);
 
     // Instant sync when tab gains focus or mobile app is reopened
     const handleVisibility = () => {
@@ -1314,6 +1322,22 @@ export const AppProvider = ({ children }) => {
         adminToggleAccountPaused,
         adminUpdateUserStatus,
         adminAdjustBalance,
+        adminFundAdjust: async (userId, payload) => {
+          try {
+            const res = await apiService.adminFundAdjust(userId, payload);
+            if (res?.success) {
+              showToast(res.message || 'Fund adjustment recorded!', 'success');
+              await loadAdminData();
+              if (userId === user.id) await refreshUserData();
+              return true;
+            }
+            showToast(res?.message || 'Failed to adjust funds', 'error');
+            return false;
+          } catch {
+            showToast('Failed to adjust funds', 'error');
+            return false;
+          }
+        },
         adminApproveDeposit,
         adminRejectDeposit,
         adminApproveWithdrawal,

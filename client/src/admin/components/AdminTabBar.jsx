@@ -24,8 +24,8 @@ const hasAdminPerm = (perm) => {
 
 export const ADMIN_TAB_GROUPS = {
   users: [
-    { to: '/admin/users', label: 'Users', icon: Users, perm: 'DEPOSIT' },
-    { to: '/admin/sell-users', label: 'Sell Access', icon: UserCheck, perm: 'FULL' },
+    { to: '/admin/users', label: 'Users', icon: Users, perm: 'USERS' },
+    { to: '/admin/sell-users', label: 'Sell Access', icon: UserCheck, perm: 'SELL_ACCESS' },
     { to: '/admin/sub-admins', label: 'Team & Roles', icon: ShieldCheck, perm: 'FULL' },
   ],
   payouts: [
@@ -33,8 +33,8 @@ export const ADMIN_TAB_GROUPS = {
     { to: '/admin/sell-requests', label: 'Sell Requests', icon: Coins, perm: 'WITHDRAWAL' },
   ],
   rewards: [
-    { to: '/admin/rewards', label: 'Daily Rewards & Leaderboard', icon: Gift },
-    { to: '/admin/spin', label: 'Lucky Spin', icon: Sparkles, perm: 'FULL' },
+    { to: '/admin/rewards', label: 'Daily Rewards & Leaderboard', icon: Gift, perm: 'REWARDS' },
+    { to: '/admin/spin', label: 'Lucky Spin', icon: Sparkles, perm: 'REWARDS' },
   ],
   alerts: [
     { to: '/admin/notifications', label: 'Notifications', icon: Bell },
@@ -42,9 +42,9 @@ export const ADMIN_TAB_GROUPS = {
     { to: '/admin/banners', label: 'Banners', icon: Megaphone, perm: 'MARKETING' },
   ],
   settings: [
-    { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal, perm: 'FULL' },
-    { to: '/admin/maintenance', label: 'Maintenance', icon: Wrench, perm: 'FULL' },
-    { to: '/admin/security', label: 'Security & Logs', icon: ShieldCheck, perm: 'FULL' },
+    { to: '/admin/settings', label: 'Settings', icon: SlidersHorizontal, perm: 'SETTINGS' },
+    { to: '/admin/maintenance', label: 'Maintenance', icon: Wrench, perm: 'SETTINGS' },
+    { to: '/admin/security', label: 'Security & Logs', icon: ShieldCheck, perm: 'SETTINGS' },
   ],
 };
 

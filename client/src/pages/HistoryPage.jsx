@@ -42,9 +42,11 @@ export const HistoryPage = ({ mode }) => {
     quota: 'Quota & INR Ledger',
   };
 
-  const getIcon = (type) => {
+  const getIcon = (type, method) => {
     if (type === 'DEPOSIT') return <ArrowDownLeft className="w-4 h-4 text-emerald-500" />;
     if (type === 'WITHDRAWAL') return <ArrowUpRight className="w-4 h-4 text-amber-500" />;
+    if (type === 'TRANSFER') return String(method || '').toUpperCase() === 'ADMIN_DEBIT' ? <ArrowUpRight className="w-4 h-4 text-rose-500" /> : <ArrowDownLeft className="w-4 h-4 text-blue-500" />;
+    if (type === 'ADJUSTMENT') return <RefreshCw className="w-4 h-4 text-indigo-400" />;
     if (type === 'SELL' || type === 'TOKEN_SELL') return <RefreshCw className={`w-4 h-4 ${isFamApp ? 'text-[#F5A623]' : 'text-purple-500'}`} />;
     if (type === 'REFERRAL_BONUS' || type === 'REWARD' || type === 'SPIN_WIN' || type === 'GIFT') return <Gift className="w-4 h-4 text-rose-500" />;
     return <Zap className="w-4 h-4 text-blue-500" />;
@@ -98,7 +100,8 @@ export const HistoryPage = ({ mode }) => {
             </div>
           ) : (
             filtered.map((tx) => {
-              const isCredit = ['DEPOSIT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(tx.type);
+              const isDebitMethod = String(tx.method || '').toUpperCase() === 'ADMIN_DEBIT';
+              const isCredit = !isDebitMethod && ['DEPOSIT', 'TRANSFER', 'ADJUSTMENT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(tx.type);
               const rawLabel = String(tx.channelLabel || tx.title || tx.type || '').trim();
               const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(tx.method || '').toUpperCase() === 'HOLD';
               const cleanTitle =
@@ -107,6 +110,17 @@ export const HistoryPage = ({ mode }) => {
                   : isHoldLabel
                   ? 'Sell Order'
                   : rawLabel;
+              const typeTagMap = {
+                TRANSFER: 'Transfer',
+                ADJUSTMENT: 'Adjustment',
+                WITHDRAWAL: 'Withdrawal',
+                REWARD: 'Reward',
+                GIFT: 'Gift',
+                REFERRAL_BONUS: 'Referral',
+                SELL: 'Sell',
+                TOKEN_SELL: 'Sell',
+              };
+              const typeTag = typeTagMap[tx.type] || '';
               const isDeposit = tx.type === 'DEPOSIT';
               const depositUtr = isDeposit ? String(tx.refNumber || tx.utr || '').trim() : '';
               const rawOrderCode = isDeposit
@@ -200,10 +214,17 @@ export const HistoryPage = ({ mode }) => {
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${themeTokens.subBox}`}>
-                      {getIcon(tx.type)}
+                      {getIcon(tx.type, tx.method)}
                     </div>
                     <div className="min-w-0 space-y-0.5">
-                      <h4 className="text-xs font-black truncate">{cleanTitle}</h4>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h4 className="text-xs font-black truncate">{cleanTitle}</h4>
+                        {typeTag && (
+                          <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase ${themeTokens.accentBadge}`}>
+                            {typeTag}
+                          </span>
+                        )}
+                      </div>
                       {cleanOrderCode && (
                         <div className="flex items-center gap-1.5">
                           <span className={`text-[10.5px] font-mono truncate ${themeTokens.mutedText}`}>
