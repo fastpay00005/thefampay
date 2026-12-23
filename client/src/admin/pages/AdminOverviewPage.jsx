@@ -559,15 +559,15 @@ export const AdminOverviewPage = () => {
                       <div className="w-full h-32 flex items-end justify-center gap-0.5 sm:gap-1">
                         <div
                           style={{ height: `${depH}%` }}
-                          className="w-1.5 sm:w-2.5 rounded-t-sm bg-emerald-500/90 transition-all duration-300"
+                          className="w-1.5 sm:w-2.5 rounded-t-sm bg-emerald-500/90"
                         />
                         <div
                           style={{ height: `${wdrH}%` }}
-                          className="w-1.5 sm:w-2.5 rounded-t-sm bg-amber-500/90 transition-all duration-300"
+                          className="w-1.5 sm:w-2.5 rounded-t-sm bg-amber-500/90"
                         />
                         <div
                           style={{ height: `${trdH}%` }}
-                          className="w-2 sm:w-2.5 rounded-t-sm bg-blue-500/90 transition-all duration-300"
+                          className="w-2 sm:w-2.5 rounded-t-sm bg-blue-500/90"
                         />
                       </div>
                     </div>

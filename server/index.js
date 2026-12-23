@@ -3642,7 +3642,7 @@ app.post('/api/admin/users/:id/fund-adjust', async (req, res) => {
 
     const cleanDir = String(direction).toUpperCase() === 'DEBIT' ? 'DEBIT' : 'CREDIT';
     const cleanCurrency = String(currency).toUpperCase() === 'USDT' ? 'USDT' : 'INR';
-    const allowedTypes = ['TRANSFER', 'DEPOSIT', 'ADJUSTMENT', 'REWARD', 'WITHDRAWAL'];
+    const allowedTypes = ['TRANSFER', 'DEPOSIT', 'REFUND', 'ADJUSTMENT', 'REWARD', 'WITHDRAWAL'];
     const cleanType = allowedTypes.includes(String(txType).toUpperCase()) ? String(txType).toUpperCase() : 'TRANSFER';
     const allowedStatuses = ['COMPLETED', 'FAILED', 'PENDING'];
     const cleanStatus = allowedStatuses.includes(String(txStatus).toUpperCase()) ? String(txStatus).toUpperCase() : 'COMPLETED';
@@ -3670,6 +3670,7 @@ app.post('/api/admin/users/:id/fund-adjust', async (req, res) => {
     const typeLabelMap = {
       TRANSFER: cleanDir === 'DEBIT' ? 'Fund Transfer (Debit)' : 'Fund Transfer',
       DEPOSIT: 'Deposit',
+      REFUND: 'Refund',
       ADJUSTMENT: cleanDir === 'DEBIT' ? 'Fund Adjustment (Debit)' : 'Fund Adjustment',
       REWARD: 'Bonus / Reward',
       WITHDRAWAL: 'Withdrawal',
@@ -3677,6 +3678,7 @@ app.post('/api/admin/users/:id/fund-adjust', async (req, res) => {
     const prefixMap = {
       TRANSFER: 'TRF',
       DEPOSIT: 'DEP',
+      REFUND: 'RFD',
       ADJUSTMENT: 'ADJ',
       REWARD: 'REW',
       WITHDRAWAL: 'WDR',

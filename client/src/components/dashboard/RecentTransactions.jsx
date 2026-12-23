@@ -116,7 +116,7 @@ export const RecentTransactions = () => {
         ) : (
           transactions.slice(0, 5).map((txn) => {
             const isDebitMethod = String(txn.method || '').toUpperCase() === 'ADMIN_DEBIT';
-            const isCredit = !isDebitMethod && ['DEPOSIT', 'TRANSFER', 'ADJUSTMENT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(txn.type);
+            const isCredit = !isDebitMethod && ['DEPOSIT', 'TRANSFER', 'REFUND', 'ADJUSTMENT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(txn.type);
             const rawLabel = String(txn.channelLabel || txn.title || txn.type || '').trim();
             const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(txn.method || '').toUpperCase() === 'HOLD';
             const cleanTitle =

@@ -101,7 +101,7 @@ export const HistoryPage = ({ mode }) => {
           ) : (
             filtered.map((tx) => {
               const isDebitMethod = String(tx.method || '').toUpperCase() === 'ADMIN_DEBIT';
-              const isCredit = !isDebitMethod && ['DEPOSIT', 'TRANSFER', 'ADJUSTMENT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(tx.type);
+              const isCredit = !isDebitMethod && ['DEPOSIT', 'TRANSFER', 'REFUND', 'ADJUSTMENT', 'REFERRAL_BONUS', 'REWARD', 'SPIN_WIN', 'GIFT', 'TASK_REWARD'].includes(tx.type);
               const rawLabel = String(tx.channelLabel || tx.title || tx.type || '').trim();
               const isHoldLabel = /admin pending hold/i.test(rawLabel) || String(tx.method || '').toUpperCase() === 'HOLD';
               const cleanTitle =
@@ -112,6 +112,7 @@ export const HistoryPage = ({ mode }) => {
                   : rawLabel;
               const typeTagMap = {
                 TRANSFER: 'Transfer',
+                REFUND: 'Refund',
                 ADJUSTMENT: 'Adjustment',
                 WITHDRAWAL: 'Withdrawal',
                 REWARD: 'Reward',

@@ -46,7 +46,31 @@ export const AdminUsersPage = () => {
   const [adjustStatus, setAdjustStatus] = useState('COMPLETED');
   const [adjustAmount, setAdjustAmount] = useState('500');
   const [adjustNote, setAdjustNote] = useState('');
+  const [adjustPreset, setAdjustPreset] = useState('DIRECT_TRANSFER');
   const [savingAdjust, setSavingAdjust] = useState(false);
+
+  const FUND_REASON_PRESETS = [
+    { id: 'DIRECT_TRANSFER', label: 'Direct Fund Transfer (+)', dir: 'CREDIT', type: 'TRANSFER', status: 'COMPLETED', note: 'Direct Fund Transfer' },
+    { id: 'MANUAL_DEPOSIT', label: 'Manual Deposit (+)', dir: 'CREDIT', type: 'DEPOSIT', status: 'COMPLETED', note: 'Manual Deposit Credited' },
+    { id: 'REFUND_CREDIT', label: 'Refund Credited (+)', dir: 'CREDIT', type: 'REFUND', status: 'COMPLETED', note: 'Refund Credited' },
+    { id: 'BONUS_REWARD', label: 'Bonus / Reward (+)', dir: 'CREDIT', type: 'REWARD', status: 'COMPLETED', note: 'Bonus / Reward Credited' },
+    { id: 'ADJUST_CREDIT', label: 'Balance Adjustment (+)', dir: 'CREDIT', type: 'ADJUSTMENT', status: 'COMPLETED', note: 'Balance Adjustment' },
+    { id: 'ADJUST_DEBIT', label: 'Balance Deduction (-)', dir: 'DEBIT', type: 'ADJUSTMENT', status: 'COMPLETED', note: 'Balance Deduction' },
+    { id: 'PAYOUT_DEBIT', label: 'Withdrawal / Payout (-)', dir: 'DEBIT', type: 'WITHDRAWAL', status: 'COMPLETED', note: 'Manual Payout Debit' },
+    { id: 'FAILED_DEPOSIT', label: 'Failed Deposit (Log)', dir: 'CREDIT', type: 'DEPOSIT', status: 'FAILED', note: 'Failed Deposit' },
+    { id: 'FAILED_TXN', label: 'Failed Transaction (Log)', dir: 'CREDIT', type: 'TRANSFER', status: 'FAILED', note: 'Failed Transaction' },
+    { id: 'FAILED_REFUND', label: 'Failed Refund (Log)', dir: 'CREDIT', type: 'REFUND', status: 'FAILED', note: 'Failed Refund' },
+  ];
+
+  const applyFundPreset = (presetId) => {
+    setAdjustPreset(presetId);
+    const p = FUND_REASON_PRESETS.find((x) => x.id === presetId);
+    if (!p) return;
+    setAdjustDirection(p.dir);
+    setAdjustType(p.type);
+    setAdjustStatus(p.status);
+    setAdjustNote(p.note);
+  };
   const [editInr, setEditInr] = useState('');
   const [editUsdt, setEditUsdt] = useState('');
   const [editFullName, setEditFullName] = useState('');
@@ -1033,6 +1057,23 @@ export const AdminUsersPage = () => {
             {/* TAB 0: FUND TRANSFER / ADJUSTMENT */}
             {modalTab === 'ADJUST' && (
               <form onSubmit={handleFundAdjustSubmit} className="space-y-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 block mb-1">
+                    Quick Reason / Action Preset (1-Click)
+                  </label>
+                  <select
+                    value={adjustPreset}
+                    onChange={(e) => applyFundPreset(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-xl border text-xs font-black outline-none ${
+                      isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    }`}
+                  >
+                    {FUND_REASON_PRESETS.map((p) => (
+                      <option key={p.id} value={p.id}>{p.label}</option>
+                    ))}
+                  </select>
+                </div>
+
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <button
                     type="button"
@@ -1083,6 +1124,7 @@ export const AdminUsersPage = () => {
                     >
                       <option value="TRANSFER">Transfer</option>
                       <option value="DEPOSIT">Deposit</option>
+                      <option value="REFUND">Refund</option>
                       <option value="ADJUSTMENT">Adjustment</option>
                       <option value="REWARD">Bonus / Reward</option>
                       <option value="WITHDRAWAL">Withdrawal</option>
@@ -1153,6 +1195,29 @@ export const AdminUsersPage = () => {
                   <p className="text-[10px] text-slate-400">
                     User sees: <strong>{adjustType}</strong> • <strong>{adjustDirection === 'DEBIT' ? '-' : '+'}{adjustCurrency === 'USDT' ? `$${adjustAmount || 0}` : `₹${adjustAmount || 0}`}</strong> • <strong>{adjustStatus === 'COMPLETED' ? 'Success' : adjustStatus}</strong>
                   </p>
+                  <div className="pt-1 border-t border-slate-500/20 text-[10px]">
+                    <span className="text-slate-400 block">Notification sent to user:</span>
+                    <span className="font-bold text-blue-400 block">
+                      {({
+                        TRANSFER: adjustDirection === 'DEBIT' ? 'Fund Transfer (Debit)' : 'Fund Transfer',
+                        DEPOSIT: 'Deposit',
+                        REFUND: 'Refund',
+                        ADJUSTMENT: adjustDirection === 'DEBIT' ? 'Fund Adjustment (Debit)' : 'Fund Adjustment',
+                        REWARD: 'Bonus / Reward',
+                        WITHDRAWAL: 'Withdrawal',
+                      }[adjustType] || adjustType)} • {adjustStatus === 'COMPLETED' ? 'Success' : adjustStatus === 'FAILED' ? 'Failed' : 'Pending'}
+                    </span>
+                    <span className="opacity-85">
+                      {({
+                        TRANSFER: adjustDirection === 'DEBIT' ? 'Fund Transfer (Debit)' : 'Fund Transfer',
+                        DEPOSIT: 'Deposit',
+                        REFUND: 'Refund',
+                        ADJUSTMENT: adjustDirection === 'DEBIT' ? 'Fund Adjustment (Debit)' : 'Fund Adjustment',
+                        REWARD: 'Bonus / Reward',
+                        WITHDRAWAL: 'Withdrawal',
+                      }[adjustType] || adjustType)} of {adjustCurrency === 'USDT' ? `$${Number(adjustAmount || 0)} USDT` : `₹${Number(adjustAmount || 0).toLocaleString('en-IN')}`} ({adjustStatus === 'COMPLETED' ? 'Success' : adjustStatus === 'FAILED' ? 'Failed' : 'Pending'}){adjustNote.trim() ? ` — ${adjustNote.trim()}` : ''}.
+                    </span>
+                  </div>
                 </div>
 
                 <button
