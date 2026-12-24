@@ -1060,7 +1060,7 @@ export const AdminLayout = ({ children }) => {
         </header>
 
         {/* Dynamic Page Outlet Container */}
-        <main key={location.pathname} className="p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full min-w-0 overflow-x-hidden mx-auto pb-24 lg:pb-10 transition-colors duration-200 animate-fade-up">
+        <main key={location.pathname} className="p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full min-w-0 overflow-x-hidden mx-auto pb-24 lg:pb-10 transition-colors duration-200 animate-fade-up select-text">
           {isWebPushSupported() && !bgPushEnabled && localStorage.getItem('fampay_admin_bg_push_enabled') !== '0' && (
             <div className={`mb-4 px-3.5 py-2.5 rounded-2xl border flex items-center justify-between gap-3 ${
               isDark

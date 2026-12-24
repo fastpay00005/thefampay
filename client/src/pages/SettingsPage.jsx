@@ -132,6 +132,9 @@ export const SettingsPage = () => {
               </div>
               {(user?.uid || user?.id) && (
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-black/30 border border-amber-400/25 text-[10px] font-mono font-bold text-amber-200">
+                    UID: {user?.uid || user?.id}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
@@ -140,10 +143,11 @@ export const SettingsPage = () => {
                       navigator.clipboard.writeText(uidVal);
                       showToast('UID copied!', 'info');
                     }}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/30 border border-amber-400/25 text-[10px] font-mono font-bold text-amber-200"
+                    aria-label="Copy UID"
+                    title="Copy UID"
+                    className="inline-flex items-center justify-center p-1 rounded-md bg-black/30 hover:bg-amber-500/20 border border-amber-400/25 text-amber-200 transition-colors active:scale-95 cursor-pointer"
                   >
-                    <span>UID: {user?.uid || user?.id}</span>
-                    <Copy className="w-2.5 h-2.5" />
+                    <Copy className="w-3 h-3" />
                   </button>
                   {user?.createdAt && (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-black/25 border border-white/10 text-[10px] font-semibold text-amber-100/80">

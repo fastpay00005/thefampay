@@ -7,7 +7,7 @@ import {
   Users, Lock, Unlock, RefreshCw, Search, Edit3, 
   ShieldOff, ShieldCheck, Check, Play, Pause, ArrowDownLeft,
   ArrowUpRight, AlertTriangle, X, Phone, Mail, KeyRound, UserCheck, Ban, Gift,
-  ShoppingCart, Shield, Clock, ArrowLeftRight
+  ShoppingCart, Shield, Clock, ArrowLeftRight, Copy
 } from 'lucide-react';
 
 export const AdminUsersPage = () => {
@@ -31,6 +31,13 @@ export const AdminUsersPage = () => {
   const getUserDisplayId = (u) => {
     const rawDigits = String(u?.uid || u?.id || '10089').replace(/\D/g, '');
     return (rawDigits.slice(-5) || '10089').padStart(5, '0');
+  };
+
+  const copyAdminText = (e, val, label) => {
+    e?.stopPropagation?.();
+    if (!val) return;
+    navigator.clipboard.writeText(String(val));
+    showToast(`${label} copied!`, 'info');
   };
 
   const [inspectedUser, setInspectedUser] = useState(null);
@@ -437,8 +444,34 @@ export const AdminUsersPage = () => {
                   </div>
                   <div className="min-w-0">
                     <span className="font-black text-sm block truncate group-hover:text-blue-500 transition-colors">{u.fullName}</span>
-                    <span className="text-[10px] text-blue-500 font-mono font-bold block">UID: {u.uid || u.id}</span>
-                    <span className="text-[10px] text-slate-400 block truncate">{u.email}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-blue-500 font-mono font-bold">UID: {u.uid || u.id}</span>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => copyAdminText(e, u.uid || u.id, 'UID')}
+                        onKeyDown={(e) => e.key === 'Enter' && copyAdminText(e, u.uid || u.id, 'UID')}
+                        aria-label="Copy UID"
+                        className="p-0.5 rounded hover:bg-blue-500/20 text-blue-400 cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" />
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className="text-[10px] text-slate-400 block truncate">{u.email}</span>
+                      {u.email && (
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => copyAdminText(e, u.email, 'Email')}
+                          onKeyDown={(e) => e.key === 'Enter' && copyAdminText(e, u.email, 'Email')}
+                          aria-label="Copy Email"
+                          className="p-0.5 rounded hover:bg-slate-500/20 text-slate-400 shrink-0 cursor-pointer"
+                        >
+                          <Copy className="w-2.5 h-2.5" />
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </button>
 
@@ -663,16 +696,42 @@ export const AdminUsersPage = () => {
                       <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 font-black text-xs flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 transition-colors">
                         {(u.fullName || 'U').slice(0, 2).toUpperCase()}
                       </div>
-                      <div className="min-w-0 max-w-[130px] xl:max-w-[160px]">
+                      <div className="min-w-0 max-w-[140px] xl:max-w-[170px]">
                         <span className={`font-black block truncate text-xs group-hover:text-blue-500 transition-colors ${isDark ? 'text-white' : 'text-slate-900'}`}>
                           {u.fullName}
                         </span>
-                        <span className="text-[10px] text-blue-500 font-mono font-bold block whitespace-nowrap">
-                          UID: {u.uid || u.id}
-                        </span>
-                        <span className="text-[10px] text-slate-400 truncate block">
-                          {u.email}
-                        </span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] text-blue-500 font-mono font-bold whitespace-nowrap">
+                            UID: {u.uid || u.id}
+                          </span>
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => copyAdminText(e, u.uid || u.id, 'UID')}
+                            onKeyDown={(e) => e.key === 'Enter' && copyAdminText(e, u.uid || u.id, 'UID')}
+                            aria-label="Copy UID"
+                            className="p-0.5 rounded hover:bg-blue-500/20 text-blue-400 shrink-0 cursor-pointer"
+                          >
+                            <Copy className="w-2.5 h-2.5" />
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className="text-[10px] text-slate-400 truncate block">
+                            {u.email}
+                          </span>
+                          {u.email && (
+                            <span
+                              role="button"
+                              tabIndex={0}
+                              onClick={(e) => copyAdminText(e, u.email, 'Email')}
+                              onKeyDown={(e) => e.key === 'Enter' && copyAdminText(e, u.email, 'Email')}
+                              aria-label="Copy Email"
+                              className="p-0.5 rounded hover:bg-slate-500/20 text-slate-400 shrink-0 cursor-pointer"
+                            >
+                              <Copy className="w-2.5 h-2.5" />
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </button>
                   </td>
@@ -1588,7 +1647,7 @@ export const AdminUsersPage = () => {
         });
 
         return (
-          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 select-text">
             <div className={`w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden ${
               isDark ? 'bg-[#0F172A] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
             }`}>
@@ -1603,8 +1662,16 @@ export const AdminUsersPage = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-black text-base truncate">{currentUserObj.fullName || 'User'}</h3>
-                      <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-500 font-mono font-black text-[11px]">
-                        UID: {currentUserObj.uid || currentUserObj.id}
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-500 font-mono font-black text-[11px]">
+                        <span>UID: {currentUserObj.uid || currentUserObj.id}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => copyAdminText(e, currentUserObj.uid || currentUserObj.id, 'UID')}
+                          aria-label="Copy UID"
+                          className="p-0.5 rounded hover:bg-blue-500/20 text-blue-400"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
                       </span>
                       <span className={`px-2 py-0.5 rounded-md font-black text-[10px] ${
                         currentUserObj.status === 'blocked'
@@ -1616,9 +1683,21 @@ export const AdminUsersPage = () => {
                         {currentUserObj.status === 'blocked' ? 'BLOCKED' : currentUserObj.accountPaused ? 'PAUSED' : 'ACTIVE'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                      {currentUserObj.email || 'No email'} {currentUserObj.mobile ? `• ${currentUserObj.mobile}` : ''}
-                    </p>
+                    <div className="flex items-center gap-1.5 mt-0.5 min-w-0 flex-wrap">
+                      <p className="text-[11px] text-slate-400 truncate">
+                        {currentUserObj.email || 'No email'} {currentUserObj.mobile ? `• ${currentUserObj.mobile}` : ''}
+                      </p>
+                      {currentUserObj.email && (
+                        <button
+                          type="button"
+                          onClick={(e) => copyAdminText(e, currentUserObj.email, 'Email')}
+                          aria-label="Copy Email"
+                          className="p-0.5 rounded hover:bg-slate-500/20 text-slate-400 shrink-0"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <button
@@ -1660,7 +1739,19 @@ export const AdminUsersPage = () => {
                 }`}>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">Payout UPI</span>
-                    <span className="font-mono font-bold break-all">{currentUserObj.payoutUpi || 'Not set'}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono font-bold break-all">{currentUserObj.payoutUpi || 'Not set'}</span>
+                      {currentUserObj.payoutUpi && (
+                        <button
+                          type="button"
+                          onClick={(e) => copyAdminText(e, currentUserObj.payoutUpi, 'Payout UPI')}
+                          aria-label="Copy Payout UPI"
+                          className="p-0.5 rounded hover:bg-slate-500/20 text-slate-400 shrink-0"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">Telegram</span>
@@ -1668,7 +1759,19 @@ export const AdminUsersPage = () => {
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">Referral Code</span>
-                    <span className="font-mono font-bold text-purple-500">{currentUserObj.referralCode || 'N/A'}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono font-bold text-purple-500">{currentUserObj.referralCode || 'N/A'}</span>
+                      {currentUserObj.referralCode && (
+                        <button
+                          type="button"
+                          onClick={(e) => copyAdminText(e, currentUserObj.referralCode, 'Referral Code')}
+                          aria-label="Copy Referral Code"
+                          className="p-0.5 rounded hover:bg-purple-500/20 text-purple-400 shrink-0"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 font-bold uppercase block">Invited By</span>
