@@ -4105,7 +4105,10 @@ export async function dispatchWebPushToRole(role = 'ADMIN', payload = {}, target
     await Promise.allSettled(
       targets.map(async (t) => {
         try {
-          await webpush.sendNotification(t.subscription, msg);
+          await webpush.sendNotification(t.subscription, msg, {
+            urgency: 'high',
+            TTL: 86400
+          });
           sent += 1;
         } catch (err) {
           const code = err?.statusCode;
