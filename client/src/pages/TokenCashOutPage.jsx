@@ -106,14 +106,20 @@ export const TokenCashOutPage = () => {
         setAutoSellEnabled(false);
         const msg = res?.blockReason || res?.message || 'Unable to update Auto Selling.';
         if (/fund\s*locked/i.test(msg)) {
-          const manualWarning = String(user?.unlockRequirement?.note || '').trim();
+          let freshUser = user;
+          if (refreshUserData) {
+            const refreshed = await refreshUserData(user.id).catch(() => null);
+            if (refreshed) freshUser = refreshed;
+          }
+          const req = freshUser?.unlockRequirement || user?.unlockRequirement;
+          const manualWarning = String(req?.note || '').trim();
           setWarningModal({
             isOpen: true,
             title: '⚠️ Account Fund Locked',
-            message: user?.unlockRequirement?.enabled
-              ? (manualWarning || `Your account funds are locked. Pay ₹${Number(user.unlockRequirement.amount || 500).toLocaleString('en-IN')} using the QR / UPI below and upload proof to unlock.`)
+            message: req?.enabled
+              ? (manualWarning || `Your account funds are locked. Pay ₹${Number(req.amount || 500).toLocaleString('en-IN')} using the QR / UPI below and upload proof to unlock.`)
               : msg,
-            actionText: user?.unlockRequirement?.enabled ? 'Submit Unlock Proof' : 'Complete Verification',
+            actionText: req?.enabled ? 'Submit Unlock Proof' : 'Complete Verification',
           });
         } else {
           showToast(msg, 'error');

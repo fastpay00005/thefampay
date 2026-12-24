@@ -69,6 +69,10 @@ export const apiService = {
     });
   },
 
+  async uploadProofFile(file) {
+    return await this.uploadFile(file);
+  },
+
   // User Profile & Settings
   async getUserProfile(userId) {
     return await safeFetchJson(`${BASE_URL}/user/profile/${userId}`);

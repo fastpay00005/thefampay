@@ -5450,6 +5450,25 @@ app.post('/api/push/test', async (req, res) => {
   }
 });
 
+// Global Express error handler (multer / async route safety)
+app.use((err, req, res, next) => {
+  console.error('[Express Error]:', err?.message || err);
+  if (res.headersSent) return next(err);
+  const status = Number(err?.statusCode || err?.status || 500);
+  return res.status(status).json({
+    success: false,
+    message: err?.message || 'Internal server error'
+  });
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[UnhandledRejection]:', reason?.message || reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[UncaughtException]:', err?.message || err);
+});
+
 // START SERVER
 app.listen(PORT, '0.0.0.0', async () => {
   console.log(`===================================================`);

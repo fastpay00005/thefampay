@@ -224,7 +224,7 @@ export const TasksPage = () => {
             }
             setSubmittingUnlock(true);
             try {
-              const upRes = await apiService.uploadProofFile(unlockFile);
+              const upRes = await apiService.uploadFile(unlockFile);
               if (!upRes?.success || !upRes.url) {
                 showToast?.(upRes?.message || 'Screenshot upload failed', 'error');
                 return;

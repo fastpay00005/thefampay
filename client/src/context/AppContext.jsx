@@ -1305,6 +1305,7 @@ export const AppProvider = ({ children }) => {
         setToast,
         showToast,
         warningModal,
+        setWarningModal,
         closeWarningModal,
         refreshUserData,
         refreshSettings: fetchGlobalConfig,

@@ -56,6 +56,39 @@ import { ScrollToTop } from './components/common/ScrollToTop';
 import { SplashScreen } from './components/common/SplashScreen';
 import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 
+class GlobalErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMessage: error?.message || 'Unexpected application error' };
+  }
+  componentDidCatch(error, info) {
+    console.error('[App ErrorBoundary]:', error, info);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#090D16] text-white flex items-center justify-center p-6">
+          <div className="max-w-sm w-full rounded-3xl border border-amber-500/30 bg-[#121826] p-6 text-center space-y-4 shadow-2xl">
+            <h2 className="text-base font-black text-amber-400">Something went wrong</h2>
+            <p className="text-xs text-slate-300 break-words">{this.state.errorMessage}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="w-full py-2.5 rounded-xl bg-amber-500 text-black text-xs font-black"
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const ThemeSync = () => {
   const { theme, isDark, isFamApp } = useApp();
   const location = useLocation();
@@ -108,6 +141,7 @@ export default function App() {
         <ToastNotification />
         <PwaInstallBanner />
         <MaintenanceBarrier>
+          <GlobalErrorBoundary>
           <Routes>
             {/* ========================================= */}
             {/* 1. PUBLIC USER AUTHENTICATION             */}
@@ -175,6 +209,7 @@ export default function App() {
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </GlobalErrorBoundary>
         </MaintenanceBarrier>
       </BrowserRouter>
     </AppProvider>
